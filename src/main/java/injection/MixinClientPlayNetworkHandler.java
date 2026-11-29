@@ -23,7 +23,6 @@ import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -85,13 +84,13 @@ public abstract class MixinClientPlayNetworkHandler implements IMinecraft {
         if (disabler != null && disabler.handleFullMovementCorrection(packet)) ci.cancel();
     }
 
-    @ModifyArg(method = "onPlayerPositionLook", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;setPosition(Lnet/minecraft/entity/EntityPosition;Ljava/util/Set;Lnet/minecraft/entity/Entity;Z)Z"), index = 0)
-    private EntityPosition omix$preservePositionLook(EntityPosition change, PlayerPositionLookS2CPacket packet) {
-        if (instance == null || instance.getModuleManager() == null || mc.player == null) return change;
+    @ModifyArgs(method = "onPlayerPositionLook", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;setPosition(Lnet/minecraft/entity/EntityPosition;Ljava/util/Set;Lnet/minecraft/entity/Entity;Z)Z"))
+    private void omix$preservePositionLook(Args args, PlayerPositionLookS2CPacket packet) {
+        if (instance == null || instance.getModuleManager() == null || mc.player == null) return;
         NoRotate module = instance.getModuleManager().getModule(NoRotate.class);
-        if (module == null || !module.shouldPreserve(packet)) return change;
-        return NoRotateCorrection.preserveLook(change, packet.relatives(), EntityPosition.fromEntity(mc.player));
+        if (module == null || !module.shouldPreserve(packet)) return;
+        args.set(0, NoRotateCorrection.preserveLook(args.get(0), packet.relatives(), EntityPosition.fromEntity(mc.player)));
     }
 
     @ModifyArgs(method = "onPlayerRotation", at = @At(value = "INVOKE",
