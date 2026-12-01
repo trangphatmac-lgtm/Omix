@@ -271,15 +271,15 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 
 ## Translation
 
-使用 Harness 中单独选定的 LLM，异步翻译收到的聊天、侧栏记分板和可见名牌，按模型声明的能力选择最低推理档。默认关闭，启用后后台准备模型列表；不自动选择默认模型。三类内容可独立设置完全译文或双语，玩家 ID、数字、链接及命令片段保留。原始游戏数据和 AI 工具结果不变；失败时显示原文。聊天仅内存缓存，记分板/名牌译文按服务器和模型等隔离持久缓存。配置与内部接口见 [游戏内翻译](../ai-system.md#ingametranslation-游戏内翻译)。
+使用原生 Java LLM 服务异步翻译收到的聊天、侧栏记分板和可见名牌，无需启动 Node.js / DeepSeek Harness。共享统一 AI 模型与 API Key 配置（通过 `.ai apikey` / `.ai provider` / `.ai model` 或 Harness Models 页面管理）。默认关闭，启用后立即就绪；必须在模块的 Provider / Model 中单独选定翻译模型，不自动使用默认模型兜底。三类内容可独立设置完全译文或双语，玩家 ID、数字、链接及命令片段保留。原始游戏数据和 AI 工具结果不变；失败时显示原文。聊天仅内存缓存，记分板/名牌译文按服务器和模型等隔离持久缓存。配置与协议见 [游戏内翻译](../ai-system.md#ingametranslation-游戏内翻译)。
 
 源码：`src/main/java/cn/omix/module/impl/render/InGameTranslation.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
 | Language | 目标语言，共 13 种；自动识别源语言。 | 模式；默认 Simplified Chinese；可选 Simplified Chinese / Traditional Chinese / English / Japanese / Korean / Russian / German / French / Spanish / Portuguese / Italian / Turkish / Indonesian |
-| Provider | 从 Harness 动态获取的 Provider ID；必须单独选择，更换后需重新选择 Model。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
-| Model | 所选 Provider 的模型 ID；不使用默认模型兜底，离线时保留已保存的精确 ID。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
+| Provider | 从统一 AI 配置读取的 Provider ID；必须单独选择，更换后需重新选择 Model。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
+| Model | 所选 Provider 的模型 ID；不使用默认模型兜底，模型暂不可用时保留已保存的精确 ID。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
 | Chat | 翻译开启后收到的玩家聊天与服务器系统消息；不处理客户端自身提示。 | 布尔；默认 true |
 | Chat Display | Translated 仅译文；Bilingual 在原消息下方显示译文。 | 模式；默认 Bilingual；可选 Translated / Bilingual；显示条件：Chat 开启 |
 | Scoreboard | 翻译可见侧栏标题和条目，保留分数及排序，动态数字复用译文。 | 布尔；默认 true |

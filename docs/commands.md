@@ -8,9 +8,30 @@
 
 显示所有已注册命令的用法以及通用模块设置命令，没有参数。
 
-## .ai [open/status/restart]
+## .ai [open/status/restart/apikey/provider/model/help]
 
-`.ai` 或 `.ai open` 在本地聊天中输出可点击的 Harness 地址，点击后在系统浏览器打开；服务未就绪时会异步启动，准备好后自动发送链接，不切换游戏界面。链接的点击操作携带认证 token，聊天中只显示本机地址。游戏内面板仍通过 AIScreen 模块（默认句号键）打开。`status` 显示运行状态和失败原因；`restart` 取消当前 AI 工作并重启独立服务，重启后可再次输入 `.ai` 获取新链接。模型、API Key、会话与插件均在新 Harness 系统中管理，旧 baseurl/apikey/model/think/clear 子命令与 `.chat` 已移除。不读取或迁移旧 ai.json。
+`.ai` 或 `.ai open` 在本地聊天中输出可点击的 Harness 地址，点击后在系统浏览器打开；服务未就绪时会异步启动，准备好后自动发送链接，不切换游戏界面。链接的点击操作携带认证 token，聊天中只显示本机地址。游戏内面板仍通过 AIScreen 模块（默认句号键）打开。`status` 同时显示原生 Java LLM 状态与 DeepSeek Harness 运行状态及失败原因；`restart` 取消当前 AI 工作并重启独立服务，重启后可再次输入 `.ai` 获取新链接；`help` 显示完整用法。
+
+模型配置与 API Key 由统一配置层管理，同时作用于游戏内原生 Java LLM 模块（Translation、AutoL 等，无需启动 Node.js / dsh）与 DeepSeek Harness（共享 `Omix/ai/home/settings.yaml` 与 `0600` 权限、经 `SafeStorage` 加密凭据值的 `Omix/ai/home/.credentials.yaml`，双方实时热同步，不读取旧 `ai.json`）。
+
+| 子命令/参数 | 简介 |
+| --- | --- |
+| open | 异步启动并在聊天输出可点击的 DeepSeek Harness 地址（无参数时默认执行）。 |
+| status | 显示原生 Java LLM（已配置 Provider 与可用密钥数）与 DeepSeek Harness 的当前状态。 |
+| restart | 取消当前 AI 任务并重启 DeepSeek Harness 服务。 |
+| help | 显示 `.ai` 全部子命令用法。 |
+| apikey [list] | 列出所有已配置 Provider 的凭据引用与配置状态（不回显原始密钥）。 |
+| apikey [provider] `<key>` | 为指定 Provider 设置 API Key（省略 provider 时默认 `deepseek-official`）；内置 Provider（如 `openai`、`anthropic`、`google`、`openrouter`、`deepseek` 等）会自动写入 `settings.yaml` 并同步至 Harness。 |
+| apikey set [provider] `<key>` | 显式设置默认或指定 Provider 的 API Key。 |
+| apikey clear [provider] | 清除 `.credentials.yaml` 中指定或默认 Provider（`deepseek-official`）的 API Key（也支持 `.ai apikey <provider> clear`）。 |
+| provider list | 列出全部已配置的 Provider、协议、Base URL、密钥状态与模型数。 |
+| provider add `<id>` `<baseUrl>` [protocol] [modelId...] | 新增或更新 Provider（默认协议 `openai-completions`，还支持 `openai-responses`、`anthropic-messages`、`google-generative-ai`；自定义 Provider 须使用与 Harness 兼容的协议并至少提供一个模型 ID）。 |
+| provider baseurl `<provider>` `<url/default>` | 修改或恢复指定 Provider（含 `deepseek-official`）的 Base URL。 |
+| provider remove `<id>` | 移除自定义或已启用的 `llm-pi-ai` Provider，并清理其自动派生的 `<ROUTE>_API_KEY` 凭据（内置 `deepseek-official` 不可移除）。 |
+| model list [provider] | 列出全部或指定 Provider 的可用模型目录。 |
+| model add `<provider>` `<modelId>` | 向指定 Provider 的持久化模型列表添加模型 ID。 |
+| model remove `<provider>` `<modelId>` | 从指定 Provider 的持久化模型列表移除模型 ID。 |
+| model fetch `<provider>` | 通过原生 Java HTTP 客户端实时拉取远端模型列表并合并到运行时目录。 |
 
 AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过程中重启自身。
 

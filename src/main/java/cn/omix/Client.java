@@ -29,10 +29,12 @@ public class Client implements IMinecraft {
     public static Logger logger;
 
     public static String name = "Omix";
-    public static String version = "261129-SNAPSHOT";
+    public static String version = "261202-SNAPSHOT";
 
     private cn.omix.script.ScriptManager scriptManager;
     private cn.omix.util.ai.MinecraftGameBridge gameBridge;
+    private cn.omix.util.llm.LlmConfigManager llmConfigManager;
+    private cn.omix.util.llm.GameLlmService llmService;
     private EventManager eventManager;
     private FisProxyManager fisProxyManager;
     private ModuleManager moduleManager;
@@ -57,6 +59,9 @@ public class Client implements IMinecraft {
         cn.omix.util.sigma.SigmaWorldRender.init();
         eventManager = new EventManager();
         fisProxyManager = new FisProxyManager(Path.of(name, "fisproxy.json"));
+        Path aiHome = mc.runDirectory.toPath().resolve(name).resolve("ai").resolve("home");
+        llmConfigManager = new cn.omix.util.llm.LlmConfigManager(aiHome);
+        llmService = new cn.omix.util.llm.GameLlmService(llmConfigManager);
         moduleManager = new ModuleManager();
         cn.omix.util.sigma.SigmaProfileStorage.captureDefaults();
         commandManager = new CommandManager();

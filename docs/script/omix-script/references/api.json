@@ -5105,27 +5105,11 @@
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
-    "name": "TranslationEndpoint",
-    "signature": "public record TranslationEndpoint(URI uri, String token, long generation)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 26
-  },
-  {
-    "owner": "cn.omix.util.ai.HarnessRuntime.TranslationEndpoint",
-    "name": "toString",
-    "signature": "public String toString()",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 27
-  },
-  {
-    "owner": "cn.omix.util.ai.HarnessRuntime",
     "name": "HarnessRuntime",
     "signature": "public HarnessRuntime(Path root, Path existingNodeCache, Path workspace)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 38
+    "line": 32
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5133,7 +5117,7 @@
     "signature": "public State getState()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 43
+    "line": 37
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5141,7 +5125,7 @@
     "signature": "public Throwable getFailure()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 44
+    "line": 38
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5149,15 +5133,7 @@
     "signature": "public BrowserPreparationProgress getProgress()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 45
-  },
-  {
-    "owner": "cn.omix.util.ai.HarnessRuntime",
-    "name": "getTranslationEndpoint",
-    "signature": "public TranslationEndpoint getTranslationEndpoint()",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 46
+    "line": 39
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5165,7 +5141,7 @@
     "signature": "public long getGeneration()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 47
+    "line": 40
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5173,7 +5149,7 @@
     "signature": "public URI getUrl()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 48
+    "line": 41
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5181,7 +5157,7 @@
     "signature": "public synchronized CompletableFuture<URI> startAsync()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 53
+    "line": 46
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5189,7 +5165,7 @@
     "signature": "public synchronized CompletableFuture<URI> restartAsync()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 156
+    "line": 141
   },
   {
     "owner": "cn.omix.util.ai.HarnessRuntime",
@@ -5197,7 +5173,7 @@
     "signature": "public synchronized void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/HarnessRuntime.java",
-    "line": 160
+    "line": 145
   },
   {
     "owner": "cn.omix.util.ai.HarnessStartupLog",
@@ -7370,6 +7346,748 @@
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/exploits/disabler/HypixelDisabler.java",
     "line": 143
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "GameLlmService",
+    "signature": "cn.omix.util.llm.GameLlmService",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "GameLlmService",
+    "signature": "public final class GameLlmService",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 19
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "LANGUAGES",
+    "signature": "public static final Set<String> LANGUAGES",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 20
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "GameLlmService",
+    "signature": "public GameLlmService(LlmConfigManager config)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 56
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "GameLlmService",
+    "signature": "public GameLlmService(LlmConfigManager config, NativeLlmClient client)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 60
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "config",
+    "signature": "public LlmConfigManager config()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 65
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "revision",
+    "signature": "public long revision()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 69
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "modelCatalog",
+    "signature": "public Map<String, List<String>> modelCatalog()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 73
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "hasApiKey",
+    "signature": "public boolean hasApiKey(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 77
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "fetchRemoteModels",
+    "signature": "public CompletableFuture<List<String>> fetchRemoteModels(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 82
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "complete",
+    "signature": "public CompletableFuture<String> complete(LlmRequest request)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 93
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "translate",
+    "signature": "public CompletableFuture<Map<String, String>> translate(TranslationQueue.Context context, List<TranslationQueue.Item> items)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 133
+  },
+  {
+    "owner": "cn.omix.util.llm.GameLlmService",
+    "name": "chatReply",
+    "signature": "public CompletableFuture<String> chatReply(String providerId, String modelId, String sender, String message, boolean aggressive)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/GameLlmService.java",
+    "line": 157
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "LlmBuiltinProviders",
+    "signature": "cn.omix.util.llm.LlmBuiltinProviders",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "LlmBuiltinProviders",
+    "signature": "public final class LlmBuiltinProviders",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 14
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "DEEPSEEK_OFFICIAL_ID",
+    "signature": "public static final String DEEPSEEK_OFFICIAL_ID",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 15
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "DEEPSEEK_DEFAULT_API_KEY_ENV",
+    "signature": "public static final String DEEPSEEK_DEFAULT_API_KEY_ENV",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 16
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "DEEPSEEK_MESSAGES_BASE_URL",
+    "signature": "public static final String DEEPSEEK_MESSAGES_BASE_URL",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 17
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "DEEPSEEK_CHAT_BASE_URL",
+    "signature": "public static final String DEEPSEEK_CHAT_BASE_URL",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 18
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "DEEPSEEK_DEFAULT_MODELS",
+    "signature": "public static final List<String> DEEPSEEK_DEFAULT_MODELS",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 20
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "BuiltinSpec",
+    "signature": "public record BuiltinSpec( String id, String displayName, LlmProtocol protocol, String baseUrl, String defaultApiKeyEnv, List<String> defaultModels )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 29
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders.BuiltinSpec",
+    "name": "BuiltinSpec",
+    "signature": "public BuiltinSpec",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 37
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "find",
+    "signature": "public static Optional<BuiltinSpec> find(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 142
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "all",
+    "signature": "public static Map<String, BuiltinSpec> all()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 147
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmBuiltinProviders",
+    "name": "deriveApiKeyEnv",
+    "signature": "public static String deriveApiKeyEnv(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmBuiltinProviders.java",
+    "line": 155
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "LlmConfigManager",
+    "signature": "cn.omix.util.llm.LlmConfigManager",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "LlmConfigManager",
+    "signature": "public final class LlmConfigManager",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 19
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "LlmConfigManager",
+    "signature": "public LlmConfigManager(Path dshHome)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 36
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "LlmConfigManager",
+    "signature": "public LlmConfigManager(Path dshHome, Function<String, String> envLookup)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 40
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "dshHome",
+    "signature": "public Path dshHome()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 48
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "settingsFile",
+    "signature": "public Path settingsFile()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 52
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "credentials",
+    "signature": "public LlmCredentialStore credentials()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 56
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "revision",
+    "signature": "public synchronized long revision()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 61
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "providers",
+    "signature": "public synchronized Map<String, LlmProviderConfig> providers()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 66
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "provider",
+    "signature": "public synchronized Optional<LlmProviderConfig> provider(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 71
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "modelCatalog",
+    "signature": "public synchronized Map<String, List<String>> modelCatalog()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 78
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "describeApiKey",
+    "signature": "public synchronized LlmCredentialStore.Status describeApiKey(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 91
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "hasApiKey",
+    "signature": "public synchronized boolean hasApiKey(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 97
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "resolveApiKey",
+    "signature": "public synchronized Optional<String> resolveApiKey(LlmProviderConfig provider)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 111
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "setApiKey",
+    "signature": "public synchronized LlmCredentialStore.Status setApiKey(String providerId, String apiKey)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 126
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "clearApiKey",
+    "signature": "public synchronized boolean clearApiKey(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 164
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "setBaseUrl",
+    "signature": "public synchronized LlmProviderConfig setBaseUrl(String providerId, String baseUrlOrNull)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 174
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "addOrUpdateProvider",
+    "signature": "public synchronized LlmProviderConfig addOrUpdateProvider( String providerId, String baseUrl, LlmProtocol protocol, List<String> models )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 211
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "removeProvider",
+    "signature": "public synchronized boolean removeProvider(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 272
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "addModel",
+    "signature": "public synchronized List<String> addModel(String providerId, String modelId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 305
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "removeModel",
+    "signature": "public synchronized boolean removeModel(String providerId, String modelId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 348
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "cacheDiscoveredModels",
+    "signature": "public synchronized void cacheDiscoveredModels(String providerId, List<String> models)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 390
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "knownProviderIds",
+    "signature": "public synchronized List<String> knownProviderIds()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 398
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "isKnownProvider",
+    "signature": "public synchronized boolean isKnownProvider(String candidate)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 405
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "validateProviderId",
+    "signature": "public static String validateProviderId(String providerId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 411
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "validateModelId",
+    "signature": "public static String validateModelId(String modelId)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 422
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmConfigManager",
+    "name": "normalizeBaseUrl",
+    "signature": "public static String normalizeBaseUrl(String raw)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmConfigManager.java",
+    "line": 433
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "LlmCredentialStore",
+    "signature": "cn.omix.util.llm.LlmCredentialStore",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "LlmCredentialStore",
+    "signature": "public final class LlmCredentialStore",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 24
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "FILENAME",
+    "signature": "public static final String FILENAME",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "Status",
+    "signature": "public record Status(String ref, boolean configured, String source, boolean writable)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 29
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "LlmCredentialStore",
+    "signature": "public LlmCredentialStore(Path dshHome)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 41
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "LlmCredentialStore",
+    "signature": "public LlmCredentialStore(Path dshHome, Function<String, String> envLookup)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 45
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "file",
+    "signature": "public Path file()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 53
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "reloadIfChanged",
+    "signature": "public synchronized boolean reloadIfChanged()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 58
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "resolve",
+    "signature": "public synchronized Optional<String> resolve(String ref)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 73
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "describe",
+    "signature": "public synchronized Status describe(String ref)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 85
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "set",
+    "signature": "public synchronized void set(String ref, String rawValue)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 97
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "unset",
+    "signature": "public synchronized boolean unset(String ref)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 114
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "storedRefs",
+    "signature": "public synchronized Set<String> storedRefs()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 131
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "isValidRef",
+    "signature": "public static boolean isValidRef(String ref)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 136
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "validateRef",
+    "signature": "public static String validateRef(String ref)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 140
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmCredentialStore",
+    "name": "normalizeApiKey",
+    "signature": "public static String normalizeApiKey(String rawValue)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmCredentialStore.java",
+    "line": 147
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "LlmException",
+    "signature": "cn.omix.util.llm.LlmException",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "RuntimeException",
+    "signature": "public final class LlmException extends RuntimeException",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java",
+    "line": 6
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "Code",
+    "signature": "public enum Code",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java",
+    "line": 7
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "LlmException",
+    "signature": "public LlmException(Code code, String message)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java",
+    "line": 20
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "LlmException",
+    "signature": "public LlmException(Code code, String message, Throwable cause)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmException",
+    "name": "code",
+    "signature": "public Code code()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmException.java",
+    "line": 30
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "LlmProtocol",
+    "signature": "cn.omix.util.llm.LlmProtocol",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "LlmProtocol",
+    "signature": "public enum LlmProtocol",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java",
+    "line": 6
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "id",
+    "signature": "public String id()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java",
+    "line": 21
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "dshCustomSupported",
+    "signature": "public boolean dshCustomSupported()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java",
+    "line": 26
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "parse",
+    "signature": "public static LlmProtocol parse(String raw)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java",
+    "line": 30
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProtocol",
+    "name": "parseOrDefault",
+    "signature": "public static LlmProtocol parseOrDefault(String raw, LlmProtocol fallback)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProtocol.java",
+    "line": 44
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProviderConfig",
+    "name": "LlmProviderConfig",
+    "signature": "cn.omix.util.llm.LlmProviderConfig",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmProviderConfig.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProviderConfig",
+    "name": "LlmProviderConfig",
+    "signature": "public record LlmProviderConfig( String id, String displayName, LlmProtocol protocol, String baseUrl, String apiKeyEnv, List<String> models, Map<String, String> headers, boolean deepseekOfficial, boolean builtin )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProviderConfig.java",
+    "line": 10
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmProviderConfig",
+    "name": "LlmProviderConfig",
+    "signature": "public LlmProviderConfig",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmProviderConfig.java",
+    "line": 21
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmRequest",
+    "name": "LlmRequest",
+    "signature": "cn.omix.util.llm.LlmRequest",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmRequest.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmRequest",
+    "name": "LlmRequest",
+    "signature": "public record LlmRequest( String providerId, String modelId, String systemPrompt, String userPrompt, int maxTokens, Duration timeout, boolean disableThinking, int maxOutputChars )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmRequest.java",
+    "line": 7
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmRequest",
+    "name": "DEFAULT_TIMEOUT",
+    "signature": "public static final Duration DEFAULT_TIMEOUT",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmRequest.java",
+    "line": 17
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmRequest",
+    "name": "LlmRequest",
+    "signature": "public LlmRequest",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/LlmRequest.java",
+    "line": 19
+  },
+  {
+    "owner": "cn.omix.util.llm.LlmYamlFile",
+    "name": "LlmYamlFile",
+    "signature": "cn.omix.util.llm.LlmYamlFile",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/LlmYamlFile.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "NativeLlmClient",
+    "signature": "cn.omix.util.llm.NativeLlmClient",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java"
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "NativeLlmClient",
+    "signature": "public final class NativeLlmClient",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java",
+    "line": 24
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "NativeLlmClient",
+    "signature": "public NativeLlmClient()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java",
+    "line": 31
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "NativeLlmClient",
+    "signature": "public NativeLlmClient(HttpClient http)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java",
+    "line": 39
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "complete",
+    "signature": "public CompletableFuture<String> complete(LlmProviderConfig provider, String apiKey, LlmRequest request)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java",
+    "line": 43
+  },
+  {
+    "owner": "cn.omix.util.llm.NativeLlmClient",
+    "name": "discoverModels",
+    "signature": "public CompletableFuture<List<String>> discoverModels(LlmProviderConfig provider, String apiKey)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/llm/NativeLlmClient.java",
+    "line": 61
   },
   {
     "owner": "cn.omix.util.misc.KeyUtil",
@@ -22225,61 +22943,6 @@
     "line": 17
   },
   {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "TranslationClient",
-    "signature": "cn.omix.util.translation.TranslationClient",
-    "kind": "type",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java"
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "TranslationClient",
-    "signature": "public final class TranslationClient",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 11
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "TranslationClient",
-    "signature": "public TranslationClient(HarnessRuntime.TranslationEndpoint endpoint)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 14
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "models",
-    "signature": "public CompletableFuture<Map<String, List<String>>> models()",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 15
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "translate",
-    "signature": "public CompletableFuture<Map<String, String>> translate(TranslationQueue.Context context, List<TranslationQueue.Item> items)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 26
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "reply",
-    "signature": "public CompletableFuture<String> reply(String provider, String model, String sender, String message)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 39
-  },
-  {
-    "owner": "cn.omix.util.translation.TranslationClient",
-    "name": "reply_aggresive",
-    "signature": "public CompletableFuture<String> reply_aggresive(String provider, String model, String sender, String message)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/translation/TranslationClient.java",
-    "line": 52
-  },
-  {
     "owner": "cn.omix.util.translation.TranslationController",
     "name": "TranslationController",
     "signature": "cn.omix.util.translation.TranslationController",
@@ -22292,7 +22955,7 @@
     "signature": "public final class TranslationController implements IMinecraft, AutoCloseable",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 16
+    "line": 17
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22300,7 +22963,7 @@
     "signature": "public TranslationController(InGameTranslation module)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 41
+    "line": 40
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22308,7 +22971,7 @@
     "signature": "public void enable()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 46
+    "line": 52
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22316,7 +22979,7 @@
     "signature": "public void disable()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 54
+    "line": 68
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22324,7 +22987,7 @@
     "signature": "public void worldChanged()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 60
+    "line": 78
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22332,7 +22995,7 @@
     "signature": "public void tick()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 64
+    "line": 89
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22340,7 +23003,7 @@
     "signature": "public void providerChanged()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 135
+    "line": 201
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22348,7 +23011,7 @@
     "signature": "public void protectPlayer(String name)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 139
+    "line": 210
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22356,7 +23019,7 @@
     "signature": "public void received(Text message)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 150
+    "line": 229
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22364,7 +23027,7 @@
     "signature": "public Text chat(Text message)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 160
+    "line": 240
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22372,7 +23035,7 @@
     "signature": "public Text scoreboard(Text message)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 164
+    "line": 245
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22380,7 +23043,7 @@
     "signature": "public Text nameTag(Text message, String protectedName)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 167
+    "line": 250
   },
   {
     "owner": "cn.omix.util.translation.TranslationController",
@@ -22388,7 +23051,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/translation/TranslationController.java",
-    "line": 204
+    "line": 305
   },
   {
     "owner": "cn.omix.util.translation.TranslationHooks",

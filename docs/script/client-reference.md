@@ -101,9 +101,30 @@ Sigma 字体按 framebuffer 与窗口逻辑尺寸的实际比例生成字形：R
 
 显示所有已注册命令的用法以及通用模块设置命令，没有参数。
 
-## .ai [open/status/restart]
+## .ai [open/status/restart/apikey/provider/model/help]
 
-`.ai` 或 `.ai open` 在本地聊天中输出可点击的 Harness 地址，点击后在系统浏览器打开；服务未就绪时会异步启动，准备好后自动发送链接，不切换游戏界面。链接的点击操作携带认证 token，聊天中只显示本机地址。游戏内面板仍通过 AIScreen 模块（默认句号键）打开。`status` 显示运行状态和失败原因；`restart` 取消当前 AI 工作并重启独立服务，重启后可再次输入 `.ai` 获取新链接。模型、API Key、会话与插件均在新 Harness 系统中管理，旧 baseurl/apikey/model/think/clear 子命令与 `.chat` 已移除。不读取或迁移旧 ai.json。
+`.ai` 或 `.ai open` 在本地聊天中输出可点击的 Harness 地址，点击后在系统浏览器打开；服务未就绪时会异步启动，准备好后自动发送链接，不切换游戏界面。链接的点击操作携带认证 token，聊天中只显示本机地址。游戏内面板仍通过 AIScreen 模块（默认句号键）打开。`status` 同时显示原生 Java LLM 状态与 DeepSeek Harness 运行状态及失败原因；`restart` 取消当前 AI 工作并重启独立服务，重启后可再次输入 `.ai` 获取新链接；`help` 显示完整用法。
+
+模型配置与 API Key 由统一配置层管理，同时作用于游戏内原生 Java LLM 模块（Translation、AutoL 等，无需启动 Node.js / dsh）与 DeepSeek Harness（共享 `Omix/ai/home/settings.yaml` 与 `0600` 权限、经 `SafeStorage` 加密凭据值的 `Omix/ai/home/.credentials.yaml`，双方实时热同步，不读取旧 `ai.json`）。
+
+| 子命令/参数 | 简介 |
+| --- | --- |
+| open | 异步启动并在聊天输出可点击的 DeepSeek Harness 地址（无参数时默认执行）。 |
+| status | 显示原生 Java LLM（已配置 Provider 与可用密钥数）与 DeepSeek Harness 的当前状态。 |
+| restart | 取消当前 AI 任务并重启 DeepSeek Harness 服务。 |
+| help | 显示 `.ai` 全部子命令用法。 |
+| apikey [list] | 列出所有已配置 Provider 的凭据引用与配置状态（不回显原始密钥）。 |
+| apikey [provider] `<key>` | 为指定 Provider 设置 API Key（省略 provider 时默认 `deepseek-official`）；内置 Provider（如 `openai`、`anthropic`、`google`、`openrouter`、`deepseek` 等）会自动写入 `settings.yaml` 并同步至 Harness。 |
+| apikey set [provider] `<key>` | 显式设置默认或指定 Provider 的 API Key。 |
+| apikey clear [provider] | 清除 `.credentials.yaml` 中指定或默认 Provider（`deepseek-official`）的 API Key（也支持 `.ai apikey <provider> clear`）。 |
+| provider list | 列出全部已配置的 Provider、协议、Base URL、密钥状态与模型数。 |
+| provider add `<id>` `<baseUrl>` [protocol] [modelId...] | 新增或更新 Provider（默认协议 `openai-completions`，还支持 `openai-responses`、`anthropic-messages`、`google-generative-ai`；自定义 Provider 须使用与 Harness 兼容的协议并至少提供一个模型 ID）。 |
+| provider baseurl `<provider>` `<url/default>` | 修改或恢复指定 Provider（含 `deepseek-official`）的 Base URL。 |
+| provider remove `<id>` | 移除自定义或已启用的 `llm-pi-ai` Provider，并清理其自动派生的 `<ROUTE>_API_KEY` 凭据（内置 `deepseek-official` 不可移除）。 |
+| model list [provider] | 列出全部或指定 Provider 的可用模型目录。 |
+| model add `<provider>` `<modelId>` | 向指定 Provider 的持久化模型列表添加模型 ID。 |
+| model remove `<provider>` `<modelId>` | 从指定 Provider 的持久化模型列表移除模型 ID。 |
+| model fetch `<provider>` | 通过原生 Java HTTP 客户端实时拉取远端模型列表并合并到运行时目录。 |
 
 AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过程中重启自身。
 
@@ -1494,15 +1515,15 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 
 ## Translation
 
-使用 Harness 中单独选定的 LLM，异步翻译收到的聊天、侧栏记分板和可见名牌，按模型声明的能力选择最低推理档。默认关闭，启用后后台准备模型列表；不自动选择默认模型。三类内容可独立设置完全译文或双语，玩家 ID、数字、链接及命令片段保留。原始游戏数据和 AI 工具结果不变；失败时显示原文。聊天仅内存缓存，记分板/名牌译文按服务器和模型等隔离持久缓存。配置与内部接口见 [游戏内翻译](../ai-system.md#ingametranslation-游戏内翻译)。
+使用原生 Java LLM 服务异步翻译收到的聊天、侧栏记分板和可见名牌，无需启动 Node.js / DeepSeek Harness。共享统一 AI 模型与 API Key 配置（通过 `.ai apikey` / `.ai provider` / `.ai model` 或 Harness Models 页面管理）。默认关闭，启用后立即就绪；必须在模块的 Provider / Model 中单独选定翻译模型，不自动使用默认模型兜底。三类内容可独立设置完全译文或双语，玩家 ID、数字、链接及命令片段保留。原始游戏数据和 AI 工具结果不变；失败时显示原文。聊天仅内存缓存，记分板/名牌译文按服务器和模型等隔离持久缓存。配置与协议见 [游戏内翻译](../ai-system.md#ingametranslation-游戏内翻译)。
 
 源码：`src/main/java/cn/omix/module/impl/render/InGameTranslation.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
 | Language | 目标语言，共 13 种；自动识别源语言。 | 模式；默认 Simplified Chinese；可选 Simplified Chinese / Traditional Chinese / English / Japanese / Korean / Russian / German / French / Spanish / Portuguese / Italian / Turkish / Indonesian |
-| Provider | 从 Harness 动态获取的 Provider ID；必须单独选择，更换后需重新选择 Model。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
-| Model | 所选 Provider 的模型 ID；不使用默认模型兜底，离线时保留已保存的精确 ID。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
+| Provider | 从统一 AI 配置读取的 Provider ID；必须单独选择，更换后需重新选择 Model。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
+| Model | 所选 Provider 的模型 ID；不使用默认模型兜底，模型暂不可用时保留已保存的精确 ID。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择 |
 | Chat | 翻译开启后收到的玩家聊天与服务器系统消息；不处理客户端自身提示。 | 布尔；默认 true |
 | Chat Display | Translated 仅译文；Bilingual 在原消息下方显示译文。 | 模式；默认 Bilingual；可选 Translated / Bilingual；显示条件：Chat 开启 |
 | Scoreboard | 翻译可见侧栏标题和条目，保留分数及排序，动态数字复用译文。 | 布尔；默认 true |
@@ -1790,17 +1811,17 @@ Mode 默认 Kill，保留击杀触发。Kill 模式记录最近 15 秒内实际�
 
 Trigger 模式在其他玩家消息正文包含内置 TriggerList 任一关键词时回复一次。采用大小写敏感的子串匹配，Text 回复方式下每条消息命中多个关键词或重复关键词均只回复一条。Text 沿用全部文本配置，NameInFront 使用发言者账号名，Only Cheaters 和 Suspicion Threshold 按发言者 UUID 过滤。排除自己的消息。支持标准玩家聊天及无签名聊天。系统包转发的玩家聊天支持 <Name> 正文、Name: 正文、Name：正文、Name » 正文、Name >> 正文、Name › 正文及前置 [频道]/[等级] 标签，发言者须在当前玩家列表中。只匹配正文，忽略动作栏和无法识别发言者的消息。切换 Mode 会清空击杀记录及待发送消息。 Trigger 关键词列表、匹配及聊天解析逻辑直接实现在 AutoL.java 中。
 
-Reply Mode 默认 Text，使用当前文案回复。选择 AI 后复用项目 Harness 的 Provider、模型配置和异步调用通道，在 AI Provider / AI Model 中单独选定回复模型，模型列表每 10 秒刷新，保存的模型 ID 区分大小写。后台准备 Harness，模块后缀显示准备、模型选择、生成或失败状态。针对命中消息生成一句中文短回复，AI Cooldown (s) 默认 5 秒。全局最多一个回复请求，生成中及冷却中的后续命中跳过。每次仅发送发言者名字与本条正文供模型生成，模型调用使用最低可用推理档。回复继续应用 NameInFront、SendL、Add /shout 及 <target> 替换，发送前复核 Only Cheaters 并清理为最多 256 字符的单条聊天（开启 Add /shout 时以 `/shout` 命令发送并预留前缀长度）。关闭模块、切世界、玩家或连接变化、切换回复方式/Provider/Model 及 Harness 重启会取消或丢弃旧回复。请求失败时通过模块后缀提示。
+Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Java LLM 服务（无需启动 Node.js / Harness），读取与 DeepSeek Harness 共享的统一模型与 API Key 配置（可通过 `.ai apikey` / `.ai provider` / `.ai model` 或 Harness Web UI 管理）。在 AI Provider / AI Model 中单独选定回复模型，目录随配置变更自动刷新，保存的模型 ID 区分大小写。模块后缀显示模型选择、缺失 API Key、生成中、就绪或失败状态。针对命中消息生成一句中文短回复，AI Cooldown (s) 默认 5 秒。全局最多一个回复请求，生成中及冷却中的后续命中跳过。每次仅发送发言者名字与本条正文供模型生成。回复继续应用 NameInFront、SendL、Add /shout 及 <target> 替换，发送前复核 Only Cheaters 并清理为最多 256 字符的单条聊天（开启 Add /shout 时以 `/shout` 命令发送并预留前缀长度）。关闭模块、切世界、玩家或连接变化、切换回复方式/Provider/Model 或统一配置变更会取消或丢弃旧回复。请求失败时通过模块后缀提示。
 
 源码：`src/main/java/cn/omix/module/impl/world/AutoL.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
 | Mode | Kill 在近期交战玩家死亡时发送。Trigger 在其他玩家消息正文包含 TriggerList 关键词时发送。新增设置默认 Kill，原有配置项继续按原名称加载。 | 模式；默认 Kill；可选 Kill / Trigger |
-| Reply Mode | Trigger 的回复方式。Text 使用现有文案，AI 使用项目 Harness 生成一句中文短回复。 | 模式；默认 Text；可选 Text / AI；显示条件：Mode = Trigger |
-| AI Provider | 从 Harness 已配置的 Provider 中选择回复服务。更换后重新选择 AI Model，保存的 ID 保留。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择；显示条件：Mode = Trigger 且 Reply Mode = AI |
-| AI Model | 从所选 Provider 中选择回复模型。ID 区分大小写，模型目录每 10 秒刷新，离线时保留选择。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择；显示条件：Mode = Trigger 且 Reply Mode = AI |
-| AI Reply Mode | Reduced 使用普通回复接口，Aggressive 使用激进回复接口。 | 模式；默认 Reduced；可选 Aggressive / Reduced；显示条件：Mode = Trigger 且 Reply Mode = AI |
+| Reply Mode | Trigger 的回复方式。Text 使用现有文案，AI 使用原生 Java LLM 服务生成一句中文短回复（无需启动 Harness）。 | 模式；默认 Text；可选 Text / AI；显示条件：Mode = Trigger |
+| AI Provider | 从统一 AI 配置中选择回复服务（可用 `.ai apikey` / `.ai provider` 或 Harness Web UI 管理）。更换后重新选择 AI Model，保存的 ID 保留。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择；显示条件：Mode = Trigger 且 Reply Mode = AI |
+| AI Model | 从所选 Provider 中选择回复模型。ID 区分大小写，随统一配置自动刷新，离线时保留选择。 | 动态模式；默认 (Select)；选项在运行时加载，保留已保存的选择；显示条件：Mode = Trigger 且 Reply Mode = AI |
+| AI Reply Mode | Reduced 使用普通回复提示，Aggressive 使用激进回复提示。 | 模式；默认 Reduced；可选 Aggressive / Reduced；显示条件：Mode = Trigger 且 Reply Mode = AI |
 | AI Cooldown (s) | 两次 AI 回复请求的最短间隔，单位秒。默认 5，范围 1–30，生成中及冷却中的新触发跳过。 | 数值；默认 5；1–30；步长 1；显示条件：Mode = Trigger 且 Reply Mode = AI |
 | Word Pattern | 选择内置文本集合或 Custom；Classic 组合前后句；Troll2 随机使用所提供 CSV 每条记录的首列文案，换行合并为空格；3个汉字+4个数字每次从 three 和 four 的多行文本中分别随机抽一行直接拼接，不加空格或标点。用于 Kill 和 Trigger 的 Text 回复。 | 模式；默认 Poem；可选 Poem / Ma Ma / Pride Plus / Ci xiao gui / Crystal PVP / Clear / English / San Guo / Classic / Bratty / Troll / Troll2 / PanPan / Custom / 3个汉字+4个数字 / LONG |
 | NameInFront | 文本前加玩家账号名。Kill 使用被击杀玩家，Trigger 使用发言者。 | 布尔；默认 true |

@@ -660,13 +660,10 @@
 - `cn.omix.util.ai.HarnessRuntime` — `cn.omix.util.ai.HarnessRuntime`
 - `cn.omix.util.ai.HarnessRuntime` — `public final class HarnessRuntime implements AutoCloseable`
 - `cn.omix.util.ai.HarnessRuntime` — `public enum State`
-- `cn.omix.util.ai.HarnessRuntime` — `public record TranslationEndpoint(URI uri, String token, long generation)`
-- `cn.omix.util.ai.HarnessRuntime.TranslationEndpoint` — `public String toString()`
 - `cn.omix.util.ai.HarnessRuntime` — `public HarnessRuntime(Path root, Path existingNodeCache, Path workspace)`
 - `cn.omix.util.ai.HarnessRuntime` — `public State getState()`
 - `cn.omix.util.ai.HarnessRuntime` — `public Throwable getFailure()`
 - `cn.omix.util.ai.HarnessRuntime` — `public BrowserPreparationProgress getProgress()`
-- `cn.omix.util.ai.HarnessRuntime` — `public TranslationEndpoint getTranslationEndpoint()`
 - `cn.omix.util.ai.HarnessRuntime` — `public long getGeneration()`
 - `cn.omix.util.ai.HarnessRuntime` — `public URI getUrl()`
 - `cn.omix.util.ai.HarnessRuntime` — `public synchronized CompletableFuture<URI> startAsync()`
@@ -947,6 +944,100 @@
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onEnable()`
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onDisable()`
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onWorld(WorldEvent event)`
+- `cn.omix.util.llm.GameLlmService` — `cn.omix.util.llm.GameLlmService`
+- `cn.omix.util.llm.GameLlmService` — `public final class GameLlmService`
+- `cn.omix.util.llm.GameLlmService` — `public static final Set<String> LANGUAGES`
+- `cn.omix.util.llm.GameLlmService` — `public GameLlmService(LlmConfigManager config)`
+- `cn.omix.util.llm.GameLlmService` — `public GameLlmService(LlmConfigManager config, NativeLlmClient client)`
+- `cn.omix.util.llm.GameLlmService` — `public LlmConfigManager config()`
+- `cn.omix.util.llm.GameLlmService` — `public long revision()`
+- `cn.omix.util.llm.GameLlmService` — `public Map<String, List<String>> modelCatalog()`
+- `cn.omix.util.llm.GameLlmService` — `public boolean hasApiKey(String providerId)`
+- `cn.omix.util.llm.GameLlmService` — `public CompletableFuture<List<String>> fetchRemoteModels(String providerId)`
+- `cn.omix.util.llm.GameLlmService` — `public CompletableFuture<String> complete(LlmRequest request)`
+- `cn.omix.util.llm.GameLlmService` — `public CompletableFuture<Map<String, String>> translate(TranslationQueue.Context context, List<TranslationQueue.Item> items)`
+- `cn.omix.util.llm.GameLlmService` — `public CompletableFuture<String> chatReply(String providerId, String modelId, String sender, String message, boolean aggressive)`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `cn.omix.util.llm.LlmBuiltinProviders`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public final class LlmBuiltinProviders`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static final String DEEPSEEK_OFFICIAL_ID`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static final String DEEPSEEK_DEFAULT_API_KEY_ENV`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static final String DEEPSEEK_MESSAGES_BASE_URL`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static final String DEEPSEEK_CHAT_BASE_URL`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static final List<String> DEEPSEEK_DEFAULT_MODELS`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public record BuiltinSpec( String id, String displayName, LlmProtocol protocol, String baseUrl, String defaultApiKeyEnv, List<String> defaultModels )`
+- `cn.omix.util.llm.LlmBuiltinProviders.BuiltinSpec` — `public BuiltinSpec`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static Optional<BuiltinSpec> find(String providerId)`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static Map<String, BuiltinSpec> all()`
+- `cn.omix.util.llm.LlmBuiltinProviders` — `public static String deriveApiKeyEnv(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `cn.omix.util.llm.LlmConfigManager`
+- `cn.omix.util.llm.LlmConfigManager` — `public final class LlmConfigManager`
+- `cn.omix.util.llm.LlmConfigManager` — `public LlmConfigManager(Path dshHome)`
+- `cn.omix.util.llm.LlmConfigManager` — `public LlmConfigManager(Path dshHome, Function<String, String> envLookup)`
+- `cn.omix.util.llm.LlmConfigManager` — `public Path dshHome()`
+- `cn.omix.util.llm.LlmConfigManager` — `public Path settingsFile()`
+- `cn.omix.util.llm.LlmConfigManager` — `public LlmCredentialStore credentials()`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized long revision()`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized Map<String, LlmProviderConfig> providers()`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized Optional<LlmProviderConfig> provider(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized Map<String, List<String>> modelCatalog()`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized LlmCredentialStore.Status describeApiKey(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized boolean hasApiKey(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized Optional<String> resolveApiKey(LlmProviderConfig provider)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized LlmCredentialStore.Status setApiKey(String providerId, String apiKey)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized boolean clearApiKey(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized LlmProviderConfig setBaseUrl(String providerId, String baseUrlOrNull)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized LlmProviderConfig addOrUpdateProvider( String providerId, String baseUrl, LlmProtocol protocol, List<String> models )`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized boolean removeProvider(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized List<String> addModel(String providerId, String modelId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized boolean removeModel(String providerId, String modelId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized void cacheDiscoveredModels(String providerId, List<String> models)`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized List<String> knownProviderIds()`
+- `cn.omix.util.llm.LlmConfigManager` — `public synchronized boolean isKnownProvider(String candidate)`
+- `cn.omix.util.llm.LlmConfigManager` — `public static String validateProviderId(String providerId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public static String validateModelId(String modelId)`
+- `cn.omix.util.llm.LlmConfigManager` — `public static String normalizeBaseUrl(String raw)`
+- `cn.omix.util.llm.LlmCredentialStore` — `cn.omix.util.llm.LlmCredentialStore`
+- `cn.omix.util.llm.LlmCredentialStore` — `public final class LlmCredentialStore`
+- `cn.omix.util.llm.LlmCredentialStore` — `public static final String FILENAME`
+- `cn.omix.util.llm.LlmCredentialStore` — `public record Status(String ref, boolean configured, String source, boolean writable)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public LlmCredentialStore(Path dshHome)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public LlmCredentialStore(Path dshHome, Function<String, String> envLookup)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public Path file()`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized boolean reloadIfChanged()`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized Optional<String> resolve(String ref)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized Status describe(String ref)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized void set(String ref, String rawValue)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized boolean unset(String ref)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public synchronized Set<String> storedRefs()`
+- `cn.omix.util.llm.LlmCredentialStore` — `public static boolean isValidRef(String ref)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public static String validateRef(String ref)`
+- `cn.omix.util.llm.LlmCredentialStore` — `public static String normalizeApiKey(String rawValue)`
+- `cn.omix.util.llm.LlmException` — `cn.omix.util.llm.LlmException`
+- `cn.omix.util.llm.LlmException` — `public final class LlmException extends RuntimeException`
+- `cn.omix.util.llm.LlmException` — `public enum Code`
+- `cn.omix.util.llm.LlmException` — `public LlmException(Code code, String message)`
+- `cn.omix.util.llm.LlmException` — `public LlmException(Code code, String message, Throwable cause)`
+- `cn.omix.util.llm.LlmException` — `public Code code()`
+- `cn.omix.util.llm.LlmProtocol` — `cn.omix.util.llm.LlmProtocol`
+- `cn.omix.util.llm.LlmProtocol` — `public enum LlmProtocol`
+- `cn.omix.util.llm.LlmProtocol` — `public String id()`
+- `cn.omix.util.llm.LlmProtocol` — `public boolean dshCustomSupported()`
+- `cn.omix.util.llm.LlmProtocol` — `public static LlmProtocol parse(String raw)`
+- `cn.omix.util.llm.LlmProtocol` — `public static LlmProtocol parseOrDefault(String raw, LlmProtocol fallback)`
+- `cn.omix.util.llm.LlmProviderConfig` — `cn.omix.util.llm.LlmProviderConfig`
+- `cn.omix.util.llm.LlmProviderConfig` — `public record LlmProviderConfig( String id, String displayName, LlmProtocol protocol, String baseUrl, String apiKeyEnv, List<String> models, Map<String, String> headers, boolean deepseekOfficial, boolean builtin )`
+- `cn.omix.util.llm.LlmProviderConfig` — `public LlmProviderConfig`
+- `cn.omix.util.llm.LlmRequest` — `cn.omix.util.llm.LlmRequest`
+- `cn.omix.util.llm.LlmRequest` — `public record LlmRequest( String providerId, String modelId, String systemPrompt, String userPrompt, int maxTokens, Duration timeout, boolean disableThinking, int maxOutputChars )`
+- `cn.omix.util.llm.LlmRequest` — `public static final Duration DEFAULT_TIMEOUT`
+- `cn.omix.util.llm.LlmRequest` — `public LlmRequest`
+- `cn.omix.util.llm.LlmYamlFile` — `cn.omix.util.llm.LlmYamlFile`
+- `cn.omix.util.llm.NativeLlmClient` — `cn.omix.util.llm.NativeLlmClient`
+- `cn.omix.util.llm.NativeLlmClient` — `public final class NativeLlmClient`
+- `cn.omix.util.llm.NativeLlmClient` — `public NativeLlmClient()`
+- `cn.omix.util.llm.NativeLlmClient` — `public NativeLlmClient(HttpClient http)`
+- `cn.omix.util.llm.NativeLlmClient` — `public CompletableFuture<String> complete(LlmProviderConfig provider, String apiKey, LlmRequest request)`
+- `cn.omix.util.llm.NativeLlmClient` — `public CompletableFuture<List<String>> discoverModels(LlmProviderConfig provider, String apiKey)`
 - `cn.omix.util.misc.KeyUtil` — `cn.omix.util.misc.KeyUtil`
 - `cn.omix.util.misc.KeyUtil` — `public final class KeyUtil`
 - `cn.omix.util.misc.KeyUtil` — `public static int mouseKeyCode(int button)`
@@ -2825,13 +2916,6 @@
 - `cn.omix.util.translation.TranslationChatAnchor` — `public record TranslationChatAnchor(Text message, int offset, int oldScroll, boolean unread)`
 - `cn.omix.util.translation.TranslationChatAnchor` — `public static TranslationChatAnchor capture(ChatHudAccessor hud)`
 - `cn.omix.util.translation.TranslationChatAnchor` — `public void restore(ChatHudAccessor hud)`
-- `cn.omix.util.translation.TranslationClient` — `cn.omix.util.translation.TranslationClient`
-- `cn.omix.util.translation.TranslationClient` — `public final class TranslationClient`
-- `cn.omix.util.translation.TranslationClient` — `public TranslationClient(HarnessRuntime.TranslationEndpoint endpoint)`
-- `cn.omix.util.translation.TranslationClient` — `public CompletableFuture<Map<String, List<String>>> models()`
-- `cn.omix.util.translation.TranslationClient` — `public CompletableFuture<Map<String, String>> translate(TranslationQueue.Context context, List<TranslationQueue.Item> items)`
-- `cn.omix.util.translation.TranslationClient` — `public CompletableFuture<String> reply(String provider, String model, String sender, String message)`
-- `cn.omix.util.translation.TranslationClient` — `public CompletableFuture<String> reply_aggresive(String provider, String model, String sender, String message)`
 - `cn.omix.util.translation.TranslationController` — `cn.omix.util.translation.TranslationController`
 - `cn.omix.util.translation.TranslationController` — `public final class TranslationController implements IMinecraft, AutoCloseable`
 - `cn.omix.util.translation.TranslationController` — `public TranslationController(InGameTranslation module)`

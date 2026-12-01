@@ -1,5 +1,6 @@
 package cn.omix.module.impl.render;
 
+import cn.omix.Client;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.TickEvent;
 import cn.omix.event.impl.WorldEvent;
@@ -7,8 +8,13 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
+import cn.omix.util.llm.GameLlmService;
 import cn.omix.util.translation.TranslationController;
 import lombok.Getter;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Getter
 public final class InGameTranslation extends Module {
@@ -27,10 +33,26 @@ public final class InGameTranslation extends Module {
 
     public InGameTranslation() {
         super("Translation", Category.Render);
+        populateInitialModels();
         provider.onChange((old, next) -> {
             model.setValue(UNSELECTED);
             if (controller != null) controller.providerChanged();
+            else populateInitialModels();
         });
+    }
+
+    private void populateInitialModels() {
+        GameLlmService service = Client.instance == null ? null : Client.instance.getLlmService();
+        if (service == null) return;
+        Map<String, List<String>> catalog = service.modelCatalog();
+        var providers = new ArrayList<String>();
+        providers.add(UNSELECTED);
+        providers.addAll(catalog.keySet());
+        provider.replaceModes(providers);
+        var choices = new ArrayList<String>();
+        choices.add(UNSELECTED);
+        choices.addAll(catalog.getOrDefault(provider.getValue(), List.of()));
+        model.replaceModes(choices);
     }
     @Override public void onEnable() {
         if (controller == null) controller = new TranslationController(this);

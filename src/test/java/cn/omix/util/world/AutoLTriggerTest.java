@@ -110,12 +110,9 @@ class AutoLTriggerTest {
         mode(module, "mode").setValue("Trigger");
         mode(module, "replyMode").setValue("AI");
         var reply = new CompletableFuture<String>();
-        var catalog = new CompletableFuture<>();
         setField(module, "aiReplyRequest", reply);
-        setField(module, "aiCatalogRequest", catalog);
         module.onDisable();
         assertTrue(reply.isCancelled());
-        assertTrue(catalog.isCancelled());
 
         for (String setting : List.of("mode", "replyMode", "aiProvider", "aiModel")) {
             var pending = new CompletableFuture<String>();

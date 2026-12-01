@@ -133,6 +133,9 @@ dependencies {
     implementation "io.netty:netty-codec-socks:4.2.7.Final"
     include "io.netty:netty-codec-socks:4.2.7.Final"
 
+    implementation "org.yaml:snakeyaml:2.3"
+    include "org.yaml:snakeyaml:2.3"
+
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
@@ -509,7 +512,8 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
                 "kotlin-stdlib-1.9.10.jar",
                 "kotlin-stdlib-jdk7-1.9.10.jar",
                 "kotlin-stdlib-jdk8-1.9.10.jar",
-                "ecj-3.39.0.jar", "tiny-remapper-0.12.3.jar", "mapping-io-0.8.0.jar"
+                "ecj-3.39.0.jar", "tiny-remapper-0.12.3.jar", "mapping-io-0.8.0.jar",
+                "snakeyaml-2.3.jar"
         ]
         def archive = tasks.named("remapJar").get().archiveFile.get().asFile
         def zip = new ZipFile(archive)
