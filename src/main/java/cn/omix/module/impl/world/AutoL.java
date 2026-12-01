@@ -38,6 +38,8 @@ import java.util.regex.Pattern;
 
 public final class AutoL extends Module {
     private static final String UNSELECTED = "(Select)";
+    private static final int MAX_CHAT_LENGTH = 256;
+    private static final String SHOUT_COMMAND_PREFIX = "shout ";
     private static final List<String> TRIGGER_WORDS = List.of(
             "=f", "=g", "=lz", "=贵", "外g", "外G", "s8", "S8", "s13", "S13",
             "冯", "木琴", "你冯", "糙", "举报", "挂", "是贵", "是桂", "你m", "沙壁",
@@ -62,9 +64,10 @@ public final class AutoL extends Module {
             () -> mode.is("Trigger") && replyMode.is("AI"));
     private final ModeValue wordPattern = new ModeValue("Word Pattern", "Poem",
             "Poem", "Ma Ma", "Pride Plus", "Ci xiao gui", "Crystal PVP", "Clear", "English", "San Guo",
-            "Classic", "Bratty", "Troll", "Troll2", "PanPan", "Custom", "3个汉字+4个数字");
+            "Classic", "Bratty", "Troll", "Troll2", "PanPan", "Custom", "3个汉字+4个数字", "LONG");
     private final BoolValue nameInFront = new BoolValue("NameInFront", true);
     private final BoolValue sendL = new BoolValue("SendL", false);
+    private final BoolValue addShout = new BoolValue("Add /shout", false);
     private final BoolValue onlyCheaters = new BoolValue("Only Cheaters", false);
     private final NumberValue suspicionThreshold = new NumberValue("Suspicion Threshold", 80, 1, 100, 1,
             () -> onlyCheaters.getValue());
@@ -386,16 +389,24 @@ public final class AutoL extends Module {
     }
 
     private void sendMessage(String name, String text) {
+        String chat = formatOutgoingMessage(name, text, ThreadLocalRandom.current().nextInt(10) < 7);
+        if (chat.isBlank()) return;
+        if (addShout.getValue()) mc.player.networkHandler.sendChatCommand(SHOUT_COMMAND_PREFIX + chat);
+        else mc.player.networkHandler.sendChatMessage(chat);
+    }
+
+    private String formatOutgoingMessage(String name, String text, boolean includeL) {
         String message = text.replace("<target>", getTargetText());
         if (nameInFront.getValue()) message = name + " " + message;
-        if (sendL.getValue() && ThreadLocalRandom.current().nextInt(10) < 7) message = "Ｌ " + message;
-        // Custom text must fit a single vanilla chat packet.
+        if (sendL.getValue() && includeL) message = "Ｌ " + message;
+        int maxLength = addShout.getValue() ? MAX_CHAT_LENGTH - SHOUT_COMMAND_PREFIX.length() - 1 : MAX_CHAT_LENGTH;
+        // Custom text must fit a single vanilla chat packet (including the "/shout " prefix when enabled).
         StringBuilder chat = new StringBuilder();
-        for (int i = 0; i < message.length() && chat.length() < 256; i++) {
+        for (int i = 0; i < message.length() && chat.length() < maxLength; i++) {
             char character = message.charAt(i);
             if (character >= ' ' && character != '\u007f' && character != '\u00a7') chat.append(character);
         }
-        if (!chat.toString().isBlank()) mc.player.networkHandler.sendChatMessage(chat.toString());
+        return chat.toString();
     }
 
     private static long now() {
@@ -424,6 +435,7 @@ public final class AutoL extends Module {
             case "Troll" -> TROLL;
             case "Troll2" -> TROLL2;
             case "PanPan" -> PANPAN;
+            case "LONG" -> LONG;
             default -> POEMS;
         };
         return randomMessage(messages);
@@ -440,6 +452,78 @@ public final class AutoL extends Module {
     private static String randomMessage(String[] messages) {
         return messages[ThreadLocalRandom.current().nextInt(messages.length)];
     }
+
+
+    private static final String[] LONG = {
+            """
+尾号8964卡9月30日10:29工商银行向米哈游游戏支出648元，余额859.23元。【工商银行】
+尾号8964卡9月30日10:29工商银行向米哈游游戏支出648元，余额211.23元。【工商银行】
+尾号8964卡9月30日10:29工商银行向米哈游游戏支出198元，余额13.23元。【工商银行】
+尾号8964卡9月30日10:30工商银行向米哈游游戏支出6元，余额7.23元。【工商银行】
+尾号8964卡9月30日10:30工商银行向米哈游游戏支出6元，余额1.23元。【工商银行】
+不小心手滑发出来了 哈哈，有没有妹妹想网恋""",
+            """
+[千恋万花表情包_丛雨Ciallo][魔女的夜宴表情包_宁宁Ciallo][星光咖啡馆与死神之蝶表情包_夏目Ciallo][天使嚣嚣REBOOT表情包_天音Ciallo][RIDDLE JOKER表情包_七海Ciallo]
+[千恋万花表情包_茉子Ciallo][魔女的夜宴动态表情包_Ciallo~][星光咖啡馆与死神之蝶表情包_栞那Ciallo][天使嚣嚣REBOOT表情包_来海Ciallo][RIDDLE JOKER表情包_千咲Ciallo]
+[千恋万花表情包_芳乃Ciallo][魔女的夜宴表情包_紬Ciallo][星光咖啡馆与死神之蝶表情包_希Ciallo][天使嚣嚣REBOOT表情包_乃爱Ciallo][RIDDLE JOKER表情包_茉优Ciallo]
+[千恋万花表情包_蕾娜Ciallo][魔女的夜宴表情包_和奏Ciallo][星光咖啡馆与死神之蝶表情包_爱衣Ciallo][天使嚣嚣REBOOT表情包_辉耶Ciallo][RIDDLE JOKER表情包_绫濑Ciallo]""",
+            """
+《伪君子、派六》
+作者：刘俊
+游戏失利心破碎，恼怒黑化开外套
+废土透视无敌手，却被跑拉打自闭
+哭求绿玩群攻之，双标圈钱满内心
+瞎骂被开伪正义，父母若见忧心寒
+敢问正义在何处？拔云见雾映挂圈""",
+            """
+今天背《欣欣经》了吗？
+1. 欣欣是天 欣欣是地
+2.不可以惹欣欣生气
+3.每天都要夸夸欣欣
+4.要记住欣欣是这个世界上最帅的宝宝
+5.必须细心地照顾欣欣的情绪
+6.给无所不能的欣欣打call
+7.保护欣欣不被奇奇怪怪的人拐走
+8.要一直坚定的做欣欣的小粉丝
+@Silence欣欣 。""",
+            """
+有人问欣欣哥：为什么不禁用那些熟练度不高的用户？
+——谁不是从新手过来的？哪有人一上来就会玩的？SilenceFix是公益客户端，不是啥“高手专属”，我们希望每个人都有机会体验，用着用着自然就熟了。
+
+有人问欣欣哥：为什么这么多人诋毁你人品？
+——说白了，就因为我们客户端太强了，更新太快了，影响了某些人“赚米”的路子。有人看不得我们好，就想用这些乱七八糟的手段来搞臭我们。
+
+有人问欣欣哥：别人发视频说你客户端很弱，怎么回事？
+——这个我是真不懂，有人为了黑而黑，到底是什么脑回路？SilenceFix你启动一下都不要你一分钱，强不强自己试一下就知道了，0成本的东西还要被喷，属实离谱。关键是还有人信，真的让我怀疑世界。
+
+有人问欣欣哥：为什么我在别的客户端里遇到的欣欣公益用户很菜？
+——说实话，我们公益用户大多数都是学生党，很多刚开始接触客户端，甚至都没玩几天。你说他们厉不厉害？当然不厉害啊，但谁不是一步步学起来的？
+
+有人问欣欣哥：你这样图什么？
+——欣欣哥啥也不图，只图一件事：学生党别被骗、不被坑。我们做公益这么久了，时间自然能见证我们的初心。
+
+欣欣公益客户端从来不怕被诋毁，
+因为——身正不怕影子斜。""",
+            "欣欣哥今天高兴，就说两句啊。欣欣哥说白了，欣欣哥说心里话。这也是玩了这么多年方块人，我说实话啊。玩了这么多年方块人，我说白了，啥意思呢，我说心里话。我今天在这里说两句，我说白了啊，说句不好听的啊，就今天我没在这里说，我换角度说，今天在这里说两句，我说句最简单的，我说句实话啊，欣欣哥在这里说两句，我说白了啊，就谁也好，你也好，我也好，他也好。我说白了我说心里话，欣欣哥玩这么多年方块人啥意思呢，就欣欣哥玩这么多年方块人啊，就是我说句不好听的啊，欣欣哥玩这么多年方块人！我说白了，就这么多年，欣欣哥这人不咋乱说话，但是欣欣哥就爱说点实话。",
+            """
+1. 免费的东西，好不好用自己试试就知道，反正零成本，又不需要你付出什么，觉得好用就用，不好用就换，没必要恶意抹黑。
+2. 能黑一个完全免费的客户端，多少有点奇怪——毕竟它没收费，也没强制你用，何必专门带节奏？
+3. 不是说UP主这个视频就是在黑欣欣公益，只是希望大家理性看待，别被带偏。[呲牙]""",
+            """
+今天偶然见到一个曾经的朋友因为一款我介绍给他的游戏毁了自己的人生，有点感慨
+我今年大三 老家是河北的 初高中时候有个经常一起打火影王者吃鸡的朋友 理科算是班里中游的那种 高二的暑假他家里给他买了个电脑 我给他介绍了我当时最爱玩的我的世界 手把手教他买账号下启动器进Hypixel打起床战争 第一天还很正常的一个新手，连搭路都老掉虚空，结果第二天我就发现了他开挂了（玩MC PVP的应该都懂，一个新手突然开挂真的巨明显）感觉有点恶心，就不想和他打这个服了，想拉着他去玩原版生存或者别的养老服，但他不愿意玩 后来和他也就不了了之了 我只知道他进了一个叫方块人黑客（好像就是MC纪圈）的圈子，说话做事越来越魔怔 经常在班里说一些所有人都听不懂的话或者英文单词（什么 killaura scaffold bypass 之类的）然后一个人傻乐 疫情结束后他就辍学了，再也没见过了
+今天路过一家网咖偶然看到前台坐着的网管长得很眼熟，只是比之前胖了很多，我一走进去他好像也认出我来了，我问他最近都干啥呢，他就开始给我介绍他辍学之后的生活
+刚辍学那会家里为了让他上学啥招都干出来了，给他电脑砸了，去学校门口跪着，天天在家打他逼他上学，他离家出走拿着自己卖配置和黑卡（纪圈内的东西，我也不知道是啥）赚的钱去了北京，找了个包吃包住的网管工作，一直干到现在
+他给我介绍自己在圈里多出名，自己写的绕过和调的配置多厉害，还给我展示他qqid，微信号，b站抖音之类的全平台账号都改了后缀1337，据说这是圈内公认顶尖的开发者大牛才有资格改的后缀，给我展示他打的那些连胜战绩图
+我看着他只觉得有点恍惚，他本来可以过得很好，上一个不错的学校找个不错的工作遇到个不错的人，我只觉得他的一生都毁了但他自己丝毫没有这种感觉还乐在其中
+我如果没教他用电脑没拉他玩MC他的人生会是什么样的呢，可是没有如果
+我的表述能力很一般，只是想记录一下现在这种复杂的心情""",
+            "我家孩子前几天玩什么liquidbounce++。开了一个。叫fucker的功能。在那个bedwers里见到床就拆。结果我睡觉的时候他拿那个fucker。直接隔着房间门把我的床给拆了。我自直接就摔地上了。我那拿皮鞭抽了他一顿。结果他叛逆。又开了一个什么killaura。我连打他都没打到。就被他的手长范围打了。你们这些外挂太可恶了。必须关掉外挂。还有。他还开了一个什么derp。我就看见他整个人跟那个陀螺一样转。然后他嘴里念叨什么。狂笑的蛇。后来我家孩子。开了一个什么fly。整个人传送到高空把那个飞机给肘下来了。我还听说那个飞机里好像有个什么科比。你们这些外挂。太可恶了。他天天念叨。他键盘上的r坏了。开不了那个什么kilaure了我又给买了一个键盘。他后来跑操。直接拿那个AAC5 speed。两秒跑了2圈。你们说这个孩子有没有前途了。他开了。一个scaffold。工人一个月没建好的房子。他两分钟就建好了后来他离奇消失了。我听他们群里那些人。说他。崩端了。我是不是再也见不到他了。他们学校叫个什么。Hyt。你们有校友吗。他们学校校规叫个什么AAC5。我就听他天天说自己要bypass。你们还我儿子，否则阿姨绕过地球fly来你家28potted你",
+            """
+哟 我来到中心岛 我感觉非常好 我的韵脚能把你干倒 这个人他不知道我拿着击退剑 我现在就把他打成... 打成什么? 打成什么? 呜呜呜呜
+我的名字叫做吴旭淳 我光风正大名 我被开了户籍 我要报警我气的要杀人 你们这群傻蛋 还是喜欢我在开记 其实我开AC难怪我当你们是杀币 我每天方块人开记 我每天熬夜到黎明 我每天说唱学说我要当上一个关系户 出vape 出vape 出vape 我要圈钱 我要把药儿小将全 全都给网骗 他们都说爸 我每天都开记 我的粉丝给我打钱我却骂他们sha闭 他们都骂我lj 我根本不想搭理 因为你们(没)有的实力我根本都不想攀比 饭圈 我要饭圈 粉丝快给我打钱 饭圈 我要饭圈 粉丝快给我打钱
+"""
+    };
 
     private static final String[] PANPAN = {"盘盘急哭了",
             "刚才跟王脂肪在私信聊了一会很多事情，咱俩的观点啥的都一样也挺合得来的，但是我觉得台湾是应该回归的。",
@@ -478,7 +562,17 @@ public final class AutoL extends Module {
             "兼职：将装修进行到底",
             "我们有豆包，有千问，有美团，有淘宝，有共享单车，有共享电动车，有滴滴打车",
             "边牧申请加入见证区[嗑瓜子]",
-            "盘盘又赢了[喜极而泣][喜极而泣]"
+            "盘盘又赢了[喜极而泣][喜极而泣]",
+            "我们有豆包，有千问，有美团，有淘宝，有共享单车，有共享电动车，有滴滴打车",
+            "请建制来这里团建哈[笑哭]",
+            "边牧申请加入兼职区",
+            "幽默王座",
+            "兼职：将装修进行到底",
+            "闹钟爱人TV之借问天上宫阙",
+            "闹钟是去全世界最双标的东西",
+            "我是反贼。",
+            "视频拍摄于1907年，此时我被基本盘逼上梁山，被迫召唤天下所有王座，向着盘盘发起最后的进攻",
+            "996 multiplied by 9 – Step-by-Step Long Multiplication | MicrosoftMath"
     };
 
     private static final String[] CLASSIC_PREFIXES = {
@@ -571,11 +665,7 @@ public final class AutoL extends Module {
 
     static {
         TROLL = new String[]{
-                "尾号8964卡9月30日10:29工商银行向米哈游游戏支出648元，余额859.23元。【工商银行】",
-                "尾号8964卡9月30日10:29工商银行向米哈游游戏支出648元，余额211.23元。【工商银行】",
-                "尾号8964卡9月30日10:29工商银行向米哈游游戏支出198元，余额13.23元。【工商银行】",
-                "尾号8964卡9月30日10:30工商银行向米哈游游戏支出6元，余额7.23元。【工商银行】",
-                "尾号8964卡9月30日10:30工商银行向米哈游游戏支出6元，余额1.23元。【工商银行】\n不小心手滑发出来了 哈哈，有没有妹妹想网恋",
+                "打不过zen",
                 "@大佬萌茶 @Easy曹某 @布吉岛我的世界 遛狗",
                 "g?是的话求",
                 "三星手机怎么玩[doge]",
@@ -663,10 +753,6 @@ public final class AutoL extends Module {
                 "欣欣哥的“人生智慧”：方块人的迷茫与自我安慰",
                 "可恶的黑客！我跟你们拼了！。",
                 "全是英文，看不懂[笑哭]",
-                "[千恋万花表情包_丛雨Ciallo][魔女的夜宴表情包_宁宁Ciallo][星光咖啡馆与死神之蝶表情包_夏目Ciallo][天使嚣嚣REBOOT表情包_天音Ciallo][RIDDLE JOKER表情包_七海Ciallo]",
-                "[千恋万花表情包_茉子Ciallo][魔女的夜宴动态表情包_Ciallo~][星光咖啡馆与死神之蝶表情包_栞那Ciallo][天使嚣嚣REBOOT表情包_来海Ciallo][RIDDLE JOKER表情包_千咲Ciallo]",
-                "[千恋万花表情包_芳乃Ciallo][魔女的夜宴表情包_紬Ciallo][星光咖啡馆与死神之蝶表情包_希Ciallo][天使嚣嚣REBOOT表情包_乃爱Ciallo][RIDDLE JOKER表情包_茉优Ciallo]",
-                "[千恋万花表情包_蕾娜Ciallo][魔女的夜宴表情包_和奏Ciallo][星光咖啡馆与死神之蝶表情包_爱衣Ciallo][天使嚣嚣REBOOT表情包_辉耶Ciallo][RIDDLE JOKER表情包_绫濑Ciallo]",
                 "开挂，就要坐牢！",
                 "谁是灭建国呀 哼我不跟你们玩了 我要告老师  完了这下玩大了",
                 "黎曼猜想被证明了和我月薪三千有什么关系？小学五年级水平的精神数学家不要急",
@@ -679,7 +765,17 @@ public final class AutoL extends Module {
                 "谁能告诉我怎么打mod，我用的是微软商店的那个我的世界，我在商店里买的，然后电脑自带的启动器，古力怕头像的，连文件在哪都不知道",
                 "我最喜欢用pcl了你怎么这么说他，我的世界pcl版比javv版和万亿版强多了都可以不用花钱钱玩我的世界你怎么说这么多话说它？？？？？？？？？？？？？？？？[汤圆][汤圆][汤圆]",
                 "外挂在哪里搞啊？我有一串大陀螺的lua，不知道咋用",
-                "爱来自：星星公益客户端。   月光。   编辑的月光。  天空滚木。    南方。"
+                "爱来自：星星公益客户端。   月光。   编辑的月光。  天空滚木。    南方。",
+                "闹掺",
+                "为啥LLL这么容易让人急眼？？？啥意思",
+                "开挂术，作弊的高湾。黑壳的秘密。客服心理学。",
+                "作为一个过来人劝所有pvp的人放弃努力放弃练习，还是开挂吧，真心的劝导，详细的列举了种种开挂的好处和开挂的美好结果",
+                "没ban就是没开，ban了就是误ban，大开就是小开，小开就是没开，忘关了是没开，开了也是没开，没开就是没开。",
+                "你这个\uD84C\uDE34准像aimαsiist。Cps也像ac，别再开挂了，知道吗？",
+                "你这个描准像aimαsiist。Cps也像ac，别再开挂了，不然就被ben了。[笑哭]",
+                "这个瞄准像aimasiist。csp也像ac。别再开挂了知道吗。[呲牙]",
+                "曾经有教育家做了一个实验，把中国孩子和美国孩子从楼上扔了下去，中国孩子使用Liquidbounce的NoFall成功获救。赢。而美国孩子不玩Liquidbounce，直接认输。从小培养开Liquidbounce的意识，比任何教育都重要",
+                "汝定者，如aim也；cps者，亦如ac也。勿再挂，知否？"
         };
     }
 
@@ -836,7 +932,10 @@ public final class AutoL extends Module {
             "I’d call you lucky, but that would be generous.",
             "Is your controller plugged in? Asking for science.",
             "Cute try — did it come with instructions?",
-            "Next time bring snacks; this is getting embarrassing."
+            "Next time bring snacks; this is getting embarrassing.",
+            "Marlow on the top!",
+            "I'm dream.",
+            "Did u know that cheating is illegal? Im already call the police. Just wait and go in."
     };
 
 

@@ -1,6 +1,7 @@
 package cn.omix.util.world;
 
 import cn.omix.module.impl.world.AutoL;
+import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import org.junit.jupiter.api.Test;
 
@@ -131,6 +132,34 @@ class AutoLTriggerTest {
         setField(module, "aiReplyRequest", pending);
         module.onWorld(null);
         assertTrue(pending.isCancelled());
+    }
+
+    @Test
+    void addShoutDefaultsToFalseAndReservesPrefixLength() throws ReflectiveOperationException {
+        AutoL module = new AutoL();
+        BoolValue addShout = bool(module, "addShout");
+        assertEquals("Add /shout", addShout.getName());
+        assertFalse(addShout.getValue());
+        assertTrue(addShout.isVisible());
+
+        bool(module, "nameInFront").setValue(false);
+        String longText = "a".repeat(300);
+
+        var format = AutoL.class.getDeclaredMethod("formatOutgoingMessage", String.class, String.class, boolean.class);
+        format.setAccessible(true);
+
+        assertEquals(256, ((String) format.invoke(module, "Steve", longText, false)).length());
+
+        addShout.setValue(true);
+        String shouted = (String) format.invoke(module, "Steve", longText, false);
+        assertEquals(249, shouted.length());
+        assertEquals("", format.invoke(module, "Steve", "\n§\u007f", false));
+    }
+
+    private BoolValue bool(AutoL module, String name) throws ReflectiveOperationException {
+        var field = AutoL.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return (BoolValue) field.get(module);
     }
 
     private ModeValue mode(AutoL module, String name) throws ReflectiveOperationException {
