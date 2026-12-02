@@ -17,7 +17,10 @@ window.__ModuleLoader__.load({
           if (!workspace) return;
           selected = true;
           // Preserve a restored conversation already in the default workspace.
-          if (sessions.current && workspace.sessionIds.includes(sessions.current)) return;
+          const current = Object.values(sessions.byId ?? {}).find(item => (item?.retainedBy?.mainView ?? 0) > 0);
+          const currentId = current?.id ?? sessions.current;
+          if (currentId && (workspace.sessionIds.includes(currentId)
+            || (current?.parentId && workspace.sessionIds.includes(current.parentId)))) return;
           void ctx.uiWorkspace.openWorkspace(workspaceId).catch(error => {
             console.error('Omix default Workspace selection failed:', error);
           });

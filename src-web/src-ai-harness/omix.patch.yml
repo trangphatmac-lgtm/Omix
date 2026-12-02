@@ -1,3 +1,10 @@
+# Disable Office conversion/skills whose LibreOffice native binaries are pruned
+# from the Omix runtime archives.
+- id: office-kit
+  disabled: true
+- id: skill-office
+  disabled: true
+
 - insert:
     - id: omix-game-tools
       name: './plugin/omix.mjs'
@@ -7,3 +14,5 @@
       name: './plugin/session-activation.mjs'
     - id: omix-safe-credentials
       name: './plugin/safe-credentials.mjs'
+    - id: omix-pruned-optional
+      name: './plugin/pruned-optional.mjs'

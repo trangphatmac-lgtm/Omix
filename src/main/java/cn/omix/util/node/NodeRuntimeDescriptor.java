@@ -13,7 +13,7 @@ public record NodeRuntimeDescriptor(
         String sha256,
         String archiveEntry
 ) {
-    public static final String VERSION = "24.18.0";
+    public static final String VERSION = "24.23.0";
     private static final URI OFFICIAL_ROOT = URI.create("https://nodejs.org/dist/v" + VERSION + "/");
     private static final Map<NodePlatform, NodeRuntimeDescriptor> DESCRIPTORS = createDescriptors();
 
@@ -65,37 +65,37 @@ public record NodeRuntimeDescriptor(
         values.put(NodePlatform.WINDOWS_X64, archive(
                 NodePlatform.WINDOWS_X64,
                 "node-v" + VERSION + "-win-x64.zip",
-                "0ae68406b42d7725661da979b1403ec9926da205c6770827f33aac9d8f26e821",
+                "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772",
                 "node-v" + VERSION + "-win-x64/node.exe"
         ));
         values.put(NodePlatform.WINDOWS_ARM64, archive(
                 NodePlatform.WINDOWS_ARM64,
                 "node-v" + VERSION + "-win-arm64.zip",
-                "f274669adb93b1fd0fbf8f21fd078609e9dcc84333d4f2718d2dde3f9a161a01",
+                "aae1d7736df4a9ba8d29aa4e15690b067f3444d19c1988ffddc9edfa7e9fc348",
                 "node-v" + VERSION + "-win-arm64/node.exe"
         ));
         values.put(NodePlatform.MACOS_X64, archive(
                 NodePlatform.MACOS_X64,
                 "node-v" + VERSION + "-darwin-x64.tar.gz",
-                "dfd0dbd3e721503434df7b7205e719f61b3a3a31b2bcf9729b8b91fea240f080",
+                "fea7684ed898b204119a840a8283e7062eb61c5a185c1965996d2ebfc36ef666",
                 "node-v" + VERSION + "-darwin-x64/bin/node"
         ));
         values.put(NodePlatform.MACOS_ARM64, archive(
                 NodePlatform.MACOS_ARM64,
                 "node-v" + VERSION + "-darwin-arm64.tar.gz",
-                "e1a97e14c99c803e96c7339403282ea05a499c32f8d83defe9ef5ec66f979ed1",
+                "fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6",
                 "node-v" + VERSION + "-darwin-arm64/bin/node"
         ));
         values.put(NodePlatform.LINUX_X64, archive(
                 NodePlatform.LINUX_X64,
                 "node-v" + VERSION + "-linux-x64.tar.gz",
-                "783130984963db7ba9cbd01089eaf2c2efb055c7c1693c943174b967b3050cb8",
+                "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a",
                 "node-v" + VERSION + "-linux-x64/bin/node"
         ));
         values.put(NodePlatform.LINUX_ARM64, archive(
                 NodePlatform.LINUX_ARM64,
                 "node-v" + VERSION + "-linux-arm64.tar.gz",
-                "6b4484c2190274175df9aa8f28e2d758a819cb1c1fe6ab481e2f95b463ab8508",
+                "bf65da170e4379961830989f2ae8e56cc537797ff836568da955ea66a267a7fd",
                 "node-v" + VERSION + "-linux-arm64/bin/node"
         ));
         return values;

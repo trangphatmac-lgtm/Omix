@@ -1,6 +1,6 @@
 # DeepSeek Harness AI
 
-Omix 的 AI 包含两套共享同一模型与凭据配置的系统：Agent 面板使用独立 Node.js 进程运行 DeepSeek Harness 0.1.6-alpha.1（AIScreen 默认句号键打开，或通过 `.ai` / `.ai open` 获取本地浏览器链接）；游戏内模块（Translation、AutoL 等）则直接运行原生 Java LLM 栈（`cn.omix.util.llm`），无需启动 Node.js / dsh。双方通过 `Omix/ai/home/settings.yaml` 与 `.credentials.yaml` 双向热同步，统一由 `.ai apikey` / `.ai provider` / `.ai model` 命令或 Harness Models 页面管理；不读取旧 ai.json，旧文件保持原状。
+Omix 的 AI 包含两套共享同一模型与凭据配置的系统：Agent 面板使用独立 Node.js 进程运行 DeepSeek Harness 0.2.3-alpha.3（AIScreen 默认句号键打开，或通过 `.ai` / `.ai open` 获取本地浏览器链接）；游戏内模块（Translation、AutoL 等）则直接运行原生 Java LLM 栈（`cn.omix.util.llm`），无需启动 Node.js / dsh。双方通过 `Omix/ai/home/settings.yaml` 与 `.credentials.yaml` 双向热同步，统一由 `.ai apikey` / `.ai provider` / `.ai model` 命令或 Harness Models 页面管理；不读取旧 ai.json，旧文件保持原状。
 
 ## 运行与恢复
 
@@ -14,9 +14,9 @@ Harness 与音乐 WebUI 使用相同的居中圆角面板：常规窗口占画�
 
 失败面板换行显示简短原因，最多显示 8 行；进程输出结束时将脱敏后的前 65,536 个字符保存到 `Omix/ai/harness.log`，供排查具体堆栈。诊断文本会对启动 token、API Key 和 bearer 凭据进行脱敏。
 
-运行数据位于游戏目录的 `Omix/ai/home`；运行时按版本和平台解压至 `Omix/ai/runtime`。Node 24.18.0 继续复用 `Omix/music` 下的既有下载缓存，使用 SHA-256 校验；没有 Node 缓存时首次使用仍需要联网下载 Node。模型调用和联网工具按自身用途访问网络。
+运行数据位于游戏目录的 `Omix/ai/home`；运行时按版本和平台解压至 `Omix/ai/runtime`。Node 24.23.0 继续复用 `Omix/music` 下的既有下载缓存，使用 SHA-256 校验；没有 Node 缓存时首次使用仍需要联网下载 Node。模型调用和联网工具按自身用途访问网络。
 
-Harness 生产代码、Web 资源、pnpm 11.7.0 和所需原生依赖随 JAR 打包；不会在游戏启动时执行 npm install 或下载 Harness。JAR 内含 common.zip 和 Windows/macOS/Linux × x64/ARM64 的六份平台归档，每台电脑仅解压 common 与对应平台。Linux 使用与现有官方 Node 发行版一致的 glibc 环境。开发依赖、测试、源码映射和非目标架构被裁剪；保留终端、会话锁、沙箱、图像处理与搜索需要的组件。上游为开发预览版，更新必须重新锁定依赖并验证打包产物。
+Harness 生产代码、Web 资源、pnpm 11.7.0 和所需原生依赖随 JAR 打包；不会在游戏启动时执行 npm install 或下载 Harness。JAR 内含 common.zip 和 Windows/macOS/Linux × x64/ARM64 的六份平台归档，每台电脑仅解压 common 与对应平台。Linux 使用与现有官方 Node 发行版一致的 glibc 环境。开发依赖、测试、源码映射、非目标架构，以及 Minecraft 客户端用不到的重型可选原生依赖（`@deepseek-ai/libreoffice-kit-*` 及其 `frame-forwarding/prebuilds`、`sherpa-onnx-*`、`@deepseek-ai/dsh-cua-macos` / `dsh-cua-windows`）在打包阶段裁剪且不拉取其远端 tarball；保留终端（`node-pty`）、会话持久化与系统锁（`koffi` / `node-addon-system`）、沙箱、图像处理（`sharp`）与搜索（`ripgrep`）需要的组件。`omix.patch.yml` 同步禁用默认挂载的 `office-kit` 与 `skill-office`（文档预览保留 Markdown/代码/HTML/PDF/文本），并由 `plugin/pruned-optional.mjs` 在插件管理器中隐藏并拦截对应的已裁剪可选 bundle，避免缺失原生组件时产生报错或警告。上游为开发预览版，更新必须重新锁定依赖并验证打包产物。
 
 ## 架构与协议
 
@@ -106,7 +106,7 @@ Gradle 的 installAiHarness、bundleAiHarness、testAiHarness 接入构建流程
 
 跨平台归档完整性不能代替在目标系统实际运行；各系统的原生组件启动、CEF 中文输入、文件选择、缩放、流式输出、权限弹窗以及音乐/ClickGUI 回归需要对应环境验收。
 
-自动化跨平台检查由 `.github/workflows/harness-runtime.yml` 提供：同一组归档在六种原生 runner 上分别解压，并运行会话持久化、PTY 终端、图像处理和 Web 启动认证检查。运行器标签依据 [GitHub 官方文档](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)；新增工作流不代表已在这些平台执行成功。
+自动化跨平台检查由 `.github/workflows/harness-runtime.yml` 提供：同一组归档在六种原生 runner 上分别解压，并运行 JSONL/SQLite 会话持久化、Koffi 原生 FFI、PTY 终端、图像处理和 Web 启动认证检查。运行器标签依据 [GitHub 官方文档](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)；新增工作流不代表已在这些平台执行成功。
 
 ### 本次实现的验收记录（2026-09-16）
 
@@ -115,12 +115,12 @@ Gradle 的 installAiHarness、bundleAiHarness、testAiHarness 接入构建流程
 - 独立浏览器实际显示首次引导、模型配置入口、工作区、设置和插件列表；Omix 插件显示为已启用。测试使用隔离 profile，没有使用真实模型密钥。
 - 六平台 CI 尚未执行。开发游戏客户端已启动，但 CEF 依赖准备未完成，尚未验收游戏内中文输入、流式输出、工具卡片、权限弹窗、文件选择、缩放、Esc/隐藏恢复，以及 ClickGUI/音乐的游戏内交互回归。这些仍是发布验收项。
 
-### 会话激活并发修复（2026-09-22）
+### 会话激活并发修复（2026-09-22，2026-12-02 适配 0.2.3-alpha.3）
 
-锁定的 Harness 0.1.6-alpha.1 对创建／接管会话与历史读取触发的恢复使用独立的去重表，两条路径并发时可能发生 `SessionAlreadyOwnedError`。Omix 的 `plugin/session-activation.mjs` 在 sessionController 内按会话 ID 串行执行激活，保留原来的工作区、预设和子代理校验；不同会话和已经开始的模型运行仍可并发。失败不堵塞后续重试，插件卸载时拒绝尚未开始的激活并恢复原方法。此适配器依赖锁定版本的内部接口，升级 Harness 必须运行 `session-activation.test.mjs` 并复核接口；不删除历史记录或绕过持久化写锁。
+锁定的 Harness 0.2.3-alpha.3 在 `ApiSessionAgentController` 中仍对命名会话创建／复用（`createSession` / `claims`）与历史读取触发的恢复（`resolve` / `resumes`）使用独立的去重表，两条路径并发时可能发生 `SessionAlreadyOwnedError`（`session/writer-held`）。Omix 的 `plugin/session-activation.mjs` 在 `sessionController.agents` 内按命名会话 ID 串行执行 `resolve` 与带 `sessionId` 的 `createSession` 激活，保留原来的工作区、预设和子代理校验；未指定 `sessionId` 的新建会话、不同会话以及已经开始的模型运行仍可并发。失败不堵塞后续重试，插件卸载时拒绝尚未开始的激活并恢复原方法。此适配器依赖锁定版本的内部接口，升级 Harness 必须运行 `session-activation.test.mjs` 并复核接口；不删除历史记录或绕过持久化写锁。
 
 ### 外部 MCP 游戏能力对齐
 
 外部 MCP 与 Harness 共用 `MinecraftGameBridge` 和 `MinecraftCommandToolExecutor`，22 个游戏工具在 MCP 初始化时即可发现，另有 14 个脚本工具和 3 个连接／参考辅助工具。静态游戏 schema 由 Java 声明自动导出，连接后同步实时描述和参数并发出列表更新通知；`omix_status` 返回游戏内 AI 相同的上下文，`omix_reference` 返回相同文档。参见 [MCP 完整能力](script/mcp.md)。
 
-脚本通过 `tools.register` 扩展 AI 能力，所有运行时 schema 由同一桥接快照提供。Harness 每次组装发现变化后更新真实工具注册器并重新组装，保留 scope 过滤、排序和 PTC 呈现；MCP 在加载任务轮询和后台发现中同步工具列表。回调执行在客户端线程，绑定脚本代次；参见 [自定义工具](script/custom-tools.md)。
+脚本通过 `tools.register` 扩展 AI 能力，所有运行时 schema 由同一桥接快照提供。Harness 插件在启动、`agent/created`、`script_*` 工具调用完成后及每次 `system-prompt/assemble` 时从快照同步真实工具注册器，使后续步骤的 `ToolStep` 捕获与提示组装立即看到新增、替换或卸载的 `custom_*` 工具，同时保留 scope 过滤、排序和 PTC 呈现；MCP 在加载任务轮询和后台发现中同步工具列表。回调执行在客户端线程，绑定脚本代次；参见 [自定义工具](script/custom-tools.md)。

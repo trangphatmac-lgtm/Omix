@@ -77,15 +77,24 @@ class BundleTest(unittest.TestCase):
                 bundle.main('all')
                 self.assertEqual(baseline, json.loads((root / 'dist/manifest.json').read_text()))
 
-                # Unselected optional dependencies must not even be downloaded.
+                # Pruned heavy optional native packages must neither be downloaded nor packaged.
                 packages = {
                     f'node_modules/optional-{name}': {'os': [system], 'cpu': [arch]}
                     for name, (system, arch) in bundle.PLATFORMS.items()
                 }
+                packages.update({
+                    'node_modules/@deepseek-ai/libreoffice-kit-win32-x64': {'os': ['win32'], 'cpu': ['x64']},
+                    'node_modules/sherpa-onnx-win-x64': {'os': ['win32'], 'cpu': ['x64']},
+                    'node_modules/@deepseek-ai/dsh-cua-windows': {'os': ['win32', 'linux']},
+                })
+                write('node_modules/@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/win32-x64/frame-forwarding.node', b'pruned')
                 write('package-lock.json', json.dumps({'packages': packages}).encode())
                 with patch.object(bundle, 'locked_package', return_value=[]) as download, patch.object(bundle.platform, 'system', return_value='Windows'), patch.object(bundle.platform, 'machine', return_value='AMD64'):
                     bundle.main()
                     self.assertEqual(['node_modules/optional-windows-x64'], [call.args[0][0] for call in download.call_args_list])
+                    for target in ['common', 'windows-x64']:
+                        with zipfile.ZipFile(root / 'dist' / (target + '.zip')) as archive:
+                            self.assertFalse(any('libreoffice-kit/frame-forwarding/prebuilds' in name for name in archive.namelist()))
 
                 # Keep rejecting unknown binaries outside node-pty's host build tree.
                 write('package-lock.json', b'{"packages": {}}')

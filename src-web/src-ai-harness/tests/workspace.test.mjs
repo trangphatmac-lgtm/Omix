@@ -37,7 +37,8 @@ function clientFixture(current, ready = true) {
   let plugin;
   const listeners = new Set();
   const workspace = { phase: ready ? 'ready' : 'loading', items: [{ workspaceId: 'default', sessionIds: ['existing'] }] };
-  const session = { phase: ready ? 'ready' : 'loading', current };
+  const byId = current ? { [current]: { id: current, retainedBy: { mainView: 1 } } } : {};
+  const session = { phase: ready ? 'ready' : 'loading', ids: current ? [current] : [], byId };
   const store = value => ({ getSnapshot: () => value, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); } });
   const opened = [];
   let dispose;
@@ -55,7 +56,7 @@ test('client waits for snapshots then selects Workspace once; manual navigation 
   assert.deepEqual(f.opened, []);
   f.workspace.phase = f.session.phase = 'ready'; f.notify();
   assert.deepEqual(f.opened, ['default']);
-  f.session.current = 'manually-selected'; f.notify();
+  f.session.byId['manually-selected'] = { id: 'manually-selected', retainedBy: { mainView: 1 } }; f.notify();
   assert.deepEqual(f.opened, ['default']);
   f.dispose(); assert.equal(f.listeners.size, 0);
 });

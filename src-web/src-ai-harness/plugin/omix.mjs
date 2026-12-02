@@ -57,10 +57,12 @@ export async function apply(ctx) {
     clearInterval(leaseTimers.get(agentId)); leaseTimers.delete(agentId);
     try { await request(`${prefix}/agents/${leases.get(agentId) ?? agentId}/release`, { method: 'POST' }); }
     finally { owners.delete(agentId); leases.delete(agentId); }
-    owners.delete(agentId);
-    leases.delete(agentId);
   };
-  const refreshedSnapshot = Symbol("omix refreshed tool snapshot");
+  async function refreshTools(signal) {
+    const snapshot = await request('/v1/snapshot', { signal });
+    syncTools(snapshot.tools);
+    return snapshot;
+  }
   function syncTools(definitions) {
     let changed = false;
     const live = new Set(definitions.map(tool => tool.function.name));
@@ -108,6 +110,9 @@ export async function apply(ctx) {
               method: 'POST', signal: exec.signal,
               body: { id, agentId: bridgeAgent, worldEpoch, name: schema.name, arguments: args },
             });
+            if (schema.name.startsWith('script_') && !exec.signal.aborted) {
+              await refreshTools(exec.signal).catch(report);
+            }
             if (result.value?.mimeType === 'image/png' && result.value.data) {
               const attachment = await ctx.attachments.saveImage({data:Buffer.from(result.value.data,'base64'),mediaType:'image/png',name:'Minecraft screenshot'});
               return {path:result.value.path,attachment};
@@ -143,12 +148,11 @@ export async function apply(ctx) {
       + 'When an authorized task needs a missing capability, read script_reference custom-tools.md and examples/CustomTools.java; register tools in onLoad, check and load, then call the newly discovered custom_ tool on the next step. Verify the returned generation.\n'
       + reference.text,
   });
+  ctx.on('agent/created', async ({ signal }) => {
+    await refreshTools(signal).catch(report);
+  });
   ctx.on('system-prompt/assemble', async (assembly, context, next) => {
-    const snapshot = context[refreshedSnapshot] ?? await request('/v1/snapshot', { signal: context.signal });
-    // Harness collects providers before this waterfall. Reassemble once after a
-    // registry change so ordering, agent restrictions and PTC presentation all apply.
-    if (!context[refreshedSnapshot] && syncTools(snapshot.tools))
-      return ctx.systemPrompt.assemble({...context, [refreshedSnapshot]: snapshot});
+    const snapshot = await refreshTools(context.signal);
     const result = await next();
     if (context.agent) epochs.set(identity(context.agent.session.id), snapshot.worldEpoch);
     result.contexts.push({ name: 'omix-game', text: snapshot.gameContext + '\n' + snapshot.toolContext });

@@ -4,7 +4,7 @@ Foreign-platform optional packages are fetched only at BUILD time, by locked URL
 and integrity. Installed dependency trees are never modified. No Node executable
 or user data is packaged. Each native file is attributed to a supported platform.
 """
-import argparse, base64, hashlib, io, json, os, platform, re, tarfile, urllib.request, zipfile
+import argparse, base64, hashlib, http.client, io, json, os, platform, re, tarfile, time, urllib.error, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
@@ -43,10 +43,22 @@ def native_platform(path):
     return None
 
 
+def pruned_native(path):
+    # Omit heavy optional desktop/office/speech native binaries unused in Omix.
+    return (path.startswith('node_modules/@deepseek-ai/libreoffice-kit-')
+            or path.startswith('node_modules/@deepseek-ai/libreoffice-kit/frame-forwarding/prebuilds/')
+            or path.startswith('node_modules/sherpa-onnx-')
+            or path == 'node_modules/@deepseek-ai/dsh-cua-macos'
+            or path.startswith('node_modules/@deepseek-ai/dsh-cua-macos/')
+            or path == 'node_modules/@deepseek-ai/dsh-cua-windows'
+            or path.startswith('node_modules/@deepseek-ai/dsh-cua-windows/'))
+
+
 def keep(path):
     parts = PurePosixPath(path).parts
     leaf = parts[-1]
-    return not (any(p in {'test', 'tests', '__tests__', 'docs', 'examples', '.bin', '.cache', '.github'} for p in parts)
+    return not (pruned_native(path)
+                or any(p in {'test', 'tests', '__tests__', 'docs', 'examples', '.bin', '.cache', '.github'} for p in parts)
                 or leaf.endswith(('.map', '.d.ts', '.tsbuildinfo')) or leaf in {'.DS_Store', '.package-lock.json'}
                 or path.startswith('node_modules/node-pty/src/')
                 or path.startswith('node_modules/node-pty/third_party/')
@@ -65,7 +77,14 @@ def locked_package(item):
     algorithm, expected = integrity.split('-', 1)
     cached = CACHE / (hashlib.sha256(integrity.encode()).hexdigest() + '.tgz')
     if not cached.exists():
-        data = urllib.request.urlopen(meta['resolved'], timeout=90).read()
+        data = None
+        for attempt in range(4):
+            try:
+                data = urllib.request.urlopen(meta['resolved'], timeout=120).read()
+                break
+            except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError, OSError):
+                if attempt == 3: raise
+                time.sleep(1 + attempt * 2)
         if base64.b64encode(hashlib.new(algorithm, data).digest()).decode() != expected:
             raise RuntimeError('Integrity mismatch: ' + path)
         cached.write_bytes(data)
@@ -79,7 +98,13 @@ def locked_package(item):
             relative = PurePosixPath(member.name)
             if relative.is_absolute() or '..' in relative.parts: raise RuntimeError('Unsafe tar member')
             dest = path + '/' + '/'.join(relative.parts[1:])
-            if keep(dest): files.append((dest, archive.extractfile(member).read(), member.mode, targets))
+            file_targets = native_platform(dest)
+            if file_targets is not None:
+                file_targets = targets & file_targets
+                if not file_targets: continue
+            else:
+                file_targets = targets
+            if keep(dest): files.append((dest, archive.extractfile(member).read(), member.mode, file_targets))
     return files
 
 
@@ -101,7 +126,7 @@ def main(target='current'):
         if targets is not None and not targets & selected: continue
         if keep(relative): records[relative] = (path.read_bytes(), path.stat().st_mode, targets)
     with ThreadPoolExecutor(max_workers=6) as pool:
-        packages = ((p, m) for p, m in platform_packages.items() if platforms(m) & selected)
+        packages = ((p, m) for p, m in platform_packages.items() if not pruned_native(p) and platforms(m) & selected)
         for entries in pool.map(locked_package, packages):
             for name, data, mode, targets in entries: records[name] = (data, mode, targets)
     own_files = ['launch.mjs', 'omix.patch.yml', 'package.json', 'package-lock.json']
@@ -134,7 +159,7 @@ def main(target='current'):
             archives[name].writestr(entry, json.dumps(executable[name]))
     finally:
         for archive in archives.values(): archive.close()
-    manifest = {'version': '0.1.6-alpha.1', 'archives': {name+'.zip': hashlib.sha256((OUT/(name+'.zip')).read_bytes()).hexdigest() for name in archives}}
+    manifest = {'version': '0.2.3-alpha.3', 'archives': {name+'.zip': hashlib.sha256((OUT/(name+'.zip')).read_bytes()).hexdigest() for name in archives}}
     (OUT/'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8')
     print(json.dumps({name: {'files': counts[name], 'MiB': round((OUT/(name+'.zip')).stat().st_size/1048576, 1)} for name in archives}))
 

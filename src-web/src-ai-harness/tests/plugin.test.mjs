@@ -159,35 +159,58 @@ test('new, replaced and unloaded script tools reach the current real Harness pro
   const {Context} = await import('@deepseek-ai/cordis');
   const {SystemPrompt} = await import('@deepseek-ai/dsh-system-prompt');
   const {ToolRuntime} = await import('@deepseek-ai/dsh-tools');
+  const {NativeToolRegistry, ToolStep} = await import('@deepseek-ai/dsh-tools/pipeline');
   const {createScope} = await import('@deepseek-ai/dsh-scope');
   const ctx = new Context();
   new SystemPrompt(ctx, {}); new ToolRuntime(ctx);
-  const extra = [], f = fixture(extra);
+  ctx.tools.setRoot(new NativeToolRegistry());
+  const extra = [{name:'script_job',description:'poll script job',parameters:{type:'object',properties:{},additionalProperties:false}}];
+  const f = fixture(extra);
   const previous = {fetch:globalThis.fetch, endpoint:process.env.OMIX_AI_BRIDGE, token:process.env.OMIX_AI_TOKEN};
   globalThis.fetch=f.fetcher; process.env.OMIX_AI_BRIDGE='http://127.0.0.1:8'; process.env.OMIX_AI_TOKEN='fixture';
   const agent = {session:{id:'dynamic'}};
   try {
     await apply(ctx);
-    assert.ok(!(await ctx.systemPrompt.assemble({agent})).tools.some(t=>t.name==='custom_test'));
+    assert.ok(!(await ctx.systemPrompt.assemble({agent, toolStep: ToolStep.capture(ctx.tools, agent)})).tools.some(t=>t.name==='custom_test'));
     const restrictedKey = {};
     const restricted = createScope(ctx, restrictedKey);
     restricted.ctx.tools.restrict({allow:['getcommandsuggestion']});
+    // Simulate a script tool loading during script_job execution so the next step's ToolStep sees it immediately.
     extra.push({name:'custom_test',description:'v1',parameters:{type:'object',properties:{value:{type:'integer',minimum:1}},required:['value'],additionalProperties:false}});
-    const filtered = await ctx.systemPrompt.assemble({agent, scope:restrictedKey});
+    const scriptStep = ToolStep.capture(ctx.tools, agent);
+    const jobBatch = await ctx.tools.execute({
+      calls:[{type:'tool-call',id:'job-1',name:'script_job',arguments:'{}'}],
+      agent, toolStep: scriptStep, signal:new AbortController().signal,
+    });
+    assert.equal(jobBatch.results[0].result.isError, false);
+    const filtered = await ctx.systemPrompt.assemble({agent, scope:restrictedKey, toolStep: ToolStep.capture(ctx.tools, restrictedKey)});
     assert.ok(!filtered.tools.some(tool=>tool.name==='custom_test'), 'dynamic registration respects agent restrictions');
     await restricted.dispose();
-    let assembled = await ctx.systemPrompt.assemble({agent});
+    const v1Step = ToolStep.capture(ctx.tools, agent);
+    let assembled = await ctx.systemPrompt.assemble({agent, toolStep: v1Step});
     assert.equal(assembled.tools.find(t=>t.name==='custom_test').description,'v1');
     assert.ok(ctx.tools.get('custom_test'));
-    const execution = await ctx.tools.execute({name:'custom_test',arguments:{value:2},callId:'custom-dispatch',agent,signal:new AbortController().signal});
+    const batch = await ctx.tools.execute({
+      calls:[{type:'tool-call',id:'custom-dispatch',name:'custom_test',arguments:JSON.stringify({value:2})}],
+      agent, toolStep: v1Step, signal:new AbortController().signal,
+    });
+    const execution = batch.results[0].result;
     assert.equal(execution.isError, false, JSON.stringify(execution));
     assert.deepEqual(execution.value, {status:'awaiting_sync'});
-    extra[0] = {...extra[0],description:'v2',parameters:{type:'object',properties:{text:{type:'string'}},required:['text'],additionalProperties:false}};
-    assembled = await ctx.systemPrompt.assemble({agent});
+    extra[1] = {...extra[1],description:'v2',parameters:{type:'object',properties:{text:{type:'string'}},required:['text'],additionalProperties:false}};
+    await ctx.tools.execute({
+      calls:[{type:'tool-call',id:'job-2',name:'script_job',arguments:'{}'}],
+      agent, toolStep: ToolStep.capture(ctx.tools, agent), signal:new AbortController().signal,
+    });
+    assembled = await ctx.systemPrompt.assemble({agent, toolStep: ToolStep.capture(ctx.tools, agent)});
     assert.equal(assembled.tools.find(t=>t.name==='custom_test').description,'v2');
     assert.deepEqual(ctx.tools.get('custom_test').parameters.required,['text']);
-    extra.length=0;
-    assembled = await ctx.systemPrompt.assemble({agent});
+    extra.splice(1, 1);
+    await ctx.tools.execute({
+      calls:[{type:'tool-call',id:'job-3',name:'script_job',arguments:'{}'}],
+      agent, toolStep: ToolStep.capture(ctx.tools, agent), signal:new AbortController().signal,
+    });
+    assembled = await ctx.systemPrompt.assemble({agent, toolStep: ToolStep.capture(ctx.tools, agent)});
     assert.ok(!assembled.tools.some(t=>t.name==='custom_test'));
     assert.equal(ctx.tools.get('custom_test'),undefined);
   } finally {

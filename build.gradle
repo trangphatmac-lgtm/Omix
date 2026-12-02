@@ -155,7 +155,7 @@ sourceSets {
 }
 
 node {
-    version = "24.18.0"
+    version = "24.23.0"
     download = true
     nodeProjectDir = file("src-web/src-webui")
 }
@@ -551,7 +551,7 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
                 def normalized = name.replace('\\', '/')
                 def leaf = normalized.tokenize('/').last()
                 leaf ==~ /(?i)node(\.exe)?/ ||
-                        leaf ==~ /(?i)node-v24\.18\.0-(win|darwin|linux)-.*\.(zip|tar\.gz)/
+                        leaf ==~ /(?i)node-v\d+\.\d+\.\d+-(win|darwin|linux)-.*\.(zip|tar\.gz)/
             }
             def forbiddenRuntime = zip.entries().find { !it.directory && forbiddenName(it.name) }
             if (forbiddenRuntime != null) {
