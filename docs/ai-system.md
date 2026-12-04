@@ -1,6 +1,17 @@
-# DeepSeek Harness AI
+# Omix AI Agent 系统（多前端 × 多后端分离架构）
 
-Omix 的 AI 包含两套共享同一模型与凭据配置的系统：Agent 面板使用独立 Node.js 进程运行 DeepSeek Harness 0.2.3-alpha.3（AIScreen 默认句号键打开，或通过 `.ai` / `.ai open` 获取本地浏览器链接）；游戏内模块（Translation、AutoL 等）则直接运行原生 Java LLM 栈（`cn.omix.util.llm`），无需启动 Node.js / dsh。双方通过 `Omix/ai/home/settings.yaml` 与 `.credentials.yaml` 双向热同步，统一由 `.ai apikey` / `.ai provider` / `.ai model` 命令或 Harness Models 页面管理；不读取旧 ai.json，旧文件保持原状。
+Omix 的 AI 系统采用**前后端分离的多前端 × 多后端架构**，由 `cn.omix.util.ai.agent.AgentHub` 统一协调，任意前端与任意后端均可实时自由交叉组合（3 × 2 = 6 种完整可用组合），状态持久化在 `Omix/ai/agent-hub.json`：
+
+- **三大前端（Frontend）**：
+  1. **DeepSeek Harness Web UI** (`Harness`)：基于 CEF 的完整 WebUI（并内置右上角浮动前后端切换条 `plugin/agent-router/client.js`）。
+  2. **Codex GUI** (`Codex`)：位于 `cn.omix.ui.agent.CodexAgentScreen`，1:1 原生还原 Codex 桌面界面（含花瓣 Logo、折叠侧栏、对话流与计划卡、Ultra 推理强度滑杆特效、账号/后端弹窗、用量卡与右侧检视器），完全接入 Agent 后端。
+  3. **ZCode GUI** (`ZCode`)：位于 `cn.omix.ui.agent.ZCodeAgentScreen`，1:1 原生还原 ZCode 极客桌面界面（含黑底白 Z 徽标、几何渐变 Z 水印、项目树、橙色状态徽章、用量环与 4 枚快捷建议芯片），完全接入 Agent 后端。
+- **两大后端（Backend）**：
+  1. **DeepSeek Harness** (`Harness`)：独立 Node.js 进程运行 DeepSeek Harness 0.2.3-alpha.3，通过 `plugin/agent-router` 暴露受 bearer token 保护的 `/omix-agent/v1/*` HTTP + SSE 接口，允许 Codex/ZCode 原生界面免 CEF 直连驱动。
+  2. **Codex Agent** (`Codex`)：位于 `cn.omix.util.ai.codex`，完整支持**双通道模型接入**（ChatGPT Codex OAuth Responses SSE 通道 + 通用 API 供应商通道 OpenAI Chat / OpenAI Responses / Anthropic Messages / Google Gemini，均使用 `SafeStorage` 加密存储凭证），以及完整本地开发工具（`list_files`、`read_file`、`write_file`、`edit_file`、`run_command`、`update_plan`、`grep_files`、`web_fetch`、`web_search`），并**彻底以 Omix 原生 Java 脚本系统（14 个 `script_*` 工具 + 动态 `custom_*` 工具 + 22 个 Minecraft 游戏工具）替代原版 Lua 脚本系统**。当用户在 DeepSeek Harness Web UI 中切换到 Codex 后端时，`plugin/agent-router` 通过 Java 桥接 `/v2/agent/codex/turns` 流式 NDJSON 接口把 Codex 回合原生投影进 Harness 对话流。
+- **原生 Java LLM（游戏内轻量功能）**：`InGameTranslation`、`AutoL` 等仍由 `cn.omix.util.llm` 直接驱动，无需启动 Node.js，且支持一键将统一配置中的 API 供应商导入到 Codex Agent 的 API 通道（`.ai codex sync` 或 API 设置界面的「从统一配置导入」按钮）。
+
+切换入口：`AIScreen` 模块的 `Frontend` / `Backend` 模式项、各前端内置的实时切换按钮，以及 `.ai frontend <harness|codex|zcode>`、`.ai backend <harness|codex>`、`.ai codex <status|import|logout|sync|api>` 指令。
 
 ## 运行与恢复
 

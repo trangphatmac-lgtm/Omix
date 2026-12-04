@@ -2,8 +2,13 @@ package cn.omix.command.impl;
 
 import cn.omix.Client;
 import cn.omix.command.Command;
+import cn.omix.ui.agent.CodexApiSettingsScreen;
 import cn.omix.util.Util;
 import cn.omix.util.ai.HarnessRuntime;
+import cn.omix.util.ai.agent.AgentBackendType;
+import cn.omix.util.ai.agent.AgentFrontendType;
+import cn.omix.util.ai.agent.AgentHub;
+import cn.omix.util.ai.codex.CodexAgentBackend;
 import cn.omix.util.llm.GameLlmService;
 import cn.omix.util.llm.LlmBuiltinProviders;
 import cn.omix.util.llm.LlmConfigManager;
@@ -24,7 +29,7 @@ import java.util.Map;
 
 public final class AiCommand extends Command {
     public AiCommand() {
-        super(".ai [open/status/restart/apikey/provider/model/help]", "ai");
+        super(".ai [open/frontend/backend/codex/status/restart/apikey/provider/model/help]", "ai");
     }
 
     @Override
@@ -33,10 +38,10 @@ public final class AiCommand extends Command {
         String action = arguments.length == 1 ? "open" : arguments[1].toLowerCase(Locale.ROOT);
         try {
             switch (action) {
-                case "open" -> {
-                    requireMaxLength(arguments, 2);
-                    sendHarnessLink(web);
-                }
+                case "open" -> handleOpen(arguments, web);
+                case "frontend", "ui" -> handleFrontend(arguments);
+                case "backend" -> handleBackend(arguments);
+                case "codex" -> handleCodex(arguments);
                 case "restart" -> {
                     requireMaxLength(arguments, 2);
                     web.restartAi();
@@ -57,7 +62,128 @@ public final class AiCommand extends Command {
         }
     }
 
+    private void handleOpen(String[] arguments, WebUiRuntime web) {
+        requireMaxLength(arguments, 3);
+        AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
+        if (arguments.length == 3) {
+            String target = arguments[2].toLowerCase(Locale.ROOT);
+            if ("web".equals(target) || "browser".equals(target)) {
+                sendHarnessLink(web);
+                return;
+            }
+            AgentFrontendType parsed = AgentFrontendType.parse(target);
+            if (parsed == null) {
+                throw new IllegalArgumentException("Usage: .ai open [harness|codex|zcode|web]");
+            }
+            if (hub != null) hub.openFrontend(parsed);
+            else sendHarnessLink(web);
+            return;
+        }
+        if (hub != null && hub.activeFrontendType() != AgentFrontendType.HARNESS) {
+            hub.openActiveFrontend();
+            return;
+        }
+        sendHarnessLink(web);
+    }
+
+    private void handleFrontend(String[] arguments) {
+        requireMaxLength(arguments, 3);
+        AgentHub hub = agentHub();
+        if (arguments.length == 2) {
+            Util.logToChat("Active Agent Frontend: &b" + hub.activeFrontendType().displayName()
+                    + " &7(choices: harness, codex, zcode)");
+            return;
+        }
+        AgentFrontendType parsed = AgentFrontendType.parse(arguments[2]);
+        if (parsed == null) {
+            throw new IllegalArgumentException("Unknown frontend '" + arguments[2] + "'. Use: harness, codex, zcode");
+        }
+        hub.setActiveFrontend(parsed);
+        Util.logToChat("Switched Agent Frontend to &b" + parsed.displayName()
+                + " &7(press AIScreen key or run .ai open to open).");
+    }
+
+    private void handleBackend(String[] arguments) {
+        requireMaxLength(arguments, 3);
+        AgentHub hub = agentHub();
+        if (arguments.length == 2) {
+            Util.logToChat("Active Agent Backend: &b" + hub.activeBackendType().displayName()
+                    + " &7(choices: harness, codex)");
+            return;
+        }
+        AgentBackendType parsed = AgentBackendType.parse(arguments[2]);
+        if (parsed == null) {
+            throw new IllegalArgumentException("Unknown backend '" + arguments[2] + "'. Use: harness, codex");
+        }
+        hub.setActiveBackend(parsed);
+        Util.logToChat("Switched Agent Backend to &b" + parsed.displayName()
+                + " &7(" + hub.activeBackend().statusDetail() + ")");
+    }
+
+    private void handleCodex(String[] arguments) {
+        AgentHub hub = agentHub();
+        CodexAgentBackend codex = hub.codexBackend();
+        String sub = arguments.length == 2 ? "status" : arguments[2].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "status" -> {
+                requireMaxLength(arguments, 3);
+                codex.ensureLoaded();
+                Util.logToChat("Codex Agent: &b" + codex.state().name() + " &f— " + codex.statusDetail());
+                Util.logRaw("&8» &7Model: &f" + codex.selectedModelDisplay()
+                        + " &7| Effort: &f" + codex.effort()
+                        + " &7| Tools: &f" + codex.toolNames().size() + " (dev + Java script + game)");
+            }
+            case "import" -> {
+                if (arguments.length < 4) {
+                    throw new IllegalArgumentException("Usage: .ai codex import <path-to-auth.json>");
+                }
+                String pathStr = String.join(" ", Arrays.copyOfRange(arguments, 3, arguments.length));
+                try {
+                    String email = codex.importFromText(pathStr);
+                    Util.logToChat("Imported Codex OAuth account: &a" + (email == null ? "OK" : email));
+                } catch (Exception e) {
+                    throw new IllegalStateException("Codex import failed: " + e.getMessage());
+                }
+            }
+            case "logout" -> {
+                requireMaxLength(arguments, 3);
+                codex.logoutOAuth();
+                Util.logToChat("Cleared imported Codex OAuth account.");
+            }
+            case "sync" -> {
+                requireMaxLength(arguments, 4);
+                String providerId = arguments.length == 4 ? arguments[3] : null;
+                try {
+                    var imported = codex.importProviderFromUnified(llmConfig(), providerId);
+                    if (imported.isPresent()) {
+                        Util.logToChat("Synced unified provider &b" + imported.get() + " &fto Codex Agent API channel.");
+                    } else {
+                        Util.logToChat("&eNo configured API provider found in unified config. Set one with .ai apikey first.");
+                    }
+                } catch (Exception e) {
+                    throw new IllegalStateException("Sync failed: " + e.getMessage());
+                }
+            }
+            case "api" -> {
+                requireMaxLength(arguments, 3);
+                MinecraftClient.getInstance().execute(() -> {
+                    var mc = MinecraftClient.getInstance();
+                    mc.setScreen(new CodexApiSettingsScreen(mc.currentScreen, codex));
+                });
+            }
+            default -> throw new IllegalArgumentException(
+                    "Usage: .ai codex <status|import <path>|logout|sync [provider]|api>");
+        }
+    }
+
     private void showStatus(WebUiRuntime web) {
+        AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
+        if (hub != null) {
+            Util.logToChat("Agent Architecture: Frontend=&b" + hub.activeFrontendType().displayName()
+                    + " &f| Backend=&b" + hub.activeBackendType().displayName());
+            Util.logRaw("&8» &7Codex Agent: &f" + hub.codexBackend().state().name()
+                    + " — " + hub.codexBackend().statusDetail());
+        }
         LlmConfigManager config = llmConfig();
         Map<String, LlmProviderConfig> providers = config.providers();
         long configuredKeys = providers.values().stream()
@@ -339,9 +465,12 @@ public final class AiCommand extends Command {
     }
 
     private static void showHelp() {
-        Util.logToChat("&fAI commands (unified across Native Java LLM & DeepSeek Harness):");
+        Util.logToChat("&fAI commands (Multi-Frontend × Multi-Backend Agent + Native Java LLM):");
         for (String line : List.of(
-                ".ai [open] | status | restart — open/inspect/restart DeepSeek Harness Web UI",
+                ".ai [open [harness|codex|zcode|web]] | status | restart",
+                ".ai frontend [harness|codex|zcode] — select active Agent UI",
+                ".ai backend [harness|codex] — select active Agent backend (cross-compatible)",
+                ".ai codex [status|import <path>|logout|sync [provider]|api]",
                 ".ai apikey [list] | [provider] <key> | set [provider] <key> | clear [provider]",
                 ".ai provider list | add <id> <baseUrl> [protocol] [model...] | baseurl <provider> <url/default> | remove <id>",
                 ".ai model list [provider] | add <provider> <modelId> | remove <provider> <modelId> | fetch <provider>"
@@ -361,6 +490,12 @@ public final class AiCommand extends Command {
         }
     }
 
+    private static AgentHub agentHub() {
+        AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
+        if (hub == null) throw new IllegalStateException("AgentHub has not initialized.");
+        return hub;
+    }
+
     private static LlmConfigManager llmConfig() {
         LlmConfigManager config = Client.instance.getLlmConfigManager();
         if (config == null) throw new IllegalStateException("LLM configuration manager has not initialized.");
@@ -378,11 +513,15 @@ public final class AiCommand extends Command {
         LlmConfigManager config = Client.instance != null ? Client.instance.getLlmConfigManager() : null;
         List<String> providers = config != null ? config.knownProviderIds() : List.of(LlmBuiltinProviders.DEEPSEEK_OFFICIAL_ID);
         if (arguments.length == 2) {
-            return List.of("open", "status", "restart", "apikey", "provider", "model", "help");
+            return List.of("open", "frontend", "backend", "codex", "status", "restart", "apikey", "provider", "model", "help");
         }
         String sub = arguments[1].toLowerCase(Locale.ROOT);
         if (arguments.length == 3) {
             return switch (sub) {
+                case "open" -> List.of("harness", "codex", "zcode", "web");
+                case "frontend", "ui" -> List.of("harness", "codex", "zcode");
+                case "backend" -> List.of("harness", "codex");
+                case "codex" -> List.of("status", "import", "logout", "sync", "api");
                 case "apikey" -> {
                     List<String> list = new ArrayList<>(List.of("list", "set", "clear"));
                     list.addAll(providers);
@@ -394,6 +533,9 @@ public final class AiCommand extends Command {
             };
         }
         if (arguments.length == 4) {
+            if ("codex".equals(sub) && "sync".equalsIgnoreCase(arguments[2])) {
+                return providers;
+            }
             if ("apikey".equals(sub)) {
                 if ("set".equalsIgnoreCase(arguments[2]) || "clear".equalsIgnoreCase(arguments[2])) {
                     return providers;

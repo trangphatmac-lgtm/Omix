@@ -633,7 +633,18 @@
 - `cn.omix.util.account.cookie.CookieJar` — `public String serialize()`
 - `cn.omix.util.account.cookie.CookieJar` — `public static CookieJar deserialize(String serialized)`
 - `cn.omix.util.account.cookie.MinecraftNetAuth` — `cn.omix.util.account.cookie.MinecraftNetAuth`
+- `cn.omix.util.ai.AgentBridgeDelegate` — `cn.omix.util.ai.AgentBridgeDelegate`
+- `cn.omix.util.ai.AgentBridgeDelegate` — `public interface AgentBridgeDelegate`
 - `cn.omix.util.ai.AiBridgeServer` — `cn.omix.util.ai.AiBridgeServer`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onThinkingStart()`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onThinkingDelta(String delta)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onThinkingEnd(long seconds)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onTextDelta(String delta)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onToolCall(String callId, String name, String argumentsJson)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onToolResult(String callId, String name, String argumentsJson, String result, boolean isError)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onPlanUpdate(String planArgumentsJson)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onError(String message)`
+- `cn.omix.util.ai.AiBridgeServer` — `public void onComplete(boolean cancelled, String finalError)`
 - `cn.omix.util.ai.AiBridgeServer` — `public void close()`
 - `cn.omix.util.ai.AiChatCapture` — `cn.omix.util.ai.AiChatCapture`
 - `cn.omix.util.ai.AiChatCapture` — `public final class AiChatCapture`
@@ -682,7 +693,280 @@
 - `cn.omix.util.ai.MinecraftGameBridge` — `public void reset()`
 - `cn.omix.util.ai.MinecraftGameBridge` — `public String endpoint()`
 - `cn.omix.util.ai.MinecraftGameBridge` — `public String token()`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public void setAgentDelegate(AgentBridgeDelegate delegate)`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public CodexGameToolHost asCodexToolHost()`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public CompletableFuture<Snapshot> captureSnapshot()`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public CompletableFuture<JsonElement> execute(String callId, String agentId, long worldEpoch, String name, JsonObject arguments)`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public void cancelCall(String callId)`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public void releaseAgent(String agentId)`
+- `cn.omix.util.ai.MinecraftGameBridge` — `public String clientReference()`
 - `cn.omix.util.ai.MinecraftGameBridge` — `public void close()`
+- `cn.omix.util.ai.agent.AgentBackend` — `cn.omix.util.ai.agent.AgentBackend`
+- `cn.omix.util.ai.agent.AgentBackend` — `public interface AgentBackend extends AutoCloseable`
+- `cn.omix.util.ai.agent.AgentBackendState` — `cn.omix.util.ai.agent.AgentBackendState`
+- `cn.omix.util.ai.agent.AgentBackendState` — `public enum AgentBackendState`
+- `cn.omix.util.ai.agent.AgentBackendType` — `cn.omix.util.ai.agent.AgentBackendType`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public enum AgentBackendType`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public String modeName()`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public String id()`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public String displayName()`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public String description()`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public static String[] modeNames()`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public static AgentBackendType parse(String raw)`
+- `cn.omix.util.ai.agent.AgentBackendType` — `public static AgentBackendType fromModeName(String modeName)`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `cn.omix.util.ai.agent.AgentFrontendType`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public enum AgentFrontendType`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public String modeName()`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public String id()`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public String displayName()`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public String badge()`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public static String[] modeNames()`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public static AgentFrontendType parse(String raw)`
+- `cn.omix.util.ai.agent.AgentFrontendType` — `public static AgentFrontendType fromModeName(String modeName)`
+- `cn.omix.util.ai.agent.AgentHub` — `cn.omix.util.ai.agent.AgentHub`
+- `cn.omix.util.ai.agent.AgentHub` — `public final class AgentHub implements AgentBridgeDelegate, AutoCloseable`
+- `cn.omix.util.ai.agent.AgentHub` — `public AgentHub(Path aiRoot, CodexAgentBackend codexBackend, HarnessAgentBackend harnessBackend)`
+- `cn.omix.util.ai.agent.AgentHub` — `public CodexAgentBackend codexBackend()`
+- `cn.omix.util.ai.agent.AgentHub` — `public HarnessAgentBackend harnessBackend()`
+- `cn.omix.util.ai.agent.AgentHub` — `public AgentBackend backend(AgentBackendType type)`
+- `cn.omix.util.ai.agent.AgentHub` — `public AgentBackend activeBackend()`
+- `cn.omix.util.ai.agent.AgentHub` — `public AgentBackendType activeBackendType()`
+- `cn.omix.util.ai.agent.AgentHub` — `public AgentFrontendType activeFrontendType()`
+- `cn.omix.util.ai.agent.AgentHub` — `public void setFrontendOpener(Consumer<AgentFrontendType> opener)`
+- `cn.omix.util.ai.agent.AgentHub` — `public void setSelectionListener(BiConsumer<AgentFrontendType, AgentBackendType> listener)`
+- `cn.omix.util.ai.agent.AgentHub` — `public synchronized void setActiveFrontend(AgentFrontendType frontend)`
+- `cn.omix.util.ai.agent.AgentHub` — `public synchronized void setActiveFrontend(AgentFrontendType frontend, boolean notifyListener)`
+- `cn.omix.util.ai.agent.AgentHub` — `public synchronized void setActiveBackend(AgentBackendType backend)`
+- `cn.omix.util.ai.agent.AgentHub` — `public synchronized void setActiveBackend(AgentBackendType backend, boolean notifyListener)`
+- `cn.omix.util.ai.agent.AgentHub` — `public void openActiveFrontend()`
+- `cn.omix.util.ai.agent.AgentHub` — `public void openFrontend(AgentFrontendType frontend)`
+- `cn.omix.util.ai.agent.AgentHub` — `public JsonObject stateJson()`
+- `cn.omix.util.ai.agent.AgentHub` — `public JsonObject setBackend(String backend)`
+- `cn.omix.util.ai.agent.AgentHub` — `public JsonObject setFrontend(String frontend, boolean openNow)`
+- `cn.omix.util.ai.agent.AgentHub` — `public JsonObject selectCodexModel(String model, String effort)`
+- `cn.omix.util.ai.agent.AgentHub` — `public String startCodexTurn(String sessionId, String text, String model, String effort, AgentTurnListener listener)`
+- `cn.omix.util.ai.agent.AgentHub` — `public void cancelCodexTurn(String turnId)`
+- `cn.omix.util.ai.agent.AgentHub` — `public void close()`
+- `cn.omix.util.ai.agent.AgentMessage` — `cn.omix.util.ai.agent.AgentMessage`
+- `cn.omix.util.ai.agent.AgentMessage` — `public record AgentMessage( Role role, String text, boolean error, String meta, String callName, String callArgs, String callResult )`
+- `cn.omix.util.ai.agent.AgentMessage` — `public enum Role`
+- `cn.omix.util.ai.agent.AgentMessage` — `public AgentMessage(Role role, String text, boolean error, String meta)`
+- `cn.omix.util.ai.agent.AgentMessage` — `public static AgentMessage user(String text)`
+- `cn.omix.util.ai.agent.AgentMessage` — `public static AgentMessage assistant(String text, boolean error, String meta)`
+- `cn.omix.util.ai.agent.AgentMessage` — `public static AgentMessage thinking(String text, String secondsMeta)`
+- `cn.omix.util.ai.agent.AgentMessage` — `public static AgentMessage call(String displayText, boolean error, String meta, String callName, String callArgs, String callResult)`
+- `cn.omix.util.ai.agent.AgentModelOption` — `cn.omix.util.ai.agent.AgentModelOption`
+- `cn.omix.util.ai.agent.AgentModelOption` — `public record AgentModelOption( String id, String provider, String displayName, List<String> efforts, String defaultEffort )`
+- `cn.omix.util.ai.agent.AgentModelOption` — `public AgentModelOption`
+- `cn.omix.util.ai.agent.AgentModelOption` — `public String selectionKey()`
+- `cn.omix.util.ai.agent.AgentSessionInfo` — `cn.omix.util.ai.agent.AgentSessionInfo`
+- `cn.omix.util.ai.agent.AgentSessionInfo` — `public record AgentSessionInfo( String id, String title, long updatedAt, boolean archived, boolean running )`
+- `cn.omix.util.ai.agent.AgentTurnListener` — `cn.omix.util.ai.agent.AgentTurnListener`
+- `cn.omix.util.ai.agent.AgentTurnListener` — `public interface AgentTurnListener`
+- `cn.omix.util.ai.agent.AgentUsage` — `cn.omix.util.ai.agent.AgentUsage`
+- `cn.omix.util.ai.agent.AgentUsage` — `public record AgentUsage( String plan, int primaryUsedPercent, int primaryWindowMinutes, long primaryResetAt, int secondaryUsedPercent, boolean hasCredits, String creditBalance )`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `cn.omix.util.ai.agent.HarnessAgentBackend`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public final class HarnessAgentBackend implements AgentBackend`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public interface EndpointProvider`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public HarnessAgentBackend(EndpointProvider endpoints)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public HarnessAgentBackend(EndpointProvider endpoints, HttpClient http)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public static EndpointProvider fromRuntime(java.util.function.Supplier<HarnessRuntime> runtimeSupplier, java.util.function.Supplier<String> tokenSupplier)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public HarnessRuntime.State runtimeState()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String progressTask()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public Throwable runtimeFailure()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public URI origin()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String bearerToken()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public CompletableFuture<URI> startAsync()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public CompletableFuture<URI> restartAsync()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public AgentBackendType type()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void ensureLoaded()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void refresh()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void restart()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public AgentBackendState state()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String statusDetail()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String providerName()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String providerDetail()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public List<AgentModelOption> models()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String selectedModelKey()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String selectedModelDisplay()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void selectModel(String selectionKey)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public List<String> supportedEfforts()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String effort()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String defaultEffort()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void setEffort(String effort)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public List<String> toolNames()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public List<AgentSessionInfo> sessions()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public List<AgentSessionInfo> archivedSessions()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String currentSessionId()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public boolean isRunningSession(String sessionId)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public boolean isThinkingCurrent()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public synchronized List<AgentMessage> messages()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void newSession()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void openSession(String sessionId)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void renameSession(String sessionId, String title)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String archiveSession(String sessionId)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public String unarchiveSession(String sessionId)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void send(String text)`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void cancel()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public synchronized String pollFinishedNotice()`
+- `cn.omix.util.ai.agent.HarnessAgentBackend` — `public void close()`
+- `cn.omix.util.ai.codex.CodexAccount` — `cn.omix.util.ai.codex.CodexAccount`
+- `cn.omix.util.ai.codex.CodexAccount` — `public final class CodexAccount`
+- `cn.omix.util.ai.codex.CodexAccount` — `public static final String DEFAULT_CLIENT_ID`
+- `cn.omix.util.ai.codex.CodexAccount` — `public static CodexAccount parse(String json)`
+- `cn.omix.util.ai.codex.CodexAccount` — `public static CodexAccount fromJson(JsonObject json)`
+- `cn.omix.util.ai.codex.CodexAccount` — `public CodexAccount withTokens(String access, String refresh, String idToken)`
+- `cn.omix.util.ai.codex.CodexAccount` — `public CodexAccount withModel(String model, String effort)`
+- `cn.omix.util.ai.codex.CodexAccount` — `public JsonObject toJson()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String accessToken()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String refreshToken()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String idToken()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String accountId()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String clientId()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String email()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String plan()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public long expiresAt()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String model()`
+- `cn.omix.util.ai.codex.CodexAccount` — `public String effort()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `cn.omix.util.ai.codex.CodexAgentBackend`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public final class CodexAgentBackend implements AgentBackend`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public static final List<String> EFFORTS`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public static final String DEFAULT_MODEL`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public static final String DEFAULT_EFFORT`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public static final List<AgentModelOption> CODEX_MODELS`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public CodexAgentBackend(Path codexDir, Path workspaceDir, CodexGameToolHost host, Consumer<Runnable> uiExecutor)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public CodexAgentBackend(Path codexDir, Path workspaceDir, CodexGameToolHost host, Supplier<HttpClient> httpSupplier, Consumer<Runnable> uiExecutor, URI codexEndpoint, URI tokenEndpoint)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public Path codexDir()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public Path workspaceDir()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public Path providerConfigFile()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public Path accountFile()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public CodexDevTools devTools()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public CodexAccount account()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public CodexApiProviderConfig providerConfig()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public boolean genericConfigured()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void saveProviderConfig(CodexApiProviderConfig updated)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void reloadProvider()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public Optional<String> importProviderFromUnified(LlmConfigManager unified, String preferredProviderId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public AgentBackendType type()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void ensureLoaded()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void refresh()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public AgentBackendState state()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String statusDetail()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String providerName()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String providerDetail()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public List<AgentModelOption> models()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String rawModelId()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String selectedModelKey()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String selectedModelDisplay()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void selectModel(String selectionKey)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public List<String> supportedEfforts()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String effort()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String defaultEffort()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void setEffort(String effort)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public AgentUsage usage()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public boolean supportsCodexOAuth()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public boolean supportsApiSettings()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public List<String> toolNames()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String importFromFile(Path file)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String importFromText(String text)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void logoutOAuth()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void probeUsage(Runnable onDone)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized List<AgentMessage> messages()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized String currentSessionId()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public boolean isRunningSession(String sessionId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public boolean isThinkingCurrent()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized String pollFinishedNotice()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void newSession()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized List<AgentSessionInfo> sessions()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized List<AgentSessionInfo> archivedSessions()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void openSession(String sessionId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized void renameSession(String sessionId, String title)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized String archiveSession(String sessionId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public synchronized String unarchiveSession(String sessionId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void send(String text)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public String runExternalTurn(String sessionId, String text, String modelOverride, String effortOverride, AgentTurnListener listener)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void cancelExternalTurn(String turnId)`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void cancel()`
+- `cn.omix.util.ai.codex.CodexAgentBackend` — `public void close()`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `cn.omix.util.ai.codex.CodexApiMessage`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `public record CodexApiMessage(String role, String content, String toolCallId, String toolName, List<CodexApiToolCall> calls)`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `public CodexApiMessage`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `public static CodexApiMessage user(String text)`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `public static CodexApiMessage assistant(String text, List<CodexApiToolCall> calls)`
+- `cn.omix.util.ai.codex.CodexApiMessage` — `public static CodexApiMessage tool(String callId, String name, String result)`
+- `cn.omix.util.ai.codex.CodexApiModel` — `cn.omix.util.ai.codex.CodexApiModel`
+- `cn.omix.util.ai.codex.CodexApiModel` — `public record CodexApiModel(String id, String displayName, int contextLength)`
+- `cn.omix.util.ai.codex.CodexApiModel` — `public CodexApiModel`
+- `cn.omix.util.ai.codex.CodexApiModel` — `public JsonObject toJson()`
+- `cn.omix.util.ai.codex.CodexApiModel` — `public static CodexApiModel fromJson(JsonObject json)`
+- `cn.omix.util.ai.codex.CodexApiModel` — `public String contextLabel()`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `cn.omix.util.ai.codex.CodexApiProtocol`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public enum CodexApiProtocol`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public String displayName()`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public String defaultBaseUrl()`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public static CodexApiProtocol detect(String baseUrl)`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public static CodexApiProtocol from(String name)`
+- `cn.omix.util.ai.codex.CodexApiProtocol` — `public static CodexApiProtocol fromUnified(LlmProtocol protocol)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `cn.omix.util.ai.codex.CodexApiProviderClient`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public final class CodexApiProviderClient`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public record Completion(String text, String reasoning, List<CodexApiToolCall> calls)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient.Completion` — `public Completion(String text, List<CodexApiToolCall> calls)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public static Completion complete(CodexApiProviderConfig config, String system, List<CodexApiMessage> history, JsonArray tools)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public static Completion complete(HttpClient httpClient, CodexApiProviderConfig config, String system, List<CodexApiMessage> history, JsonArray tools)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public static List<CodexApiModel> fetchModels(CodexApiProviderConfig config)`
+- `cn.omix.util.ai.codex.CodexApiProviderClient` — `public static List<CodexApiModel> fetchModels(HttpClient httpClient, CodexApiProviderConfig config)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `cn.omix.util.ai.codex.CodexApiProviderConfig`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public final class CodexApiProviderConfig`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public CodexApiProtocol protocol()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void protocol(CodexApiProtocol protocol)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public String apiKey()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void apiKey(String apiKey)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public String baseUrl()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void baseUrl(String baseUrl)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public String selectedModel()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void selectedModel(String selectedModel)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public String effort()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void effort(String effort)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public boolean enabled()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void enabled(boolean enabled)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public List<CodexApiModel> models()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void models(List<CodexApiModel> models)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public boolean usable()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public boolean configured()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public String modelDisplay()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public CodexApiProviderConfig copy()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public Optional<String> importFromUnified(LlmConfigManager unified, String preferredProviderId)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public JsonObject toJson()`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public static CodexApiProviderConfig fromJson(JsonObject json)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public static CodexApiProviderConfig load(Path file)`
+- `cn.omix.util.ai.codex.CodexApiProviderConfig` — `public void save(Path file)`
+- `cn.omix.util.ai.codex.CodexApiToolCall` — `cn.omix.util.ai.codex.CodexApiToolCall`
+- `cn.omix.util.ai.codex.CodexApiToolCall` — `public record CodexApiToolCall(String id, String name, String arguments)`
+- `cn.omix.util.ai.codex.CodexApiToolCall` — `public CodexApiToolCall`
+- `cn.omix.util.ai.codex.CodexDevTools` — `cn.omix.util.ai.codex.CodexDevTools`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public final class CodexDevTools`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public CodexDevTools(Path workspaceRoot, CodexGameToolHost host)`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public Path workspaceRoot()`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public record ToolSnapshot( long worldEpoch, JsonArray definitions, List<String> toolNames, String gameContext, String toolContext )`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public ToolSnapshot captureSnapshot()`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public JsonArray localDefinitions()`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public String instructions(ToolSnapshot snapshot)`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public String execute(String agentId, long worldEpoch, String name, JsonObject args)`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public void releaseAgent(String agentId)`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public void cancel()`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `cn.omix.util.ai.codex.CodexGameToolHost`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public interface CodexGameToolHost`
+- `cn.omix.util.ai.codex.CodexGameToolHost.Snapshot` — `public static final Snapshot EMPTY`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public CompletableFuture<Snapshot> captureSnapshot()`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public CompletableFuture<JsonElement> execute(String callId, String agentId, long worldEpoch, String name, JsonObject arguments)`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public void cancelCall(String callId)`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public void releaseAgent(String agentId)`
+- `cn.omix.util.ai.codex.CodexGameToolHost` — `public String clientReference()`
+- `cn.omix.util.ai.codex.CodexHttp` — `cn.omix.util.ai.codex.CodexHttp`
+- `cn.omix.util.ai.codex.CodexHttp` — `public final class CodexHttp`
+- `cn.omix.util.ai.codex.CodexHttp` — `public static HttpClient client()`
+- `cn.omix.util.ai.codex.CodexHttp` — `public List<Proxy> select(URI uri)`
+- `cn.omix.util.ai.codex.CodexHttp` — `public void connectFailed(URI uri, java.net.SocketAddress sa, IOException ioe)`
 - `cn.omix.util.animation.Easing` — `cn.omix.util.animation.Easing`
 - `cn.omix.util.animation.Easing` — `public enum Easing`
 - `cn.omix.util.animation.Easing` — `public String toString()`

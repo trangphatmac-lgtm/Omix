@@ -8,16 +8,23 @@
 
 显示所有已注册命令的用法以及通用模块设置命令，没有参数。
 
-## .ai [open/status/restart/apikey/provider/model/help]
+## .ai [open/frontend/backend/codex/status/restart/apikey/provider/model/help]
 
-`.ai` 或 `.ai open` 在本地聊天中输出可点击的 Harness 地址，点击后在系统浏览器打开；服务未就绪时会异步启动，准备好后自动发送链接，不切换游戏界面。链接的点击操作携带认证 token，聊天中只显示本机地址。游戏内面板仍通过 AIScreen 模块（默认句号键）打开。`status` 同时显示原生 Java LLM 状态与 DeepSeek Harness 运行状态及失败原因；`restart` 取消当前 AI 工作并重启独立服务，重启后可再次输入 `.ai` 获取新链接；`help` 显示完整用法。
+Omix 的 AI Agent 支持多前端（DeepSeek Harness WebUI / Codex GUI / ZCode GUI）与多后端（DeepSeek Harness / Codex Agent）自由交叉组合。`.ai` 或 `.ai open` 按当前选中的前端打开界面（处于 Harness 时输出可点击的本地浏览器认证链接；也可传入 `harness`、`codex`、`zcode` 或 `web` 指定打开目标）。游戏内面板通过 AIScreen 模块（默认句号键）打开，其 `Frontend` / `Backend` 模式与 `.ai frontend` / `.ai backend` 及各界面内置切换条实时双向同步。`status` 同时显示当前前后端组合、Codex Agent 状态、原生 Java LLM 状态与 DeepSeek Harness 运行状态及失败原因；`restart` 取消当前 AI 工作并重启 DeepSeek Harness 服务；`help` 显示完整用法。
 
-模型配置与 API Key 由统一配置层管理，同时作用于游戏内原生 Java LLM 模块（Translation、AutoL 等，无需启动 Node.js / dsh）与 DeepSeek Harness（共享 `Omix/ai/home/settings.yaml` 与 `0600` 权限、经 `SafeStorage` 加密凭据值的 `Omix/ai/home/.credentials.yaml`，双方实时热同步，不读取旧 `ai.json`）。
+模型配置与 API Key 由统一配置层管理，同时作用于游戏内原生 Java LLM 模块（Translation、AutoL 等，无需启动 Node.js / dsh）与 DeepSeek Harness（共享 `Omix/ai/home/settings.yaml` 与 `0600` 权限、经 `SafeStorage` 加密凭据值的 `Omix/ai/home/.credentials.yaml`，双方实时热同步，不读取旧 `ai.json`）；也可通过 `.ai codex sync` 将统一配置中的供应商一键同步到 Codex Agent 的通用 API 通道。
 
 | 子命令/参数 | 简介 |
 | --- | --- |
-| open | 异步启动并在聊天输出可点击的 DeepSeek Harness 地址（无参数时默认执行）。 |
-| status | 显示原生 Java LLM（已配置 Provider 与可用密钥数）与 DeepSeek Harness 的当前状态。 |
+| open [harness/codex/zcode/web] | 打开当前激活或指定的前端界面（`web` 显式在聊天输出可点击的 DeepSeek Harness 浏览器链接；无参数时默认执行）。 |
+| frontend / ui [harness/codex/zcode] | 查询或切换当前激活的 Agent 前端（DeepSeek Harness WebUI、Codex GUI、ZCode GUI）。 |
+| backend [harness/codex] | 查询或实时切换驱动任意前端的 Agent 后端（DeepSeek Harness 或 Codex Agent）。 |
+| codex status | 查看 Codex Agent 后端的双通道状态、当前模型、推理力度与已接入的本地开发 + Java 脚本 + 游戏工具数。 |
+| codex import `<path>` | 导入官方 `~/.codex/auth.json` 或 `sub2api` 导出的 Codex OAuth 账号 JSON（经 `SafeStorage` 加密存储）。 |
+| codex logout | 清除已导入的 Codex OAuth 账号。 |
+| codex sync [provider] | 将统一配置（`.ai apikey`）中已配置的供应商一键同步到 Codex Agent 的通用 API 通道。 |
+| codex api | 直接打开 Codex API 设置界面，配置 OpenAI Chat / Responses、Anthropic、Gemini 或兼容中转。 |
+| status | 显示当前 Agent 前后端组合、Codex Agent、原生 Java LLM 与 DeepSeek Harness 的状态。 |
 | restart | 取消当前 AI 任务并重启 DeepSeek Harness 服务。 |
 | help | 显示 `.ai` 全部子命令用法。 |
 | apikey [list] | 列出所有已配置 Provider 的凭据引用与配置状态（不回显原始密钥）。 |

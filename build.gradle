@@ -437,10 +437,18 @@ processResources {
                 "loader_version": project.loader_version
     }
 
-    // Minecraft TTF providers resolve files below font/. Reuse the existing CJK asset.
+    // Minecraft TTF providers resolve files below font/. Reuse the existing CJK assets.
     from("src/main/resources/assets/omix/fonts/MiSans-Medium.ttf") {
         into "assets/omix/font/opai"
         rename { "cjk.ttf" }
+    }
+    from("src/main/resources/assets/omix/fonts/MiSans-Medium.ttf") {
+        into "assets/omix/font/codex"
+        rename { "cjk.ttf" }
+    }
+    from("src/main/resources/assets/omix/fonts/MiSans-Semibold.ttf") {
+        into "assets/omix/font/codex"
+        rename { "cjk-bold.ttf" }
     }
 
     // Ship the user-facing reference verbatim; Agent has no separate documentation copy.

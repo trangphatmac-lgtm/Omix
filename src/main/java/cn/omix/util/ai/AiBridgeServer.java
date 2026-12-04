@@ -1,10 +1,12 @@
 package cn.omix.util.ai;
 
+import cn.omix.util.ai.agent.AgentTurnListener;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,6 +25,7 @@ final class AiBridgeServer implements AutoCloseable {
     private final ScheduledExecutorService reaper = Executors.newSingleThreadScheduledExecutor(r -> Thread.ofPlatform().daemon().name("Omix-Agent-Leases").unstarted(r));
     private final Supplier<CompletableFuture<JsonObject>> snapshot;
     private final Supplier<String> reference;
+    private volatile AgentBridgeDelegate agentDelegate;
 
     AiBridgeServer(GameToolSessions sessions, Supplier<CompletableFuture<JsonObject>> snapshot,
                    Supplier<String> reference) throws IOException {
@@ -41,6 +44,7 @@ final class AiBridgeServer implements AutoCloseable {
 
     String endpoint() { return "http://127.0.0.1:" + server.getAddress().getPort(); }
     String token() { return token; }
+    void setAgentDelegate(AgentBridgeDelegate delegate) { this.agentDelegate = delegate; }
 
     private void handle(HttpExchange exchange) throws IOException {
         String callId = null;
@@ -90,6 +94,12 @@ final class AiBridgeServer implements AutoCloseable {
                     if (path.startsWith("/v2/")) { leases.remove(agent); sessions.forget(agent); }
                     else sessions.release(agent);
                     reply.addProperty("ok", true);
+                } else if (path.startsWith("/v2/agent/")) {
+                    if (handleAgentRoute(exchange, method, path)) {
+                        return;
+                    }
+                    send(exchange, 404, error("Unknown agent bridge route."));
+                    return;
                 } else {
                     send(exchange, 404, error("Unknown bridge route."));
                     return;
@@ -104,6 +114,151 @@ final class AiBridgeServer implements AutoCloseable {
             try { send(exchange, 200, reply); }
             catch (IOException exception) { if (callId != null) sessions.cancel(callId); }
         }
+    }
+
+    private boolean handleAgentRoute(HttpExchange exchange, String method, String path) throws IOException {
+        AgentBridgeDelegate delegate = this.agentDelegate;
+        if (delegate == null) {
+            send(exchange, 503, error("Agent hub is not ready."));
+            return true;
+        }
+        try {
+            if (method.equals("GET") && path.equals("/v2/agent/state")) {
+                send(exchange, 200, delegate.stateJson());
+                return true;
+            }
+            if (method.equals("POST") && path.equals("/v2/agent/backend")) {
+                JsonObject body = readJsonBody(exchange);
+                send(exchange, 200, delegate.setBackend(optString(body, "backend")));
+                return true;
+            }
+            if (method.equals("POST") && path.equals("/v2/agent/frontend")) {
+                JsonObject body = readJsonBody(exchange);
+                boolean open = body.has("open") && body.get("open").isJsonPrimitive() && body.get("open").getAsBoolean();
+                send(exchange, 200, delegate.setFrontend(optString(body, "frontend"), open));
+                return true;
+            }
+            if (method.equals("POST") && path.equals("/v2/agent/codex/select-model")) {
+                JsonObject body = readJsonBody(exchange);
+                send(exchange, 200, delegate.selectCodexModel(optString(body, "model"), optString(body, "effort")));
+                return true;
+            }
+            if (method.equals("DELETE") && path.startsWith("/v2/agent/codex/turns/")) {
+                String turnId = path.substring("/v2/agent/codex/turns/".length());
+                delegate.cancelCodexTurn(turnId);
+                JsonObject ok = new JsonObject();
+                ok.addProperty("ok", true);
+                send(exchange, 200, ok);
+                return true;
+            }
+            if (method.equals("POST") && path.equals("/v2/agent/codex/turns")) {
+                JsonObject body = readJsonBody(exchange);
+                streamCodexTurn(exchange, delegate, body);
+                return true;
+            }
+            return false;
+        } catch (Exception exception) {
+            Throwable cause = exception;
+            while (cause.getCause() != null) cause = cause.getCause();
+            send(exchange, 200, error(cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage()));
+            return true;
+        }
+    }
+
+    private void streamCodexTurn(HttpExchange exchange, AgentBridgeDelegate delegate, JsonObject body) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", "application/x-ndjson; charset=utf-8");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.sendResponseHeaders(200, 0);
+        OutputStream out = exchange.getResponseBody();
+        Object writeLock = new Object();
+        CountDownLatch finished = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean broken = new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicReference<String> turnIdRef = new java.util.concurrent.atomic.AtomicReference<>();
+
+        java.util.function.Consumer<JsonObject> emit = event -> {
+            if (broken.get()) return;
+            synchronized (writeLock) {
+                if (broken.get()) return;
+                try {
+                    out.write((event.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                } catch (IOException io) {
+                    broken.set(true);
+                    String id = turnIdRef.get();
+                    if (id != null && !id.isEmpty()) delegate.cancelCodexTurn(id);
+                    finished.countDown();
+                }
+            }
+        };
+
+        String turnId = delegate.startCodexTurn(
+                optString(body, "sessionId"),
+                optString(body, "text"),
+                optString(body, "model"),
+                optString(body, "effort"),
+                new AgentTurnListener() {
+                    @Override public void onThinkingStart() {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "thinking_start"); emit.accept(e);
+                    }
+                    @Override public void onThinkingDelta(String delta) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "thinking_delta"); e.addProperty("delta", delta); emit.accept(e);
+                    }
+                    @Override public void onThinkingEnd(long seconds) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "thinking_end"); e.addProperty("seconds", seconds); emit.accept(e);
+                    }
+                    @Override public void onTextDelta(String delta) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "text_delta"); e.addProperty("delta", delta); emit.accept(e);
+                    }
+                    @Override public void onToolCall(String callId, String name, String argumentsJson) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "tool_call");
+                        e.addProperty("callId", callId); e.addProperty("name", name); e.addProperty("arguments", argumentsJson);
+                        emit.accept(e);
+                    }
+                    @Override public void onToolResult(String callId, String name, String argumentsJson, String result, boolean isError) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "tool_result");
+                        e.addProperty("callId", callId); e.addProperty("name", name);
+                        e.addProperty("arguments", argumentsJson); e.addProperty("result", result); e.addProperty("isError", isError);
+                        emit.accept(e);
+                    }
+                    @Override public void onPlanUpdate(String planArgumentsJson) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "plan_update"); e.addProperty("arguments", planArgumentsJson); emit.accept(e);
+                    }
+                    @Override public void onError(String message) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "error"); e.addProperty("message", message); emit.accept(e);
+                    }
+                    @Override public void onComplete(boolean cancelled, String finalError) {
+                        JsonObject e = new JsonObject(); e.addProperty("type", "done"); e.addProperty("cancelled", cancelled);
+                        if (finalError != null) e.addProperty("error", finalError);
+                        emit.accept(e);
+                        finished.countDown();
+                    }
+                }
+        );
+        turnIdRef.set(turnId);
+        if (turnId != null && !turnId.isEmpty()) {
+            JsonObject started = new JsonObject();
+            started.addProperty("type", "turn_started");
+            started.addProperty("turnId", turnId);
+            emit.accept(started);
+        }
+        try {
+            finished.await(15, TimeUnit.MINUTES);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            if (turnId != null && !turnId.isEmpty()) delegate.cancelCodexTurn(turnId);
+        }
+    }
+
+    private static JsonObject readJsonBody(HttpExchange exchange) throws IOException {
+        byte[] bytes = exchange.getRequestBody().readNBytes(1048577);
+        if (bytes.length > 1048576) throw new IllegalArgumentException("Request exceeds 1 MiB.");
+        if (bytes.length == 0) return new JsonObject();
+        return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    private static String optString(JsonObject obj, String key) {
+        return obj != null && obj.has(key) && obj.get(key).isJsonPrimitive()
+                ? obj.get(key).getAsString() : null;
     }
 
     private void renew(String agent) {

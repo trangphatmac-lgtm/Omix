@@ -10,6 +10,8 @@
       name: './plugin/omix.mjs'
     - id: omix-workspace
       name: './plugin/workspace/index.mjs'
+    - id: omix-agent-router
+      name: './plugin/agent-router/index.mjs'
     - id: omix-session-activation
       name: './plugin/session-activation.mjs'
     - id: omix-safe-credentials

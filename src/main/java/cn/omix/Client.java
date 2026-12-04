@@ -29,10 +29,11 @@ public class Client implements IMinecraft {
     public static Logger logger;
 
     public static String name = "Omix";
-    public static String version = "261204-SNAPSHOT";
+    public static String version = "261205-SNAPSHOT";
 
     private cn.omix.script.ScriptManager scriptManager;
     private cn.omix.util.ai.MinecraftGameBridge gameBridge;
+    private cn.omix.util.ai.agent.AgentHub agentHub;
     private cn.omix.util.llm.LlmConfigManager llmConfigManager;
     private cn.omix.util.llm.GameLlmService llmService;
     private EventManager eventManager;
@@ -55,6 +56,7 @@ public class Client implements IMinecraft {
                 MinibloxDisabler.MovePayload.CODEC
         );
         Render2D.init();
+        cn.omix.ui.agent.render.AgentPipelines.init();
         Render3D.init();
         cn.omix.util.sigma.SigmaWorldRender.init();
         eventManager = new EventManager();
@@ -80,6 +82,56 @@ public class Client implements IMinecraft {
             gameBridge = new cn.omix.util.ai.MinecraftGameBridge();
         } catch (Exception error) { logger.error("Script/development service failed", error); }
         WebUiRuntime.getInstance().start();
+        initAgentHub();
+    }
+
+    private void initAgentHub() {
+        try {
+            Path aiRoot = mc.runDirectory.toPath().resolve(name).resolve("ai");
+            Path workspaceDir = mc.runDirectory.toPath().resolve("Workspace");
+            var toolHost = gameBridge != null
+                    ? gameBridge.asCodexToolHost()
+                    : cn.omix.util.ai.codex.CodexGameToolHost.NONE;
+            var codexBackend = new cn.omix.util.ai.codex.CodexAgentBackend(
+                    aiRoot.resolve("codex"), workspaceDir, toolHost, mc::execute);
+            var harnessBackend = new cn.omix.util.ai.agent.HarnessAgentBackend(
+                    cn.omix.util.ai.agent.HarnessAgentBackend.fromRuntime(
+                            () -> WebUiRuntime.getInstance().getAiRuntime(),
+                            () -> gameBridge != null ? gameBridge.token() : ""));
+            agentHub = new cn.omix.util.ai.agent.AgentHub(aiRoot, codexBackend, harnessBackend);
+            if (gameBridge != null) gameBridge.setAgentDelegate(agentHub);
+            agentHub.setFrontendOpener(frontend -> mc.execute(() -> openAgentFrontend(frontend)));
+            agentHub.setSelectionListener((frontend, backend) -> mc.execute(() -> syncAiScreenModule(frontend, backend)));
+            syncAiScreenModule(agentHub.activeFrontendType(), agentHub.activeBackendType());
+        } catch (Exception error) {
+            logger.error("AgentHub initialization failed", error);
+        }
+    }
+
+    private void openAgentFrontend(cn.omix.util.ai.agent.AgentFrontendType frontend) {
+        if (agentHub == null) return;
+        switch (frontend) {
+            case CODEX -> mc.setScreen(new cn.omix.ui.agent.CodexAgentScreen(agentHub));
+            case ZCODE -> mc.setScreen(new cn.omix.ui.agent.ZCodeAgentScreen(agentHub));
+            case HARNESS -> {
+                var runtime = WebUiRuntime.getInstance();
+                var result = runtime.openAiScreen();
+                if (result == im.webui.screen.WebScreenOpenResult.QUEUED) {
+                    cn.omix.util.Util.log("&eAI WebUI is loading: " + runtime.getState());
+                } else if (result == im.webui.screen.WebScreenOpenResult.FAILED) {
+                    Throwable failure = runtime.getFailure();
+                    cn.omix.util.Util.log("&cAI WebUI failed"
+                            + (failure == null || failure.getMessage() == null ? "" : ": " + failure.getMessage()));
+                }
+            }
+        }
+    }
+
+    private void syncAiScreenModule(cn.omix.util.ai.agent.AgentFrontendType frontend,
+                                    cn.omix.util.ai.agent.AgentBackendType backend) {
+        if (moduleManager == null) return;
+        var module = moduleManager.getModule(cn.omix.module.impl.render.AIScreen.class);
+        if (module != null) module.syncFromHub(frontend, backend);
     }
 
     private boolean shuttingDown;
@@ -91,6 +143,7 @@ public class Client implements IMinecraft {
             var translation = moduleManager.getModule(cn.omix.module.impl.render.InGameTranslation.class);
             if (translation != null) translation.close();
         }
+        if (agentHub != null) agentHub.close();
         if (gameBridge != null) gameBridge.close();
         if (scriptManager != null) scriptManager.close();
         WebUiRuntime.getInstance().stop();

@@ -79,11 +79,14 @@
 
 ## AIScreen
 
-在与音乐 WebUI 一致的居中圆角面板中打开独立的 DeepSeek Harness 完整 WebUI，四周保留游戏背景，随窗口大小自适应；支持通用 Agent 和 22 个游戏工具。自动创建游戏根目录下的 Workspace 文件夹并默认选中为工作区。默认句号键，打开后自动关闭模块。首次使用准备运行时，Esc 关闭界面不停止 Agent；失败时按 R 重试，模型和会话在 Harness 中管理。
+打开 Omix 多前端 × 多后端 AI Agent 界面（默认句号键，打开后自动关闭模块）。支持自由交叉组合 DeepSeek Harness WebUI、Codex GUI 与 ZCode GUI 三种前端，以及 DeepSeek Harness 与 Codex Agent 两种后端；自动接入工作区文件、22 个游戏工具与 Java 脚本开发系统。
 
 源码：`src/main/java/cn/omix/module/impl/render/AIScreen.java`。
 
-没有额外 Value 配置；通用开关、快捷键和列表可见性见总览。
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Frontend | 选择打开的 AI Agent 前端界面：Harness（CEF 完整 WebUI）、Codex（原生 1:1 Codex 桌面界面）或 ZCode（原生 1:1 ZCode 极客桌面界面）。 | 模式；默认 Harness；可选 Harness / Codex / ZCode |
+| Backend | 选择驱动当前前端的 AI Agent 后端：Harness（Node.js DeepSeek Harness）或 Codex（双通道 OAuth/API + 本地开发与 Java 脚本工具）。 | 模式；默认 Harness；可选 Harness / Codex |
 
 ## Scripts
 

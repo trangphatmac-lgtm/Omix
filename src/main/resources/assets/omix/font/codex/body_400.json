@@ -1,0 +1,30 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "omix:codex/figtree-regular.ttf",
+      "size": 17,
+      "oversample": 4.0,
+      "shift": [
+        0,
+        0
+      ],
+      "skip": ""
+    },
+    {
+      "type": "ttf",
+      "file": "omix:codex/cjk.ttf",
+      "size": 17,
+      "oversample": 4.0,
+      "shift": [
+        0,
+        0
+      ],
+      "skip": ""
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

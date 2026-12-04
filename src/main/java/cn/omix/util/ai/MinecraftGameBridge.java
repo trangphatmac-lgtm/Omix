@@ -1,5 +1,7 @@
 package cn.omix.util.ai;
 
+import cn.omix.util.ai.codex.CodexGameToolHost;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -12,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 public final class MinecraftGameBridge implements AutoCloseable {
     private final MinecraftClient client = MinecraftClient.getInstance();
     private final MinecraftCommandToolExecutor tools = new MinecraftCommandToolExecutor();
+    private final GameToolSessions sessions;
     private Object world;
     private Object player;
     private long generation;
@@ -30,7 +33,7 @@ public final class MinecraftGameBridge implements AutoCloseable {
         catch (java.nio.channels.OverlappingFileLockException error) { lockChannel.close(); throw new IOException("Another Omix development bridge owns this game directory", error); }
         if (acquired == null) { lockChannel.close(); throw new IOException("Another Omix development bridge owns this game directory"); }
         instanceLock = acquired;
-        var sessions = new GameToolSessions(client::execute, this::epoch, new GameToolSessions.Tools() {
+        this.sessions = new GameToolSessions(client::execute, this::epoch, new GameToolSessions.Tools() {
             @Override public CompletableFuture<JsonElement> execute(String name, JsonObject arguments) {
                 if (name.startsWith("custom_")) return CompletableFuture.completedFuture(cn.omix.util.script.ScriptToolRegistry.INSTANCE.execute(name, arguments, client.world != null && client.player != null));
                 if (name.startsWith("script_")) return cn.omix.util.script.ScriptTools.execute(name, arguments);
@@ -92,6 +95,44 @@ public final class MinecraftGameBridge implements AutoCloseable {
 
     public String endpoint() { return server.endpoint(); }
     public String token() { return server.token(); }
+    public void setAgentDelegate(AgentBridgeDelegate delegate) { server.setAgentDelegate(delegate); }
+
+    /** Exposes this shared game & Java script tool bridge directly to {@link cn.omix.util.ai.codex.CodexAgentBackend}. */
+    public CodexGameToolHost asCodexToolHost() {
+        return new CodexGameToolHost() {
+            @Override
+            public CompletableFuture<Snapshot> captureSnapshot() {
+                return snapshot().thenApply(json -> new Snapshot(
+                        json.has("worldEpoch") ? json.get("worldEpoch").getAsLong() : 0L,
+                        json.has("tools") && json.get("tools").isJsonArray()
+                                ? json.getAsJsonArray("tools") : new JsonArray(),
+                        json.has("gameContext") ? json.get("gameContext").getAsString() : "",
+                        json.has("toolContext") ? json.get("toolContext").getAsString() : ""
+                ));
+            }
+
+            @Override
+            public CompletableFuture<JsonElement> execute(String callId, String agentId, long worldEpoch,
+                                                          String name, JsonObject arguments) {
+                return sessions.submit(callId, agentId, worldEpoch, name, arguments);
+            }
+
+            @Override
+            public void cancelCall(String callId) {
+                sessions.cancel(callId);
+            }
+
+            @Override
+            public void releaseAgent(String agentId) {
+                sessions.forget(agentId);
+            }
+
+            @Override
+            public String clientReference() {
+                return AiClientReference.promptContext();
+            }
+        };
+    }
     @Override public void close() {
         server.close();
         try {
