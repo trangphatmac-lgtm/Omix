@@ -305,7 +305,7 @@ public class Speed extends Module {
         }
         if (mode.is("Rewound")) {
             if (mc.player != null && !mc.player.isTouchingWater() && !mc.player.isInLava()
-                    && !isSpeedTowering()) {
+                    && !isSpeedTowering() && !isFlyActive()) {
                 event.setJumping(false);
             }
             return;
@@ -433,7 +433,8 @@ public class Speed extends Module {
             var player = mc.player;
             var world = mc.world;
             mc.execute(() -> {
-                if (isNativeBehaviorActive() && mode.is("Rewound") && mc.player == player && mc.world == world)
+                if (isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
+                        && mc.player == player && mc.world == world)
                     rewound.damaged();
             });
         }
@@ -476,6 +477,11 @@ public class Speed extends Module {
             if (timerAllowed && oldNcpTimer.getValue()) TimerSpeedUtil.setTemporaryOverride(this, 1.2F);
             else TimerSpeedUtil.clearTemporaryOverride(this);
         } else if (mode.is("Rewound")) {
+            if (isFlyActive()) {
+                rewound.reset();
+                TimerSpeedUtil.clearTemporaryOverride(this);
+                return;
+            }
             boolean restricted = mc.player.isTouchingWater() || mc.player.isInLava()
                     || mc.player.isClimbing() || mc.player.isSpectator() || isInCobweb() || isSpeedTowering();
             boolean lowHop = rewoundLowHop.getValue() && !KeyUtil.isPressed(rewoundLowHopDisableKey.getValue(),
@@ -673,6 +679,12 @@ public class Speed extends Module {
 
     private boolean isSpeedTowering() {
         return isScaffoldActive() && mc.options.jumpKey.isPressed();
+    }
+
+    private boolean isFlyActive() {
+        Fly fly = getModule(Fly.class);
+        return (fly != null && fly.isEnabled())
+                || (mc.player != null && mc.player.getAbilities().flying);
     }
 
     private void syncMode() {

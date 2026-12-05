@@ -90,4 +90,23 @@ class ChestInteractionStateTest {
         assertEquals(359F, cameraYaw);
         assertEquals(cameraYaw, ChestInteractionState.nearestYaw(cameraYaw, cameraYaw));
     }
+
+    @Test
+    void pausesForActiveItemUseGrimNoSlowOrPressedConsumableUse() {
+        assertTrue(ChestInteractionState.shouldPauseForItemUse(true, false, false, false));
+        assertTrue(ChestInteractionState.shouldPauseForItemUse(false, true, false, false));
+        assertTrue(ChestInteractionState.shouldPauseForItemUse(false, false, true, true));
+        // Merely holding a golden apple without pressing use should not block Auto chest opening.
+        assertFalse(ChestInteractionState.shouldPauseForItemUse(false, false, false, true));
+        assertFalse(ChestInteractionState.shouldPauseForItemUse(false, false, true, false));
+    }
+
+    @Test
+    void manualRightClickYieldsToConsumableUnlessChestPacketAlreadySent() {
+        assertTrue(ChestInteractionState.shouldYieldManualUse(false, false, false, true));
+        assertTrue(ChestInteractionState.shouldYieldManualUse(false, true, false, false));
+        assertTrue(ChestInteractionState.shouldYieldManualUse(false, false, true, false));
+        assertFalse(ChestInteractionState.shouldYieldManualUse(false, false, false, false));
+        assertFalse(ChestInteractionState.shouldYieldManualUse(true, false, false, true));
+    }
 }

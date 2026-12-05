@@ -2527,6 +2527,8 @@
 - `cn.omix.util.player.chest.ChestInteractionState` — `public void finishUse()`
 - `cn.omix.util.player.chest.ChestInteractionState` — `public void tickEnded()`
 - `cn.omix.util.player.chest.ChestInteractionState` — `public void reset()`
+- `cn.omix.util.player.chest.ChestInteractionState` — `public static boolean shouldPauseForItemUse( boolean usingItem, boolean grimNoSlowActive, boolean useKeyPressed, boolean holdingUsableConsumable )`
+- `cn.omix.util.player.chest.ChestInteractionState` — `public static boolean shouldYieldManualUse( boolean suppressOtherUse, boolean usingItem, boolean grimNoSlowActive, boolean holdingUsableConsumable )`
 - `cn.omix.util.player.chest.ChestInteractionState` — `public static float nearestYaw(float reference, float yaw)`
 - `cn.omix.util.player.chest.ChestScreenGuard` — `cn.omix.util.player.chest.ChestScreenGuard`
 - `cn.omix.util.player.chest.ChestScreenGuard` — `public final class ChestScreenGuard implements IMinecraft`
@@ -2553,6 +2555,12 @@
 - `cn.omix.util.player.fly.GrimFlyState` — `public boolean onMotion(String mode, boolean selectMaxVelocity, double y, double velocityY, boolean jumpPressed, boolean sneakPressed)`
 - `cn.omix.util.player.fly.GrimFlyState` — `public void captureCorrectionHeight(double y)`
 - `cn.omix.util.player.fly.GrimFlyState` — `public void reset()`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `cn.omix.util.player.fly.SentinelAFlyCycleState`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `public final class SentinelAFlyCycleState`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `public void reset()`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `public boolean isWaitingReEnable()`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `public boolean shouldDisableForRestart(long nowMs, long maxFlyTimeMs)`
+- `cn.omix.util.player.fly.SentinelAFlyCycleState` — `public boolean shouldReEnable(long nowMs, long restartDelayMs)`
 - `cn.omix.util.player.nofall.GrimPlusState` — `cn.omix.util.player.nofall.GrimPlusState`
 - `cn.omix.util.player.nofall.GrimPlusState` — `public final class GrimPlusState`
 - `cn.omix.util.player.nofall.GrimPlusState` — `public GrimPlusState(Host host)`

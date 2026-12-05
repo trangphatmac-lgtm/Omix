@@ -46,6 +46,26 @@ public final class ChestInteractionState {
         finishUse();
     }
 
+    /** Whether ChestArua should pause searching/interacting so player item use is not interrupted. */
+    public static boolean shouldPauseForItemUse(
+            boolean usingItem,
+            boolean grimNoSlowActive,
+            boolean useKeyPressed,
+            boolean holdingUsableConsumable
+    ) {
+        return usingItem || grimNoSlowActive || (useKeyPressed && holdingUsableConsumable);
+    }
+
+    /** Whether a manual right-click should be yielded to vanilla item use instead of ChestArua. */
+    public static boolean shouldYieldManualUse(
+            boolean suppressOtherUse,
+            boolean usingItem,
+            boolean grimNoSlowActive,
+            boolean holdingUsableConsumable
+    ) {
+        return !suppressOtherUse && (usingItem || grimNoSlowActive || holdingUsableConsumable);
+    }
+
     /** Preserve full turns when entering or leaving a silent rotation. */
     public static float nearestYaw(float reference, float yaw) {
         float delta = (yaw - reference) % 360.0F;

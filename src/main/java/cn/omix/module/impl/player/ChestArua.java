@@ -11,6 +11,7 @@ import cn.omix.event.impl.WorldEvent;
 import cn.omix.management.movement.MovementCorrection;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
+import cn.omix.module.impl.move.NoSlowDown;
 import cn.omix.util.player.chest.ChestInteractionState;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
@@ -30,6 +31,11 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.block.EnderChestBlock;
 import net.minecraft.block.enums.ChestType;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.FoodComponent;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -160,6 +166,13 @@ public final class ChestArua extends Module {
 
     @EventTarget
     public void onRotationApplied(RotationAppliedEvent event) {
+        if (isNativeBehaviorActive() && isBusyWithItemUse()) {
+            cancelManualInteraction();
+            if (!interactions.awaitingScreen()) {
+                clearSprintBypass();
+            }
+            return;
+        }
         if (!canInteract() || target == null || !isStillValid(target)) return;
 
         BlockHitResult hit = target.hit();
@@ -209,8 +222,15 @@ public final class ChestArua extends Module {
      */
     public boolean handleManualUse() {
         if (getScriptMode() != null) return cn.omix.util.script.ModeHost.query(this, cn.omix.script.api.ModeHooks.INTERCEPT, "handleManualUse", false);
-        if (isNativeBehaviorActive() && (interactions.suppressOtherUse() || isSprintSuppressed())) return true;
-        if (!isNativeBehaviorActive() || !mode.is("Manual") || !canSearch()) return false;
+        if (!isNativeBehaviorActive()) return false;
+        if (interactions.suppressOtherUse()) return true;
+        if (shouldYieldManualUse()) {
+            cancelManualInteraction();
+            clearSprintBypass();
+            return false;
+        }
+        if (isSprintSuppressed()) return true;
+        if (!mode.is("Manual") || !canSearch()) return false;
         if (manualPending) return true;
 
         ChestTarget closest = findClosestChest();
@@ -302,7 +322,8 @@ public final class ChestArua extends Module {
         ClientPlayerEntity player = sprintPlayer;
         boolean resume = resumeSprint;
         clearSprintBypass();
-        if (resume && player != null && player == mc.player && player.isAlive() && mc.world != null) {
+        if (resume && player != null && player == mc.player && player.isAlive() && mc.world != null
+                && !player.isUsingItem()) {
             player.setSprinting(true);
         }
     }
@@ -318,9 +339,51 @@ public final class ChestArua extends Module {
                 && mc.interactionManager != null
                 && mc.player.isAlive()
                 && !mc.player.isSneaking()
+                && !isBusyWithItemUse()
                 && isSprintAllowed()
                 && !interactions.awaitingScreen()
                 && mc.currentScreen == null;
+    }
+
+    private boolean isBusyWithItemUse() {
+        if (mc.player == null) return false;
+        boolean useKeyPressed = mc.options != null && mc.options.useKey.isPressed();
+        return ChestInteractionState.shouldPauseForItemUse(
+                mc.player.isUsingItem(),
+                isGrimNoSlowActive(),
+                useKeyPressed,
+                isHoldingUsableConsumable(mc.player)
+        );
+    }
+
+    private boolean shouldYieldManualUse() {
+        if (mc.player == null) return false;
+        return ChestInteractionState.shouldYieldManualUse(
+                interactions.suppressOtherUse(),
+                mc.player.isUsingItem(),
+                isGrimNoSlowActive(),
+                isHoldingUsableConsumable(mc.player)
+        );
+    }
+
+    private boolean isGrimNoSlowActive() {
+        NoSlowDown grim = NoSlowDown.activeGrim();
+        return grim != null && grim.isGrimActivePhase();
+    }
+
+    private boolean isHoldingUsableConsumable(ClientPlayerEntity player) {
+        return canConsumeStack(player, player.getMainHandStack())
+                || canConsumeStack(player, player.getOffHandStack());
+    }
+
+    private boolean canConsumeStack(ClientPlayerEntity player, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.isOf(Items.GOLDEN_APPLE) || stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) return true;
+        FoodComponent food = stack.get(DataComponentTypes.FOOD);
+        if (food != null) {
+            return food.canAlwaysEat() || player.canConsume(false);
+        }
+        return stack.getUseAction() == UseAction.DRINK;
     }
 
     private boolean canInteract() {

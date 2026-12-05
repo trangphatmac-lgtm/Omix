@@ -19883,11 +19883,27 @@
   },
   {
     "owner": "cn.omix.util.player.chest.ChestInteractionState",
+    "name": "shouldPauseForItemUse",
+    "signature": "public static boolean shouldPauseForItemUse( boolean usingItem, boolean grimNoSlowActive, boolean useKeyPressed, boolean holdingUsableConsumable )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/chest/ChestInteractionState.java",
+    "line": 50
+  },
+  {
+    "owner": "cn.omix.util.player.chest.ChestInteractionState",
+    "name": "shouldYieldManualUse",
+    "signature": "public static boolean shouldYieldManualUse( boolean suppressOtherUse, boolean usingItem, boolean grimNoSlowActive, boolean holdingUsableConsumable )",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/chest/ChestInteractionState.java",
+    "line": 60
+  },
+  {
+    "owner": "cn.omix.util.player.chest.ChestInteractionState",
     "name": "nearestYaw",
     "signature": "public static float nearestYaw(float reference, float yaw)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/player/chest/ChestInteractionState.java",
-    "line": 50
+    "line": 70
   },
   {
     "owner": "cn.omix.util.player.chest.ChestScreenGuard",
@@ -20085,6 +20101,53 @@
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/player/fly/GrimFlyState.java",
     "line": 98
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "SentinelAFlyCycleState",
+    "signature": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java"
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "SentinelAFlyCycleState",
+    "signature": "public final class SentinelAFlyCycleState",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java",
+    "line": 4
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "reset",
+    "signature": "public void reset()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java",
+    "line": 9
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "isWaitingReEnable",
+    "signature": "public boolean isWaitingReEnable()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java",
+    "line": 15
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "shouldDisableForRestart",
+    "signature": "public boolean shouldDisableForRestart(long nowMs, long maxFlyTimeMs)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java",
+    "line": 23
+  },
+  {
+    "owner": "cn.omix.util.player.fly.SentinelAFlyCycleState",
+    "name": "shouldReEnable",
+    "signature": "public boolean shouldReEnable(long nowMs, long restartDelayMs)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/player/fly/SentinelAFlyCycleState.java",
+    "line": 44
   },
   {
     "owner": "cn.omix.util.player.nofall.GrimPlusState",

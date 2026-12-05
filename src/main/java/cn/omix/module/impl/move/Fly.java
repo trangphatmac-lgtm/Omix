@@ -7,6 +7,7 @@ import cn.omix.event.impl.MoveEvent;
 import cn.omix.event.impl.MoveInputEvent;
 import cn.omix.event.impl.PacketEvent;
 import cn.omix.event.impl.Render2DEvent;
+import cn.omix.event.impl.TickEvent;
 import cn.omix.event.impl.WorldEvent;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
@@ -16,10 +17,12 @@ import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.script.api.Registration;
 import cn.omix.util.misc.TimerSpeedUtil;
 import cn.omix.util.network.PacketUtil;
 import cn.omix.util.player.MovementUtil;
 import cn.omix.util.player.fly.GrimFlyState;
+import cn.omix.util.player.fly.SentinelAFlyCycleState;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
@@ -43,6 +46,9 @@ public final class Fly extends Module {
     public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "SentinelA", "SentinelC", "Grim", "NCP", "NCPSetback");
     private final NumberValue horizontalSpeed = new NumberValue("Horizontal Speed", 3.5F, .1F, 10, .1F, () -> !mode.is("Grim") && !mode.is("NCP") && !mode.is("NCPSetback"));
     private final NumberValue verticalSpeed = new NumberValue("Vertical Speed", .7F, .1F, 5, .1F, () -> !mode.is("Grim") && !mode.is("NCP") && !mode.is("NCPSetback"));
+    private final NumberValue sentinelAMaxFlyTime = new NumberValue("Max Fly Time", 5000F, 0F, 20000F, 100F, () -> mode.is("SentinelA"));
+    private final NumberValue sentinelARestartDelay = new NumberValue("Restart Delay", 200F, 0F, 5000F, 50F,
+            () -> mode.is("SentinelA") && sentinelAMaxFlyTime.getValue() > 0F);
     private final ModeValue grimMode = new ModeValue("Grim Mode", "Flat", () -> mode.is("Grim"), "Flat", "Free", "Always");
     private final BoolValue velocityHud = new BoolValue("Velocity HUD", true, () -> mode.is("Grim"));
     private final BoolValue selectMaxVelocity = new BoolValue("Select Max Velocity", false,
@@ -56,6 +62,11 @@ public final class Fly extends Module {
     private final NumberValue setbackDuration = new NumberValue("NCPSetback Duration", 3000F, 500F, 10000F, 100F, () -> mode.is("NCPSetback"));
     private final NumberValue setbackTimer = new NumberValue("NCPSetback Timer", 2F, 1F, 5F, .1F, () -> mode.is("NCPSetback"));
     private final GrimFlyState grim = new GrimFlyState();
+    private final SentinelAFlyCycleState sentinelACycle = new SentinelAFlyCycleState();
+    private final Object sentinelARestartOwner = new Object();
+    private Registration sentinelATickRegistration;
+    private Registration sentinelAWorldRegistration;
+    private boolean sentinelAAutoToggling;
     private final Queue<CommonPingS2CPacket> grimPackets = new ArrayDeque<>();
     private ClientPlayNetworkHandler grimConnection;
     private ClientWorld grimWorld;
@@ -76,6 +87,7 @@ public final class Fly extends Module {
         super("Fly", Category.Move);
         mode.onChange((previous, current) -> {
             resetGrim(true);
+            cancelSentinelARestart();
             if (isEnabled() && mc.player != null
                     && (previous.equalsIgnoreCase("NCP") || previous.equalsIgnoreCase("NCPSetback"))) {
                 Vec3d velocity = mc.player.getVelocity();
@@ -90,12 +102,20 @@ public final class Fly extends Module {
     public void onEnable() {
         tick = 0;
         sentinelCCooldown = 0;
+        if (!sentinelAAutoToggling) {
+            cancelSentinelARestart();
+        } else {
+            sentinelACycle.reset();
+        }
         resetGrim(false);
         resetNcp();
     }
 
     @Override
     public void onDisable() {
+        if (!sentinelAAutoToggling) {
+            cancelSentinelARestart();
+        }
         resetGrim(true);
         resetNcp();
         instance.getPacketManager().getBlink().dispatch(this);
@@ -150,6 +170,10 @@ public final class Fly extends Module {
             }
 
             case "SentinelA" -> {
+                if (sentinelACycle.shouldDisableForRestart(monotonicMillis(), sentinelAMaxFlyTime.getValue().longValue())) {
+                    triggerSentinelARestart();
+                    return;
+                }
                 if (tick++ % 6 == 0) {
                     instance.getPacketManager().getBlink().start(this);
                     mc.player.setVelocity(strafing ? mc.player.getVelocity().x : 0.0, mc.player.getVelocity().y, strafing ? mc.player.getVelocity().z : 0.0);
@@ -402,8 +426,75 @@ public final class Fly extends Module {
 
     @EventTarget
     public void onWorld(WorldEvent event) {
+        cancelSentinelARestart();
         resetGrim(false);
         resetNcp();
+    }
+
+    private void triggerSentinelARestart() {
+        registerSentinelARestartWatchers();
+        sentinelAAutoToggling = true;
+        try {
+            setEnabled(false);
+        } finally {
+            sentinelAAutoToggling = false;
+        }
+        if (isEnabled()) {
+            cancelSentinelARestart();
+        }
+    }
+
+    private void onSentinelARestartTick(TickEvent event) {
+        if (!sentinelACycle.isWaitingReEnable()) {
+            unregisterSentinelARestartWatchers();
+            return;
+        }
+        if (isEnabled() || getScriptMode() != null || !mode.is("SentinelA")
+                || sentinelAMaxFlyTime.getValue() <= 0F
+                || mc.player == null || mc.world == null || !mc.player.isAlive()) {
+            cancelSentinelARestart();
+            return;
+        }
+        if (mc.isPaused()) return;
+        if (!sentinelACycle.shouldReEnable(monotonicMillis(), sentinelARestartDelay.getValue().longValue())) {
+            return;
+        }
+        unregisterSentinelARestartWatchers();
+        sentinelAAutoToggling = true;
+        try {
+            setEnabled(true);
+        } finally {
+            sentinelAAutoToggling = false;
+        }
+    }
+
+    private void registerSentinelARestartWatchers() {
+        unregisterSentinelARestartWatchers();
+        if (instance == null || instance.getEventManager() == null) return;
+        sentinelATickRegistration = instance.getEventManager().subscribe(
+                sentinelARestartOwner, TickEvent.class, 0, this::onSentinelARestartTick);
+        sentinelAWorldRegistration = instance.getEventManager().subscribe(
+                sentinelARestartOwner, WorldEvent.class, 0, ignored -> cancelSentinelARestart());
+    }
+
+    private void unregisterSentinelARestartWatchers() {
+        if (sentinelATickRegistration != null) {
+            sentinelATickRegistration.close();
+            sentinelATickRegistration = null;
+        }
+        if (sentinelAWorldRegistration != null) {
+            sentinelAWorldRegistration.close();
+            sentinelAWorldRegistration = null;
+        }
+    }
+
+    private void cancelSentinelARestart() {
+        unregisterSentinelARestartWatchers();
+        sentinelACycle.reset();
+    }
+
+    private static long monotonicMillis() {
+        return System.nanoTime() / 1_000_000L;
     }
 
     @EventTarget
