@@ -4,15 +4,43 @@
 
 ## AntiBot
 
-按玩家实体特征标记疑似机器人，供战斗目标过滤使用；这些规则可能误判。
+按玩家实体行为、数据包、Tab 列表、盔甲与重复名称等特征标记疑似机器人，并支持 MatrixBot 检测与自动从本地世界移除；供战斗与渲染目标过滤使用，部分规则可能误判。
 
 源码：`src/main/java/cn/omix/module/impl/player/AntiBot.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| EntityID | 过滤 ID 大于等于 1000000000 或小于等于 -1 的实体。 | 布尔；默认 false |
-| Sleep | 过滤处于睡眠状态的实体。 | 布尔；默认 false |
+| Basic | 启用基础与进阶规则组合检测。 | 布尔；默认 true |
+| MatrixBot | 启用 MatrixBot 专项检测：校验头盔与胸甲染色皮革一致，并对附近高速移动的假人自动移除。 | 布尔；默认 false |
 | Sentinel | 过滤宽度或高度不超过 0.3 的玩家实体。 | 布尔；默认 false |
+| Tab | 过滤未出现在 Tab 玩家列表中的实体。 | 布尔；默认 true；显示条件：Basic 开启 |
+| TabMode | Tab 列表名称匹配方式：Equals 完全一致，Contains 包含匹配。 | 模式；默认 Contains；可选 Equals / Contains；显示条件：Basic 开启 且 Tab 开启 |
+| EntityID | 过滤 ID 大于等于 1000000000 或小于等于 -1 的实体。 | 布尔；默认 true；显示条件：Basic 开启 |
+| Sleep | 过滤处于睡眠状态的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| Color | 过滤显示名称中不包含颜色或格式样式的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| LivingTime | 过滤存活时间未达到阈值的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| LivingTimeTicks | LivingTime 要求的最小存活刻数（tick）。 | 数值；默认 40.0；1.0–200.0；步长 1.0；显示条件：Basic 开启 且 LivingTime 开启 |
+| Ground | 过滤从未发送过落地状态实体数据包的玩家。 | 布尔；默认 true；显示条件：Basic 开启 |
+| Air | 过滤从未发送过滞空状态实体数据包的玩家。 | 布尔；默认 false；显示条件：Basic 开启 |
+| InvalidGround | 过滤落地数据包中 Y 坐标异常变化的假人（累计达到 10 次触发）。 | 布尔；默认 true；显示条件：Basic 开启 |
+| Swing | 过滤从未挥动过主手的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| Health | 过滤生命值超出指定范围的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| MinHealth | Health 检测允许的最低生命值。 | 数值；默认 0.0；0.0–100.0；步长 0.5；显示条件：Basic 开启 且 Health 开启 |
+| MaxHealth | Health 检测允许的最高生命值。 | 数值；默认 20.0；0.0–100.0；步长 0.5；显示条件：Basic 开启 且 Health 开启 |
+| Derp | 过滤俯仰角超出 [-90, 90] 合法范围的玩家实体。 | 布尔；默认 true；显示条件：Basic 开启 |
+| WasInvisible | 过滤曾经在实体更新中处于隐身状态的玩家。 | 布尔；默认 false；显示条件：Basic 开启 |
+| Armor | 过滤全身未穿戴任何盔甲的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| Ping | 过滤 Tab 列表延迟（Ping）为 0 的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| NeedHit | 过滤尚未被本地玩家攻击过的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| SpawnInCombat | 过滤在 Aura 或 TPAura 处于战斗目标锁定期间新生成的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| DuplicateInWorld | 过滤在当前世界中存在重名玩家的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| DuplicateInTab | 过滤在 Tab 列表中存在重名条目的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| DuplicateCompareMode | 重名判定时机：OnTime 实时比对，WhenSpawn 在加入 Tab 列表时记录重名 UUID。 | 模式；默认 OnTime；可选 OnTime / WhenSpawn；显示条件：Basic 开启 且 (DuplicateInTab 开启 或 DuplicateInWorld 开启) |
+| ExperimentalNPCDetection | 实验性 NPC 检测：过滤显示名称包含 npc 或 cit- 的实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| IllegalName | 过滤用户名或显示名称中包含空格的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
+| RemoveFromWorld | 按固定间隔将判定为机器人的玩家从本地客户端世界移除。 | 布尔；默认 false |
+| Remove-Interval | RemoveFromWorld 执行移除扫描的间隔刻数（tick）。 | 数值；默认 20.0；1.0–100.0；步长 1.0；显示条件：RemoveFromWorld 开启 |
+| Debug | 在聊天栏输出 AntiBot 与 MatrixBot 移除假人的调试日志。 | 布尔；默认 false |
 
 ## Targets
 

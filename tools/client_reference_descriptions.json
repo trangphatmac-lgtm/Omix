@@ -488,11 +488,39 @@
     }
   },
   "AntiBot": {
-    "description": "按玩家实体特征标记疑似机器人，供战斗目标过滤使用；这些规则可能误判。",
+    "description": "按玩家实体行为、数据包、Tab 列表、盔甲与重复名称等特征标记疑似机器人，并支持 MatrixBot 检测与自动从本地世界移除；供战斗与渲染目标过滤使用，部分规则可能误判。",
     "settings": {
+      "Basic": "启用基础与进阶规则组合检测。",
+      "MatrixBot": "启用 MatrixBot 专项检测：校验头盔与胸甲染色皮革一致，并对附近高速移动的假人自动移除。",
+      "Sentinel": "过滤宽度或高度不超过 0.3 的玩家实体。",
+      "Tab": "过滤未出现在 Tab 玩家列表中的实体。",
+      "TabMode": "Tab 列表名称匹配方式：Equals 完全一致，Contains 包含匹配。",
       "EntityID": "过滤 ID 大于等于 1000000000 或小于等于 -1 的实体。",
       "Sleep": "过滤处于睡眠状态的实体。",
-      "Sentinel": "过滤宽度或高度不超过 0.3 的玩家实体。"
+      "Color": "过滤显示名称中不包含颜色或格式样式的实体。",
+      "LivingTime": "过滤存活时间未达到阈值的玩家实体。",
+      "LivingTimeTicks": "LivingTime 要求的最小存活刻数（tick）。",
+      "Ground": "过滤从未发送过落地状态实体数据包的玩家。",
+      "Air": "过滤从未发送过滞空状态实体数据包的玩家。",
+      "InvalidGround": "过滤落地数据包中 Y 坐标异常变化的假人（累计达到 10 次触发）。",
+      "Swing": "过滤从未挥动过主手的玩家实体。",
+      "Health": "过滤生命值超出指定范围的玩家实体。",
+      "MinHealth": "Health 检测允许的最低生命值。",
+      "MaxHealth": "Health 检测允许的最高生命值。",
+      "Derp": "过滤俯仰角超出 [-90, 90] 合法范围的玩家实体。",
+      "WasInvisible": "过滤曾经在实体更新中处于隐身状态的玩家。",
+      "Armor": "过滤全身未穿戴任何盔甲的玩家实体。",
+      "Ping": "过滤 Tab 列表延迟（Ping）为 0 的玩家实体。",
+      "NeedHit": "过滤尚未被本地玩家攻击过的实体。",
+      "SpawnInCombat": "过滤在 Aura 或 TPAura 处于战斗目标锁定期间新生成的玩家实体。",
+      "DuplicateInWorld": "过滤在当前世界中存在重名玩家的实体。",
+      "DuplicateInTab": "过滤在 Tab 列表中存在重名条目的实体。",
+      "DuplicateCompareMode": "重名判定时机：OnTime 实时比对，WhenSpawn 在加入 Tab 列表时记录重名 UUID。",
+      "ExperimentalNPCDetection": "实验性 NPC 检测：过滤显示名称包含 npc 或 cit- 的实体。",
+      "IllegalName": "过滤用户名或显示名称中包含空格的玩家实体。",
+      "RemoveFromWorld": "按固定间隔将判定为机器人的玩家从本地客户端世界移除。",
+      "Remove-Interval": "RemoveFromWorld 执行移除扫描的间隔刻数（tick）。",
+      "Debug": "在聊天栏输出 AntiBot 与 MatrixBot 移除假人的调试日志。"
     }
   },
   "Targets": {
