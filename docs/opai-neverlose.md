@@ -65,7 +65,7 @@ Opai 分类面板的所属 Category 与绘制层级分离。拖动、点击置�
 
 ## 实现与验证
 
-界面 Screen 位于 `cn.omix.ui.opai` / `cn.omix.ui.neverlose`；所有适配器、布局、绘制及 HUD 辅助逻辑位于 `cn.omix.util.opai`。使用与 1.21.11 相同版本的 LWJGL NanoVG，通过 GUI 提交后的 OpenGL 阶段绘制；在原生物品绘制前采集玻璃背景。
+界面 Screen 位于 `cn.omix.ui.opai` / `cn.omix.ui.neverlose`。适配器、布局、绘制及 HUD 辅助逻辑位于 `cn.omix.util.opai`。模块列表和普通灵动岛在原版 GUI 前用 NanoVG 绘制。ClickGui、HUD 编辑器选框和收箱覆盖层在原版 GUI 后绘制。玻璃背景在原生物品绘制前采集。
 
 验证命令：`./gradlew test remapJar`（458 项测试通过，其中 Opai 相关测试 64 项）。在独立的 1.21.11 客户端与临时世界中验证两套界面、六组件编辑器、左键拖动/长按滚轮缩放/右键复位、54 格收箱动画、100 个原生模块设置适配、加密配置往返及布局恢复；未使用用户现有存档。补充验证中文模块/设置/搜索/灵动岛通知、30 次实际分类拖动后的 180 次归属检查，以及 HUD 主题色在 NONE / NORMAL / HEAVY 三种配置格式中的保存与恢复。Inventory 在 0.5 / 1 / 2 倍缩放下检查了 27 个物品与数量/耐久覆盖层的实际渲染层级；验证了已打开的 Opai ClickGui 实时同步 HUD 颜色（HUD 关闭时也生效），旧 ClickGui 配色字段不会覆盖 HUD 颜色。70 个移植字体/贴图/附带资源与 Samsara 原文件逐一哈希相同。实机验证平台为 macOS Apple Silicon / OpenGL 4.1；Jar 同时包含六种平台的 NanoVG 原生库，其他平台未实机运行。视觉还原应在相同窗口像素尺寸、GUI 缩放与对应组件配置下比较；模块数量、分类和实时游戏数据采用 Omix 的实际状态。
 

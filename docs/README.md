@@ -41,7 +41,7 @@ AI 应先区分说明中的默认值和当前状态；需要现况时调用读�
 
 ### Web 与 Node 源码目录
 
-Web 和 Node 相关源码统一位于项目根目录 `src-web/`：`webui/`、`music/` 存放 Java 集成代码，保留 `im.webui`、`im.music` 包名；`src-webui/`、`src-music-webui/` 存放前端；`src-music-sidecar/`、`src-ai-harness/`、`src-script-mcp/` 存放 Node 服务与工具。Gradle 将 `src-web/` 纳入主 Java 源码目录，并排除上述前端和 Node 子目录。
+Web 与 Node 源码位于项目根目录的 `src-web/`。其中 `webui/` 存放 Java 集成代码，`src-webui/` 存放前端，`src-ai-harness/` 和 `src-script-mcp/` 存放 Node 服务与工具。原生音乐播放器源码和资源位于 `tritium-music/`，Minecraft 面板和游戏 HUD 的适配代码位于 `src/main/java/cn/omix/music/`。
 
 前端构建、运行时打包和测试仍使用原有 Gradle 任务；直接运行 npm 或脚本时使用 `src-web/` 下的对应路径，例如 `npm --prefix src-web/src-script-mcp test`。通用工具类及模块辅助类仍遵循下方的 `cn.omix.util` 目录约定。
 

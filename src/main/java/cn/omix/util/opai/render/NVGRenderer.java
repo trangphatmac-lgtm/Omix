@@ -109,8 +109,8 @@ public final class NVGRenderer {
             return;
          }
 
-         // GuiRenderer has closed its pass. Bind the main target again before
-         // NanoVG submits raw GL commands, otherwise they land in a stale FBO.
+         // NanoVG submits raw GL commands outside vanilla's GUI pass.
+         // Bind the main target explicitly so these commands reach the correct framebuffer.
          try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
                  .createRenderPass(() -> "omix/opai/nvg", target.getColorAttachmentView(), java.util.OptionalInt.empty())) {
             org.lwjgl.opengl.GL11.glViewport(0, 0, target.textureWidth, target.textureHeight);

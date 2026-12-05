@@ -66,7 +66,7 @@ Omix 基于 DSJ 的 Remix base 和 Minecraft 1.21.11 / Fabric 开发的我的世
 3. 将构建得到的 Omix JAR 放入同一 `mods/` 目录，使用 Java 21 启动实例。
 4. 进入游戏后，按 `Right Shift` 打开 ClickGUI，按 `.` 打开 AI 面板。
 
-首次使用 WebUI 时会检查并按需下载 JCEF 与 Node.js 运行时。请为首次准备保留网络连接和等待时间。
+首次使用 WebUI 时会检查并按需下载 JCEF 与 Node.js 运行时。请为首次准备保留网络连接和等待时间。音乐播放器由原生 Tritium Music 提供，可直接从游戏内打开。
 
 ### 默认操作
 
@@ -83,6 +83,8 @@ Omix 基于 DSJ 的 Remix base 和 Minecraft 1.21.11 / Fabric 开发的我的世
 | 修改模块设置 | `.<module> <setting> <value>` |
 
 按键可通过 `.bind` 修改，已有配置可能覆盖默认值。
+
+在 `MusicPlayer` 的 `Screen Mode` 中可选择原来的居中面板（`Half Screen`）或铺满游戏窗口（`Fullscreen`）。内嵌播放器的配置保存在当前游戏实例的 `Omix/tritium-music/`，首次打开时会迁入旧配置目录中的设置、登录状态、播放会话和本地歌词。
 
 ## AI Agent
 

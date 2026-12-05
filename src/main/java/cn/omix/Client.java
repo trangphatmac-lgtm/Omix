@@ -29,7 +29,7 @@ public class Client implements IMinecraft {
     public static Logger logger;
 
     public static String name = "Omix";
-    public static String version = "261205-SNAPSHOT";
+    public static String version = "261206-SNAPSHOT";
 
     private cn.omix.script.ScriptManager scriptManager;
     private cn.omix.util.ai.MinecraftGameBridge gameBridge;
@@ -83,6 +83,7 @@ public class Client implements IMinecraft {
         } catch (Exception error) { logger.error("Script/development service failed", error); }
         WebUiRuntime.getInstance().start();
         initAgentHub();
+        cn.omix.music.TritiumMusic.register();
     }
 
     private void initAgentHub() {
@@ -146,6 +147,7 @@ public class Client implements IMinecraft {
         if (agentHub != null) agentHub.close();
         if (gameBridge != null) gameBridge.close();
         if (scriptManager != null) scriptManager.close();
+        cn.omix.music.TritiumMusic.close();
         WebUiRuntime.getInstance().stop();
         if (fisProxyManager != null) fisProxyManager.close();
         cn.omix.util.sigma.SigmaWaypoints.get().close();

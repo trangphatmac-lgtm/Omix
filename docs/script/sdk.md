@@ -1765,7 +1765,8 @@
 - `cn.omix.util.opai.OpaiHudTheme` — `public static Palette palette(int color)`
 - `cn.omix.util.opai.OpaiRuntime` — `cn.omix.util.opai.OpaiRuntime`
 - `cn.omix.util.opai.OpaiRuntime` — `public final class OpaiRuntime`
-- `cn.omix.util.opai.OpaiRuntime` — `public static void renderNano()`
+- `cn.omix.util.opai.OpaiRuntime` — `public static void renderHud()`
+- `cn.omix.util.opai.OpaiRuntime` — `public static void renderScreen()`
 - `cn.omix.util.opai.bridge.BooleanSetting` — `cn.omix.util.opai.bridge.BooleanSetting`
 - `cn.omix.util.opai.bridge.BooleanSetting` — `public final class BooleanSetting extends Setting`
 - `cn.omix.util.opai.bridge.BooleanSetting` — `public BooleanSetting(BoolValue v)`

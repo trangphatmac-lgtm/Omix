@@ -1,0 +1,1115 @@
+package tritium.screens.ncm;
+
+import tritium.i18n.I18n;
+import tritium.rendering.material.UiMaterials;
+import tritium.desktop.input.DesktopKeyboard;
+import tritium.desktop.input.DesktopMouse;
+import org.lwjgl.opengl.GL11;
+import tritium.desktop.DesktopAppState;
+import tritium.interfaces.SharedConstants;
+import tritium.interfaces.SharedRenderingConstants;
+import tritium.management.FontManager;
+import tritium.ncm.music.AudioPlayer;
+import tritium.ncm.music.CloudMusic;
+import tritium.ncm.music.dto.Music;
+import tritium.rendering.*;
+import tritium.rendering.Image;
+import tritium.rendering.animation.Easing;
+import tritium.rendering.animation.Interpolations;
+import tritium.rendering.entities.impl.ScrollText;
+import tritium.rendering.rendersystem.RenderSystem;
+import tritium.rendering.shader.ShaderProgram;
+import tritium.rendering.shader.Shaders;
+import tritium.rendering.shader.impl.GaussianBlurShader;
+import tritium.rendering.texture.ITextureObject;
+import tritium.rendering.ui.widgets.IconWidget;
+import tritium.screens.ncm.panels.PlayModeButton;
+import tritium.screens.ncm.panels.FavoriteButton;
+import tritium.settings.ClientSettings;
+import tritium.utils.Location;
+import tritium.utils.cursor.CursorUtils;
+import tritium.utils.math.Mth;
+import tritium.utils.network.HttpUtils;
+import tritium.utils.other.multithreading.MultiThreadingUtil;
+import tritium.utils.timing.Timer;
+import tritium.widget.impl.MusicLyricsWidget;
+
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * @author IzumiiKonata
+ * Date: 2025/10/17 21:56
+ */
+public class MusicLyricsPanel implements SharedRenderingConstants, SharedConstants {
+    private final tritium.screens.ncm.lyrics.FoliaLyrics foliaLyrics = new tritium.screens.ncm.lyrics.FoliaLyrics();
+
+    public boolean usesPlayerControls() {
+        return tritium.screens.ncm.lyrics.LyricStyle.from(DesktopAppState.preferences().lyricStyle().getValue()).usesPlayerControls();
+    }
+
+    public void dispose() { foliaLyrics.close(); }
+
+    static double scrollOffset, scrollTarget;
+
+    double fftScale = 0;
+    float musicBgAlpha = 1.0f;
+    static ITextureObject prevBg = null, prevCover;
+    static Music prevMusic = null;
+
+    float alpha = 0f;
+    private float focusBlurAlpha = 0f;
+    private boolean hoveringLyrics;
+    private double addLyricsX, addLyricsY, addLyricsWidth, addLyricsHeight;
+    boolean closing = false;
+
+    Framebuffer baseFb, stencilFb;
+
+    Timer scrollOffsetResetTimer = new Timer();
+
+    double coverSize = (CloudMusic.player == null || CloudMusic.player.isPausing()) ? this.getCoverSizeMin() : this.getCoverSizeMax();
+    float coverAlpha = 1f;
+
+    boolean progressBarDragging = false;
+    double progressBarProgressOverride = 0;
+    double progressBarHeight = 8, volumeBarHeight = 8;
+
+    boolean prevMouse = false;
+
+    ScrollText stMusicName = new ScrollText(), stArtists = new ScrollText();
+    IconWidget playPauseButton = new IconWidget("G", FontManager.music40, 0, 0, 24, 24);
+    IconWidget prev = new IconWidget("E", FontManager.music40, 0, 0, 32, 32);
+    IconWidget next = new IconWidget("H", FontManager.music40, 0, 0, 32, 32);
+    PlayModeButton playModeButton = new PlayModeButton(32).setFollowTheme(false);
+    FavoriteButton favoriteButton = new FavoriteButton(32).setFollowTheme(false);
+    IconWidget translationButton = new IconWidget(I18n.text("lyrics.translationIcon"), FontManager.pf20bold, 0, 0, 32, 32);
+
+    private final Music music;
+    public MusicLyricsPanel(Music music) {
+        this.music = music;
+        translationButton.setOnClickCallback((x, y, i) -> {
+            if (i == 0) {
+                this.toggleTranslation();
+            }
+
+            return true;
+        });
+        updateLyricPositionsImmediate(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor());
+    }
+
+    private static void fetchTTMLLyrics(Music music, List<LyricLine> parsed) {
+
+        MultiThreadingUtil.runAsync(() -> {
+            try {
+                String lrc = HttpUtils.getString("https://gitee.com/IzumiiKonata/amll-ttml-db/raw/main/ncm-lyrics/" + music.getId() + ".yrc", null);
+//                System.out.println("歌曲 " + music.getName() + " 存在 ttml 歌词, 获取中...");
+
+                ArrayList<LyricLine> lyricLines = new ArrayList<>();
+                LyricParser.parseYrc(lrc, lyricLines);
+
+                for (LyricLine bean : lyricLines) {
+
+//                    System.out.println(bean.words.size());
+
+                    for (LyricLine lyricLine : parsed) {
+                        if (lyricLine.getLyric().toLowerCase().replace(" ", "").equals(bean.lyric.toLowerCase().replace(" ", ""))) {
+                            bean.romanizationText = lyricLine.romanizationText;
+                            bean.translationText = lyricLine.translationText;
+                            break;
+                        }
+                    }
+
+                }
+
+//                CloudMusic.addLyrics(lyricLines);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    public static void resetProgress(float progress) {
+        CloudMusic.updateCurrentLyric(progress);
+        updateLyricPositionsImmediate(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor());
+    }
+
+    public static double getLyricWidthFactor() {
+        return .48;
+    }
+
+    private static double getLyricLineSpacing() {
+        return 20;
+    }
+
+    private static double lyricFraction() {
+        return .25;
+    }
+
+    public static void updateLyricPositionsImmediate(double width) {
+
+        if (CloudMusic.currentLyric == null) return;
+
+        double offsetY = RenderSystem.getHeight() * lyricFraction() - getLyricLineSpacing();
+        int toIndex = CloudMusic.lyrics.indexOf(CloudMusic.currentLyric);
+
+        if (toIndex == -1 || toIndex >= CloudMusic.lyrics.size()) return;
+
+        synchronized (CloudMusic.lyrics) {
+            List<LyricLine> subList = CloudMusic.lyrics.subList(0, toIndex);
+            for (int i = subList.size() - 1; i >= 0; i--) {
+                LyricLine lyric = subList.get(i);
+
+                if (i == subList.size() - 1) {
+                    lyric.computeHeight(width);
+                    offsetY -= lyric.height;
+                }
+
+                lyric.posY = offsetY;
+                lyric.spring.setPosition(offsetY);
+
+                lyric.computeHeight(width);
+                offsetY -= lyric.height + getLyricLineSpacing();
+            }
+
+            offsetY = RenderSystem.getHeight() * lyricFraction();
+            for (LyricLine lyric : CloudMusic.lyrics.subList(toIndex, CloudMusic.lyrics.size())) {
+                lyric.posY = offsetY;
+                lyric.spring.setPosition(offsetY);
+
+                lyric.computeHeight(width);
+                offsetY += lyric.height + getLyricLineSpacing();
+            }
+        }
+
+    }
+
+    public static void updateLyricPositionsImmediate(double width, double playbackProgress) {
+        if (CloudMusic.currentLyric == null) return;
+
+        double offsetY = RenderSystem.getHeight() * lyricFraction() - getLyricLineSpacing();
+        int toIndex = CloudMusic.lyrics.indexOf(CloudMusic.findCurrentLyric(playbackProgress));
+
+        if (toIndex == -1 || toIndex >= CloudMusic.lyrics.size()) return;
+
+        synchronized (CloudMusic.lyrics) {
+            List<LyricLine> subList = CloudMusic.lyrics.subList(0, toIndex);
+            for (int i = subList.size() - 1; i >= 0; i--) {
+                LyricLine lyric = subList.get(i);
+
+                if (i >= subList.size() - 2) {
+                    lyric.computeHeight(width);
+                    offsetY -= lyric.height;
+                }
+
+                lyric.posY = offsetY;
+                lyric.spring.setPosition(offsetY);
+
+                lyric.computeHeight(width);
+                offsetY -= lyric.height + getLyricLineSpacing();
+            }
+
+            offsetY = RenderSystem.getHeight() * lyricFraction();
+            for (LyricLine lyric : CloudMusic.lyrics.subList(toIndex, CloudMusic.lyrics.size())) {
+                lyric.posY = offsetY;
+                lyric.spring.setPosition(offsetY);
+
+                lyric.computeHeight(width);
+                offsetY += lyric.height + getLyricLineSpacing();
+            }
+        }
+
+    }
+
+    public static void updateLyricPositions(double width, double playbackProgress) {
+        if (CloudMusic.currentLyric == null) return;
+
+        double offsetY = RenderSystem.getHeight() * lyricFraction() - getLyricLineSpacing();
+
+        LyricLine currentLyric = CloudMusic.findCurrentLyric(playbackProgress);
+        int toIndex = CloudMusic.lyrics.indexOf(currentLyric);
+
+        if (toIndex == -1 || toIndex >= CloudMusic.lyrics.size()) return;
+
+//        LyricLine nextLyric = toIndex + 1 >= CloudMusic.lyrics.size() ? null : CloudMusic.lyrics.get(toIndex + 1);
+
+        double scrollY = 0;
+
+//        if (nextLyric != null) {
+//            scrollY = (playbackProgress - currentLyric.timestamp) / (nextLyric.timestamp - currentLyric.timestamp) * currentLyric.height;
+//            offsetY -= scrollY;
+//        }
+
+        synchronized (CloudMusic.lyrics) {
+            List<LyricLine> subList = CloudMusic.lyrics.subList(0, toIndex);
+            float fraction = .4f;
+            for (int i = subList.size() - 1; i >= 0; i--) {
+                LyricLine lyric = subList.get(i);
+
+                if (i >= subList.size() - 2) {
+                    lyric.computeHeight(width);
+                    offsetY -= lyric.height;
+                }
+
+                lyric.posY = Interpolations.interpolate(lyric.posY, offsetY, fraction);
+                lyric.spring.setPosition(Interpolations.interpolate(lyric.spring.getCurrentPosition(), offsetY, fraction));
+
+                lyric.computeHeight(width);
+                offsetY -= lyric.height + getLyricLineSpacing();
+            }
+
+            offsetY = RenderSystem.getHeight() * lyricFraction() - scrollY;
+            for (LyricLine lyric : CloudMusic.lyrics.subList(toIndex, CloudMusic.lyrics.size())) {
+                lyric.posY = Interpolations.interpolate(lyric.posY, offsetY, fraction);
+                lyric.spring.setPosition(Interpolations.interpolate(lyric.spring.getCurrentPosition(), offsetY, fraction));
+
+                lyric.computeHeight(width);
+                offsetY += lyric.height + getLyricLineSpacing();
+            }
+        }
+
+    }
+
+    private static long getLyricInterpolationWaitTimeMillis() {
+        return 75;
+    }
+
+    private static void resetLyricStatus() {
+        CloudMusic.resetLyricStatus();
+    }
+
+    public void onInit() {
+        resetLyricStatus();
+    }
+
+    public void close() {
+        closing = true;
+    }
+
+    public boolean shouldClose() {
+        return closing && alpha <= 0.02f;
+    }
+
+    public void onRender(double mouseX, double mouseY, double posX, double posY, double width, double height, int dWheel) {
+        addLyricsWidth = 0;
+        if (usesPlayerControls()) {
+            alpha = Interpolations.interpolate(alpha, closing ? 0f : 1f, .3f);
+            double bottomInset = DesktopAppState.preferences().playerControls().getValue().equals("FoliaMini") ? 64 : height * .07;
+            foliaLyrics.render(tritium.screens.ncm.lyrics.LyricStyle.from(DesktopAppState.preferences().lyricStyle().getValue()),
+                    posX, posY, width, height, mouseX, mouseY, alpha, bottomInset);
+            if (lyricsMissing()) {
+                renderMissingLyrics(mouseX, mouseY, posX + width * .5,
+                        posY + (height - bottomInset) * .48 + 52 * height / 720, alpha, 1,
+                        posX + width * .5, posY + height * .5);
+            }
+            return;
+        }
+        foliaLyrics.close();
+
+        Framebuffer renderTarget = Framebuffer.currentlyBinding;
+        GaussianBlurShader blurShader = Shaders.BLUR_SHADER;
+        renderTarget.bindFramebuffer(true);
+        if (prevMouse && !DesktopMouse.isButtonDown(0)) prevMouse = false;
+
+        alpha = Interpolations.interpolate(alpha, closing ? 0.0f : 1f, 0.3f);
+
+        api.getGLStateManager().pushMatrix();
+        scaleAtPos(posX + width * .5, posY + height * .5, 1.1 - (alpha * 0.1));
+
+        hoveringLyrics = isHovered(mouseX, mouseY, posX + width * .5, posY, width * .5, height);
+        focusBlurAlpha = Interpolations.interpolate(focusBlurAlpha,
+                !hoveringLyrics && !CloudMusic.lyrics.isEmpty() ? 1f : 0f, 0.05f);
+        this.renderBackground(posX, posY, width, height, alpha);
+        // Cover backdrops are already blurred. Apply focus blur only to custom backgrounds.
+        if (DesktopAppState.background().isAppliedToLyrics() && alpha * focusBlurAlpha >= 1f / 255f) {
+            blurShader.run(Collections.singletonList(() ->
+                    Rect.draw(posX, posY, width, height, hexColor(1, 1, 1, alpha * focusBlurAlpha))));
+        }
+        UiMaterials.captureBackdrop(true);
+        UiMaterials.withoutMaterials(() -> this.renderControlsPart(mouseX, mouseY, posX, posY, width, height, alpha));
+        if (lyricsMissing()) {
+            renderMissingLyrics(mouseX, mouseY, posX + width * .74, posY + height * .25,
+                    alpha, 1.1 - alpha * .1, posX + width * .5, posY + height * .5);
+        } else {
+            List<Runnable> blurRects = new ArrayList<>();
+            // Blur a transparent lyric layer so the background is never sampled a second time.
+            blurShader.runLayer(() ->
+                    this.renderLyrics(mouseX, mouseY, posX, posY, width, height, dWheel, alpha, blurRects), blurRects);
+        }
+        this.renderTranslationButton(mouseX, mouseY, posX, posY, width, height, alpha);
+        api.getGLStateManager().popMatrix();
+    }
+
+    private boolean lyricsMissing() {
+        return CloudMusic.lyrics.stream().noneMatch(line -> !line.isPlaceholder() && !line.isBreakLine && !line.lyric.isBlank());
+    }
+
+    private void renderMissingLyrics(double mouseX, double mouseY, double centerX, double centerY,
+                                     float opacity, double scale, double pivotX, double pivotY) {
+        var font = FontManager.pf34bold;
+        String label = I18n.text("lyrics.empty") + " ";
+        String action = I18n.text("lyrics.add");
+        font.prepareGlyphs(label + action);
+        double labelWidth = font.getStringWidthD(label);
+        double actionWidth = font.getStringWidthD(action);
+        double left = centerX - (labelWidth + actionWidth) * .5;
+        double top = centerY - font.getHeight() * .5;
+        addLyricsX = pivotX + (left + labelWidth - pivotX) * scale;
+        addLyricsY = pivotY + (top - pivotY) * scale;
+        addLyricsWidth = actionWidth * scale;
+        addLyricsHeight = font.getHeight() * scale;
+        boolean hovered = addLyricsAt(mouseX, mouseY);
+        font.drawString(label, left, top, hexColor(1, 1, 1, opacity * .6f));
+        if (CloudMusic.currentlyPlaying == null) {
+            addLyricsWidth = 0;
+            return;
+        }
+        int color = hexColor(1, 1, 1, opacity * (hovered ? 1f : .75f));
+        font.drawString(action, left + labelWidth, top, color);
+        Rect.draw(left + labelWidth, top + font.getHeight() - 1, actionWidth, 1, color);
+        if (hovered) CursorUtils.setOverride(CursorUtils.HAND);
+    }
+
+    private boolean addLyricsAt(double mouseX, double mouseY) {
+        return addLyricsWidth > 0 && isHovered(mouseX, mouseY, addLyricsX, addLyricsY, addLyricsWidth, addLyricsHeight);
+    }
+
+    private void renderTranslationButton(double mouseX, double mouseY, double posX, double posY, double width, double height, float alpha) {
+        boolean available = CloudMusic.hasTransLyrics || CloudMusic.hasRomanization;
+        boolean enabled = DesktopAppState.preferences().showTranslation().getValue();
+
+        double buttonSize = 32;
+        double buttonRightPadding = 20;
+        translationButton.setIcon(I18n.text("lyrics.translationIcon"));
+        translationButton
+                .setBounds(posX + width - buttonRightPadding - buttonSize, posY + height - 88, buttonSize, buttonSize)
+                .setAlpha(available ? alpha : alpha * .35f)
+                .setColor(enabled && available ? Color.WHITE : new Color(170, 170, 170));
+
+        translationButton.renderWidget(mouseX, mouseY, 0);
+    }
+
+    private void toggleTranslation() {
+        boolean enabled = DesktopAppState.preferences().showTranslation().getValue();
+        DesktopAppState.preferences().showTranslation().setValue(!enabled);
+
+        synchronized (CloudMusic.lyrics) {
+            CloudMusic.lyrics.forEach(LyricLine::markDirty);
+        }
+
+        if (CloudMusic.player != null) {
+            float progress = CloudMusic.player.getCurrentTimeMillis();
+            MusicLyricsWidget.resetProgress(progress);
+            updateLyricPositionsImmediate(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor(), progress);
+        } else {
+            updateLyricPositionsImmediate(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor());
+        }
+    }
+
+    private void renderLyrics(double mouseX, double mouseY, double posX, double posY, double width, double height, int dWheel, float alpha, List<Runnable> blurRects) {
+
+        if (CloudMusic.lyrics.isEmpty()) return;
+
+        boolean playerNotReady = CloudMusic.player == null;
+        float totalTimeMillis = playerNotReady ? 0 : CloudMusic.player.getTotalTimeMillis();
+        double overridePlaybackProgress = progressBarProgressOverride * totalTimeMillis;
+        double songProgress = playerNotReady ? 0 : (progressBarDragging ? overridePlaybackProgress : CloudMusic.player.getCurrentTimeMillis());
+
+        double lyricsWidth = width * getLyricWidthFactor();
+        this.updateLyricPositions(posY, height, lyricsWidth);
+
+        if (hoveringLyrics && dWheel != 0) {
+
+            double strength = 24;
+
+            if (DesktopKeyboard.isKeyDown(DesktopKeyboard.KEY_LSHIFT)) strength *= 2;
+
+            if (dWheel > 0) scrollTarget += strength;
+            else scrollTarget -= strength;
+
+            scrollOffsetResetTimer.reset();
+
+//            this.scrollTarget = Math.min(this.scrollTarget, 0);
+        }
+
+        if (scrollOffsetResetTimer.isDelayed(3000)) {
+            scrollTarget = 0;
+        }
+
+        scrollOffset = Interpolations.interpolate(scrollOffset, scrollTarget, 0.25f);
+
+        double lyricRenderOffsetX = RenderSystem.getWidth() * .48;
+        for (int k = 0; k < CloudMusic.lyrics.size(); k++) {
+            LyricLine lyric = CloudMusic.lyrics.get(k);
+
+            if (lyric.posY + lyric.height + getLyricLineSpacing() + scrollOffset < posY) {
+                continue;
+            }
+
+            if (lyric.posY + scrollOffset > posY + height) {
+                break;
+            }
+
+            LyricLine currentLyric = progressBarDragging ? CloudMusic.findCurrentLyric(overridePlaybackProgress) : CloudMusic.currentLyric;
+            int indexOf = CloudMusic.lyrics.indexOf(currentLyric);
+
+            boolean isCurrentLyric = lyric == currentLyric;
+            lyric.alpha = Interpolations.interpolate(lyric.alpha, isCurrentLyric ? 1f : 0f, isCurrentLyric ? 0.1f : .05f);
+            boolean isHovering = isHovered(mouseX, mouseY - scrollOffset, lyricRenderOffsetX, lyric.posY, lyricsWidth, lyric.height);
+            lyric.hoveringAlpha = Interpolations.interpolate(lyric.hoveringAlpha, isHovering ? 1f : 0f, 0.2f);
+            lyric.blurAlpha = Interpolations.interpolate(lyric.blurAlpha, !hoveringLyrics ? Math.min(1f, Math.abs(k - indexOf) * .85f) : 0f, 0.05f);
+
+            if (isHovering) {
+                CursorUtils.setOverride(CursorUtils.HAND);
+            }
+
+            if (isHovering && DesktopMouse.isButtonDown(0) && !prevMouse) {
+                prevMouse = true;
+                if (CloudMusic.player != null) {
+                    CloudMusic.player.setPlaybackTime(lyric.timestamp);
+                }
+
+                if (scrollTarget != 0) {
+                    updateLyricPositionsImmediate(lyricsWidth);
+                }
+                scrollTarget = 0;
+                resetLyricStatus();
+            }
+
+            if (lyric.hoveringAlpha >= .02f) {
+                double expand = 4 + 2 * Easing.EASE_IN_OUT_QUAD.getFunction().apply((double) lyric.hoveringAlpha);
+                if (UiMaterials.enabled()) {
+                    UiMaterials.surface(lyricRenderOffsetX - 4 - expand, lyric.posY + scrollOffset + lyric.reboundAnimation - expand,
+                            lyricsWidth + lyric.reboundAnimation + expand * 2, lyric.height + 2 + expand * 2, 8,
+                            reAlpha(0xFF404652, alpha * lyric.hoveringAlpha
+                                    * DesktopAppState.preferences().lyricHoverOpacity().getValue().floatValue()));
+                } else {
+                    roundedRect(lyricRenderOffsetX - 4, lyric.posY + scrollOffset + lyric.reboundAnimation, lyricsWidth + lyric.reboundAnimation, lyric.height + 2, 8, expand, 1, 1, 1, alpha * lyric.hoveringAlpha * .15f);
+                }
+            }
+
+            double renderX = lyricRenderOffsetX + lyric.reboundAnimation;
+            double renderY = lyric.posY + lyric.reboundAnimation + scrollOffset;
+
+            lyric.reboundAnimation = Interpolations.interpolate(lyric.reboundAnimation, isCurrentLyric ? 2f : 0f, 0.1f);
+
+            List<LyricLine.Word> words = lyric.words;
+            if (!words.isEmpty()) {
+                for (LyricLine.Word word : words) {
+                    double wordWidth = FontManager.pf65bold.getStringWidthD(word.word);
+
+                    if (renderX + wordWidth >= lyricRenderOffsetX + lyricsWidth + lyric.reboundAnimation) {
+                        renderX = lyricRenderOffsetX + lyric.reboundAnimation;
+                        renderY += FontManager.pf65bold.getHeight() * .85 + 4;
+                    }
+
+                    if (!lyric.renderEmphasizes) Arrays.fill(word.emphasizes, 2);
+
+                    double emphasizeWholeWord = word.emphasizes[0];
+
+                    char[] charArray = word.word.toCharArray();
+
+                    double emphasizeTarget = 1;
+                    double emphasizeSpeed = 0.05;
+
+                    if (isCurrentLyric) {
+                        if (charArray.length > 1) {
+                            double x = renderX;
+                            for (int j = 0; j < charArray.length; j++) {
+                                char c = charArray[j];
+
+                                FontManager.pf65bold.drawString(String.valueOf(c), x, renderY - word.emphasizes[j], hexColor(1, 1, 1, alpha * .5f));
+                                x += FontManager.pf65bold.getCharWidth(c, j + 1 < charArray.length ? charArray[j + 1] : '\0');
+                            }
+                        } else {
+                            FontManager.pf65bold.drawString(word.word, renderX, renderY - word.emphasizes[0], hexColor(1, 1, 1, alpha * .5f));
+                        }
+                    } else {
+                        FontManager.pf65bold.drawString(word.word, renderX, renderY, hexColor(1, 1, 1, alpha * .5f));
+                    }
+
+                    if (CloudMusic.lyrics.indexOf(currentLyric) - k <= 1) {
+                        double progress = Mth.limit((songProgress - word.timestamp)/* * (isCurrentLyric ? 1 : 1.5)*/ / (double) (word.duration), 0, 1);
+                        double stringWidthD = FontManager.pf65bold.getStringWidthD(word.word);
+
+                        boolean shouldClip = progress > 0 && progress < 1;
+
+                        if (progress == 1) {
+
+                            double x = renderX;
+                            for (int j = 0; j < charArray.length; j++) {
+                                char c = charArray[j];
+
+                                if (lyric.renderEmphasizes)
+                                    word.emphasizes[j] = Interpolations.interpolate(word.emphasizes[j], emphasizeTarget, emphasizeSpeed);
+
+                                FontManager.pf65bold.drawString(String.valueOf(c), x, renderY - word.emphasizes[j], hexColor(1, 1, 1, alpha * lyric.alpha));
+                                x += FontManager.pf65bold.getCharWidth(c, j + 1 < charArray.length ? charArray[j + 1] : '\0');
+                            }
+                        }
+
+                        if (shouldClip) {
+
+                            Framebuffer lyricTarget = Framebuffer.currentlyBinding;
+                            int scale = 2;
+                            int fbWidth = ((int) stringWidthD) * scale, fbHeight = (FontManager.pf65bold.getHeight() + 6) * scale;
+
+//                            if (StencilClipManager.stencilClipping())
+//                                GL11.glDisable(GL11.GL_STENCIL_TEST);
+
+                            api.getGLStateManager().matrixMode(GL11.GL_PROJECTION);
+                            api.getGLStateManager().pushMatrix();
+                            api.getGLStateManager().loadIdentity();
+                            api.getGLStateManager().ortho(0.0D, fbWidth * .5, fbHeight * .5, 0.0D, 1000.0D, 3000.0D);
+                            api.getGLStateManager().matrixMode(GL11.GL_MODELVIEW);
+                            api.getGLStateManager().pushMatrix();
+                            api.getGLStateManager().loadIdentity();
+                            api.getGLStateManager().translate(0.0F, 0.0F, -2000.0F);
+
+                            double gradientWidth = 16;
+
+                            // stencil texture
+                            {
+                                stencilFb = RenderSystem.createFrameBuffer(stencilFb, fbWidth, fbHeight);
+                                stencilFb.bindFramebuffer(true);
+                                stencilFb.setFramebufferColor(1, 1, 1, 0);
+                                stencilFb.framebufferClearNoBinding();
+
+                                StencilClipManager.disableStencilTest();
+
+                                double w = progress * (stringWidthD + gradientWidth);
+                                Rect.draw(0, 0, w - gradientWidth, FontManager.pf65bold.getHeight() + 6, -1);
+                                RenderSystem.drawGradientRectLeftToRight(w - gradientWidth, 0, w, FontManager.pf65bold.getHeight() + 6, -1, 0);
+                            }
+
+                            // base texture
+                            {
+                                baseFb = RenderSystem.createFrameBuffer(baseFb, fbWidth, fbHeight);
+                                baseFb.bindFramebuffer(true);
+                                baseFb.setFramebufferColor(1, 1, 1, 0);
+                                baseFb.framebufferClearNoBinding();
+
+                                StencilClipManager.disableStencilTest();
+
+                                int prog = (int) (progress * charArray.length);
+
+                                double x = 0;
+                                for (int j = 0; j < charArray.length; j++) {
+                                    char c = charArray[j];
+
+                                    if (j <= prog) {
+                                        if (lyric.renderEmphasizes)
+                                            word.emphasizes[j] = Interpolations.interpolate(word.emphasizes[j], emphasizeTarget, emphasizeSpeed);
+                                    }
+
+                                    FontManager.pf65bold.drawString(String.valueOf(c), x, 2 - word.emphasizes[j], hexColor(1, 1, 1, alpha * lyric.alpha));
+                                    x += FontManager.pf65bold.getCharWidth(c, j + 1 < charArray.length ? charArray[j + 1] : '\0');
+                                }
+                            }
+
+                            lyricTarget.bindFramebuffer(true);
+
+                            api.getGLStateManager().popMatrix();
+                            api.getGLStateManager().matrixMode(GL11.GL_PROJECTION);
+                            api.getGLStateManager().popMatrix();
+                            api.getGLStateManager().matrixMode(GL11.GL_MODELVIEW);
+
+//                            if (StencilClipManager.stencilClipping())
+//                                GL11.glEnable(GL11.GL_STENCIL_TEST);
+
+                            Shaders.STENCIL.draw(baseFb.framebufferTexture, stencilFb.framebufferTexture, renderX, renderY - 2, fbWidth * .5, fbHeight * .5);
+
+                            if (ClientSettings.SHOW_WIDGET_BOUNDARY) {
+//                                FontManager.pf18bold.drawString("Stencil: " + stencilFb.framebufferTextureWidth + "x" + stencilFb.framebufferTextureHeight, 50, 32, -1);
+//                                FontManager.pf18bold.drawString("Base: " + baseFb.framebufferTextureWidth + "x" + baseFb.framebufferTextureHeight, 50, 64, -1);
+
+                                double spacing = NCMScreen.getInstance().getSpacing();
+                                Rect.draw(spacing, spacing, 400, (fbHeight * .5) * 3 + (20 * 2), 0xff000000);
+
+                                api.getGLStateManager().enableTexture2D();
+                                api.getGLStateManager().color(1, 1, 1, 1);
+
+                                api.getGLStateManager().bindTexture(baseFb.framebufferTexture);
+                                double xOff = spacing + 120;
+                                ShaderProgram.drawQuadFlipped(xOff, spacing, fbWidth * .5, fbHeight * .5);
+
+                                FontManager.pf28bold.drawCenteredStringVertical("Base Texture", spacing + 8, spacing + fbHeight * .25, -1);
+
+                                api.getGLStateManager().bindTexture(stencilFb.framebufferTexture);
+                                ShaderProgram.drawQuadFlipped(xOff, spacing + fbHeight * .5 + 20, fbWidth * .5, fbHeight * .5);
+
+                                FontManager.pf28bold.drawCenteredStringVertical("Stencil Texture", spacing + 8, spacing + fbHeight * .5 + 20 + fbHeight * .25, -1);
+
+                                Shaders.STENCIL.draw(baseFb.framebufferTexture, stencilFb.framebufferTexture, xOff, spacing + (fbHeight * .5) * 2 + 40, fbWidth * .5, fbHeight * .5);
+
+                                FontManager.pf28bold.drawCenteredStringVertical("Result", spacing + 8, spacing + (fbHeight * .5) * 2 + 40 + fbHeight * .25, -1);
+
+                            }
+
+//                            Image.draw(stencilFb.framebufferTexture, 50, 72, stencilFb.framebufferTextureWidth * .5, stencilFb.framebufferTextureHeight * .5, Image.Type.Normal);
+//                            Image.draw(baseFb.framebufferTexture, 50, 128, baseFb.framebufferTextureWidth * .5, baseFb.framebufferTextureHeight * .5, Image.Type.Normal);
+//                            StencilClipManager.beginClip(() -> {
+//                                Rect.draw(finalRenderX, finalRenderY - word.emphasize, progress * stringWidthD, FontManager.pf65bold.getHeight(), -1);
+//                            });
+                        }
+
+                    } else {
+                        FontManager.pf65bold.drawString(word.word, renderX, renderY - emphasizeWholeWord, hexColor(1, 1, 1, alpha * lyric.alpha));
+                    }
+
+                    renderX += wordWidth;
+                }
+            } else {
+                String[] strings = FontManager.pf65bold.fitWidth(lyric.getLyric(), lyricsWidth);
+
+                for (String string : strings) {
+                    FontManager.pf65bold.drawString(string, renderX, renderY, hexColor(1, 1, 1, alpha * ((lyric.alpha * .6f) + .4f)));
+                    renderY += FontManager.pf65bold.getHeight() * .85 + 4;
+                }
+
+                renderY -= FontManager.pf65bold.getHeight() * .85 + 4;
+            }
+
+            String secondaryLyrics = CloudMusic.getSecondaryLyrics(lyric);
+            if (!secondaryLyrics.isEmpty()) {
+                double translationX = lyricRenderOffsetX + lyric.reboundAnimation;
+                double translationY = renderY + FontManager.pf65bold.getHeight() * .85 + 8;
+
+                String[] strings = FontManager.pf34bold.fitWidth(secondaryLyrics, lyricsWidth);
+                for (String string : strings) {
+                    FontManager.pf34bold.drawString(string, translationX, translationY, hexColor(1, 1, 1, alpha * .75f * ((lyric.alpha * .6f) + .4f)));
+                    translationY += FontManager.pf34bold.getHeight() + 4;
+                }
+//                FontManager.pf34bold.drawString(lyric.translationText, translationX, translationY, hexColor(1, 1, 1, alpha * .75f * ((lyric.alpha * .6f) + .4f)));
+            }
+
+            blurRects.add(() -> Rect.draw(lyricRenderOffsetX - 4, lyric.posY + scrollOffset, lyricsWidth, lyric.height + 8, hexColor(1, 1, 1, alpha * lyric.blurAlpha)));
+        }
+    }
+
+    private void updateLyricPositions(double posY, double height, double width) {
+
+        if (CloudMusic.currentLyric == null) return;
+
+        int idxCurrent = CloudMusic.lyrics.indexOf(CloudMusic.currentLyric);
+
+        if (idxCurrent < 0 || idxCurrent >= CloudMusic.lyrics.size()) return;
+//
+        double offsetY = RenderSystem.getHeight() * lyricFraction()/* - (idxCurrent > 0 ? CloudMusic.lyrics.get(idxCurrent - 1).height : 0)*/;
+
+        synchronized (CloudMusic.lyrics) {
+            List<LyricLine> subList = CloudMusic.lyrics.subList(0, idxCurrent);
+            double frameDeltaTime = RenderSystem.getFrameDeltaTime() * .0125;
+            for (int i = subList.size() - 1; i >= 0; i--) {
+                LyricLine lyric = subList.get(i);
+
+                lyric.computeHeight(width);
+                offsetY -= lyric.height + getLyricLineSpacing();
+
+                if ((scrollTarget == 0 && (subList.size() - 1 - i) >= 3) && lyric.posY + lyric.height + getLyricLineSpacing() + 2 + scrollOffset < posY)
+                    break;
+
+//                lyric.posY = Interpolations.interpolate(lyric.posY, offsetY, fraction);
+                lyric.spring.setTargetPosition(offsetY);
+                lyric.spring.update(frameDeltaTime);
+                lyric.posY = lyric.spring.getCurrentPosition();
+            }
+
+            offsetY = RenderSystem.getHeight() * lyricFraction();
+            List<LyricLine> list = CloudMusic.lyrics.subList(idxCurrent, CloudMusic.lyrics.size());
+            int oobCounter = 0;
+            for (LyricLine lyric : list) {
+                int j = CloudMusic.lyrics.indexOf(lyric);
+
+//                Rect.draw(RenderSystem.getWidth() * .5 + lyric.reboundAnimation, lyric.posY, width, lyric.height, 0x80FFFFFF);
+
+                lyric.computeHeight(width);
+
+                LyricLine prev = j > 0 ? CloudMusic.lyrics.get(j - 1) : null;
+
+                if (prev != null) {
+                    if (prev.delayTimer.isDelayed(getLyricInterpolationWaitTimeMillis()))
+                        lyric.shouldUpdatePosition = true;
+//                    if (lyric.posY - (prev.posY) >= prev.height * 1.5)
+//                        lyric.shouldUpdatePosition = true;
+                }
+
+//                if (prev != null && lyric.posY - (prev.posY + prev.height) < 0) {
+//                    updateLyricPositionsImmediate(width);
+//                    break;
+//                }
+
+                if (prev != null && !lyric.shouldUpdatePosition) {
+                    lyric.delayTimer.reset();
+                    break;
+                }
+
+                if (prev == null && !lyric.delayTimer.isDelayed(getLyricInterpolationWaitTimeMillis())) break;
+
+                lyric.spring.setTargetPosition(offsetY);
+                lyric.spring.update(frameDeltaTime);
+                lyric.posY = lyric.spring.getCurrentPosition();
+
+                if (offsetY + scrollOffset > posY + height) {
+                    oobCounter += 1;
+
+                    if (oobCounter >= 4 && scrollTarget == 0) break;
+                }
+
+                offsetY += lyric.height + getLyricLineSpacing();
+            }
+        }
+
+    }
+
+    private double getCoverSizeMax() {
+        return RenderSystem.getHeight() * .5;
+    }
+
+    private double getCoverSizeMin() {
+        return getCoverSizeMax() * .8;
+    }
+
+    private void renderControlsPart(double mouseX, double mouseY, double posX, double posY, double width, double height, float alpha) {
+        TextureManager textureManager = TextureManager.getInstance();
+
+        AudioPlayer player = CloudMusic.player;
+
+        double center = this.getCoverSizeMin();
+        coverSize = Interpolations.interpolate(coverSize, player == null || player.isPausing() ? this.getCoverSizeMin() : this.getCoverSizeMax(), 0.2f);
+
+        double xOffset = (RenderSystem.getWidth() * .5 - center - this.getCoverSizeMax() * .5) * 0;
+        double coverSizePerc = coverSize / this.getCoverSizeMax();
+        double coverRadius = 7;
+
+        api.getGLStateManager().pushMatrix();
+        this.scaleAtPos(RenderSystem.getWidth() * .5, RenderSystem.getHeight() * .5, (.925 + (alpha * 0.075)));
+        Shaders.BLOOM_SHADER.run(Collections.singletonList(() -> {
+            this.roundedRect(center - coverSize * .5 + xOffset, center - coverSize * .575, coverSize, coverSize, coverRadius * coverSizePerc, -.5, 0, 0, 0, alpha * .4f);
+        }));
+        api.getGLStateManager().popMatrix();
+
+        api.getGLStateManager().disableAlpha();
+
+        if (prevCover != null && coverAlpha <= .9f) {
+            api.getGLStateManager().bindTexture(prevCover.getGlTextureId());
+            this.roundedRectTextured(center - coverSize * .5 + xOffset, center - coverSize * .575, coverSize, coverSize, coverRadius * coverSizePerc, alpha);
+        }
+
+        Location musicCover = CloudMusic.currentlyPlaying.getCoverLocation();
+        ITextureObject tex = textureManager.getTexture(musicCover);
+
+        if (tex != null) {
+            coverAlpha = Interpolations.interpolate(coverAlpha, 1.0f, 0.2f);
+            api.getGLStateManager().bindTexture(tex.getGlTextureId());
+            tex.linearFilter();
+            this.roundedRectTextured(center - coverSize * .5 + xOffset, center - coverSize * .575, coverSize, coverSize, coverRadius * coverSizePerc, alpha * coverAlpha);
+        }
+
+        double elementsXOffset = center - this.getCoverSizeMax() * .5 + xOffset;
+        double elementsYOffset = center + this.getCoverSizeMax() * .45 + 8;
+
+        stMusicName.render(FontManager.pf28bold, CloudMusic.currentlyPlaying.getName(), elementsXOffset, elementsYOffset, this.getCoverSizeMax(), RGBA.color((float) 1, (float) 1, (float) 1, alpha));
+        stArtists.render(FontManager.pf20bold, CloudMusic.currentlyPlaying.getArtistsName(), elementsXOffset, elementsYOffset + FontManager.pf20bold.getHeight() + 8, this.getCoverSizeMax(), RGBA.color((float) 1, (float) 1, (float) 1, alpha * .8f));
+
+        // progressbar 背景
+        double progressBarYOffset = elementsYOffset + FontManager.pf20bold.getHeight() + 8 + FontManager.pf20bold.getHeight() + 8;
+        double progressBarWidth = this.getCoverSizeMax();
+
+        roundedRect(elementsXOffset, progressBarYOffset - progressBarHeight * .5, progressBarWidth, progressBarHeight, (this.progressBarHeight / 8.0f) * 2.5, hexColor(1, 1, 1, alpha * .5f));
+
+        float currentTimeMillis = player == null ? 0 : player.getCurrentTimeMillis();
+        float totalTimeMillis = player == null ? 0.01f : player.getTotalTimeMillis();
+        double perc = player == null || totalTimeMillis <= 0
+                ? 0
+                : (progressBarDragging ? progressBarProgressOverride : currentTimeMillis / totalTimeMillis);
+        perc = Math.max(0, Math.min(1, perc));
+        double filledProgressWidth = progressBarWidth * perc;
+        if (filledProgressWidth > 0) {
+            roundedRect(elementsXOffset, progressBarYOffset - progressBarHeight * .5, filledProgressWidth, progressBarHeight, (this.progressBarHeight / 8.0f) * 2.5, hexColor(1, 1, 1, alpha));
+        }
+
+        boolean hoveringProgressBar = progressBarDragging || this.isHovered(mouseX, mouseY, elementsXOffset, progressBarYOffset - progressBarHeight * .5, progressBarWidth, 8);
+        this.progressBarHeight = Interpolations.interpolate(this.progressBarHeight, hoveringProgressBar ? 8 : 5, 0.3f);
+
+        boolean lmbDown = DesktopMouse.isButtonDown(0);
+        if (hoveringProgressBar && lmbDown && !prevMouse) {
+            prevMouse = true;
+            progressBarDragging = true;
+
+            double xDelta = Math.max(0, Math.min(progressBarWidth, (mouseX - elementsXOffset)));
+            this.progressBarProgressOverride = xDelta / progressBarWidth;
+            updateLyricPositionsImmediate(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor(), progressBarProgressOverride * totalTimeMillis);
+        }
+
+        if (progressBarDragging) {
+            if (!lmbDown) {
+                progressBarDragging = false;
+
+                double percent = this.progressBarProgressOverride;
+
+                if (player != null) {
+                    float progress = (float) (percent * totalTimeMillis);
+                    player.setPlaybackTime(progress);
+                    MusicLyricsWidget.resetProgress(progress);
+                    MusicLyricsPanel.resetProgress(progress);
+                    scrollTarget = scrollOffset = 0;
+                }
+            } else {
+                double xDelta = Math.max(0, Math.min(progressBarWidth, (mouseX - elementsXOffset)));
+                this.progressBarProgressOverride = xDelta / progressBarWidth;
+                updateLyricPositions(NCMScreen.getInstance().getPanelWidth() * getLyricWidthFactor(), progressBarProgressOverride * totalTimeMillis);
+            }
+        }
+
+        // curTime
+        float curTime = progressBarDragging ? (float) (progressBarProgressOverride * totalTimeMillis) : currentTimeMillis;
+        FontManager.pf12bold.drawString(formatDuration(curTime), elementsXOffset, progressBarYOffset + 8, hexColor(1, 1, 1, alpha * .5f));
+        String remainingTime = "-" + formatDuration(totalTimeMillis - curTime);
+        FontManager.pf12bold.drawString(remainingTime, elementsXOffset + progressBarWidth - FontManager.pf12bold.getStringWidthD(remainingTime), progressBarYOffset + 8, hexColor(1, 1, 1, alpha * .5f));
+
+        double volumeBarYOffset = posY + height - (center - getCoverSizeMax() * .575 - NCMScreen.getInstance().getSpacing()) - FontManager.music40.getHeight() * .5 + 2;
+        double volumeBarWidth = this.getCoverSizeMax() - FontManager.music40.getStringWidthD("I") - FontManager.music40.getStringWidthD("J");
+//        double v = (center - getCoverSizeMax() * .575 - NCMScreen.getInstance().getSpacing());
+//        Rect.draw(0, posY + height - v, width, v, -1);
+
+        double volumeIconY = volumeBarYOffset - FontManager.music40.getHeight() * .5 - .5;
+        FontManager.music40.drawString("I", elementsXOffset - 8, volumeIconY, hexColor(1, 1, 1, alpha * .5f));
+        FontManager.music40.drawString("J", elementsXOffset + progressBarWidth - FontManager.music40.getStringWidthD("J") + 4, volumeIconY, hexColor(1, 1, 1, alpha * .5f));
+
+        double volumeBarXOffset = elementsXOffset + FontManager.music40.getStringWidthD("I") - 2;
+        double volume = Math.max(0, Math.min(1, DesktopAppState.preferences().volume().getValue()));
+        roundedRect(volumeBarXOffset, volumeBarYOffset - volumeBarHeight * .5, volumeBarWidth, volumeBarHeight, (this.volumeBarHeight / 8.0f) * 2.5, hexColor(1, 1, 1, alpha * .5f));
+        double filledVolumeWidth = volumeBarWidth * volume;
+        if (filledVolumeWidth > 0) {
+            roundedRect(volumeBarXOffset, volumeBarYOffset - volumeBarHeight * .5, filledVolumeWidth, volumeBarHeight, (this.volumeBarHeight / 8.0f) * 2.5, hexColor(1, 1, 1, alpha));
+        }
+
+        boolean hoveringVolumeBar = this.isHovered(mouseX, mouseY, volumeBarXOffset, volumeBarYOffset - volumeBarHeight * .5, volumeBarWidth, 8);
+        this.volumeBarHeight = Interpolations.interpolate(this.volumeBarHeight, hoveringVolumeBar ? 8 : 5, 0.3f);
+        if (hoveringVolumeBar && lmbDown) {
+            double xDelta = Math.max(0, Math.min(volumeBarWidth, (mouseX - (volumeBarXOffset))));
+            double percent = xDelta / volumeBarWidth;
+
+            DesktopAppState.preferences().volume().setValue(percent);
+            if (player != null) {
+                player.setVolume((float) percent);
+            }
+        }
+
+        if (hoveringProgressBar || hoveringVolumeBar) {
+            CursorUtils.setOverride(CursorUtils.HAND);
+        }
+
+        playPauseButton.setAlpha(alpha);
+        playPauseButton.setWidth(32);
+        playPauseButton.setHeight(32);
+        playPauseButton.setPosition(volumeBarXOffset + volumeBarWidth * .5 - playPauseButton.getWidth() * .5, progressBarYOffset + (volumeBarYOffset - progressBarYOffset) * .5 - playPauseButton.getHeight() * .5);
+        playPauseButton.renderWidget(mouseX, mouseY, 0);
+        playPauseButton.setColor(Color.WHITE);
+
+        playPauseButton.setBeforeRenderCallback(() -> {
+            if (CloudMusic.player == null || CloudMusic.player.isPausing()) {
+                playPauseButton.setIcon("G");
+            } else {
+                playPauseButton.setIcon("F");
+            }
+        });
+
+        playPauseButton.setOnClickCallback((x, y, i) -> {
+
+            if (i == 0) {
+                if (CloudMusic.player != null && CloudMusic.currentlyPlaying != null) {
+                    CloudMusic.setPaused(!CloudMusic.player.isPausing());
+
+                }
+            }
+
+            return true;
+        });
+
+        playPauseButton.fontOffsetY = 0;
+
+        prev.setAlpha(alpha);
+        prev.setWidth(32);
+        prev.setHeight(32);
+        prev.setPosition(volumeBarXOffset + volumeBarWidth * .5 - playPauseButton.getWidth() * .5 - 16 - prev.getWidth(), playPauseButton.getY());
+        prev.renderWidget(mouseX, mouseY, 0);
+        prev.fr = FontManager.music40;
+        prev.fontOffsetY = 0;
+        prev.setColor(Color.WHITE);
+
+        prev.setOnClickCallback((x, y, i) -> {
+
+            if (i == 0) {
+                if (CloudMusic.player != null && CloudMusic.currentlyPlaying != null) CloudMusic.prev();
+            }
+
+            return true;
+        });
+
+        next.setAlpha(alpha);
+        next.setWidth(32);
+        next.setHeight(32);
+        next.setPosition(volumeBarXOffset + volumeBarWidth * .5 + playPauseButton.getWidth() * .5 + 16, playPauseButton.getY());
+        next.renderWidget(mouseX, mouseY, 0);
+        next.fr = FontManager.music40;
+        next.fontOffsetY = 0;
+        next.setColor(Color.WHITE);
+
+        next.setOnClickCallback((x, y, i) -> {
+
+            if (i == 0) {
+                if (CloudMusic.player != null && CloudMusic.currentlyPlaying != null) CloudMusic.next();
+            }
+
+            return true;
+        });
+
+        playModeButton
+                .setAlpha(alpha)
+                .setColor(Color.WHITE)
+                .setPosition(next.getX() + next.getWidth() + 16, playPauseButton.getY());
+        playModeButton.renderWidget(mouseX, mouseY, 0);
+
+        favoriteButton
+                .setAlpha(alpha)
+                .setPosition(prev.getX() - favoriteButton.getWidth() - 16, playPauseButton.getY());
+        favoriteButton.renderWidget(mouseX, mouseY, 0);
+    }
+
+    public void mouseClicked(double mouseX, double mouseY, int mouseButton) {
+        if (mouseButton == 0 && !closing && lyricsMissing() && addLyricsAt(mouseX, mouseY)) {
+            tritium.desktop.LyricFilePicker.choose(CloudMusic.currentlyPlaying);
+            return;
+        }
+        if (usesPlayerControls()) {
+            if (mouseButton == 0) {
+                if (foliaLyrics.backAt(mouseX, mouseY)) close();
+                else foliaLyrics.click(mouseX, mouseY);
+            }
+            return;
+        }
+        playPauseButton.onMouseClickReceived(mouseX, mouseY, mouseButton);
+        prev.onMouseClickReceived(mouseX, mouseY, mouseButton);
+        next.onMouseClickReceived(mouseX, mouseY, mouseButton);
+        playModeButton.onMouseClickReceived(mouseX, mouseY, mouseButton);
+        favoriteButton.onMouseClickReceived(mouseX, mouseY, mouseButton);
+        translationButton.onMouseClickReceived(mouseX, mouseY, mouseButton);
+    }
+
+    private String formatDuration(float totalMillis) {
+        float totalSeconds = totalMillis / 1000;
+
+        float hours = totalSeconds / 3600;
+        float minutes = (totalSeconds % 3600) / 60;
+        float seconds = totalSeconds % 60;
+
+        StringBuilder sb = new StringBuilder();
+
+        if ((int) hours > 0) {
+            sb.append(String.format("%02d:", (int) hours));
+        }
+
+        sb.append(String.format("%02d:", (int) minutes));
+        sb.append(String.format("%02d", (int) seconds));
+
+        return sb.toString();
+    }
+
+    private void renderBackground(double posX, double posY, double width, double height, float alpha) {
+        TextureManager textureManager = TextureManager.getInstance();
+        Location musicCoverBlurred = CloudMusic.currentlyPlaying == null ? null : CloudMusic.currentlyPlaying.getBlurredCoverLocation();
+        ITextureObject texBg = CloudMusic.currentlyPlaying == null ? null : textureManager.getTexture(musicCoverBlurred);
+
+        if (CloudMusic.currentlyPlaying != null && CloudMusic.currentlyPlaying != prevMusic) {
+
+            if (prevMusic != null) musicBgAlpha = 0.0f;
+
+            prevBg = prevMusic == null ? null : textureManager.getTexture(prevMusic.getBlurredCoverLocation());
+            prevCover = prevMusic == null ? null : textureManager.getTexture(prevMusic.getCoverLocation());
+            prevMusic = CloudMusic.currentlyPlaying;
+            coverAlpha = 0.0f;
+        }
+
+        if (!DesktopAppState.background().isAppliedToLyrics() && (texBg != null || prevBg != null)) {
+
+            api.getGLStateManager().pushMatrix();
+
+            float lowFreqEnergy = calculateLowFrequencyEnergy();
+            
+            if (!Double.isFinite(fftScale)) fftScale = 0;
+            if (!Float.isFinite(lowFreqEnergy) || lowFreqEnergy <= 0.01f) lowFreqEnergy = 0;
+            
+            float scaledEnergy = (float) Math.log1p(lowFreqEnergy * 10) * 0.05f;
+            
+            float damping = lowFreqEnergy > fftScale ? 0.3f : 0.6f;
+            fftScale = Interpolations.interpolate(fftScale, scaledEnergy, damping);
+
+            scaleAtPos(RenderSystem.getWidth() * .5, RenderSystem.getHeight() * .5, 1 + fftScale);
+
+            double bgSize = Math.max(width, height);
+
+            if (prevBg != null && musicBgAlpha < 0.99f) {
+                int glTextureId = prevBg.getGlTextureId();
+                api.getGLStateManager().bindTexture(glTextureId);
+                prevBg.linearFilter();
+                api.getGLStateManager().color(1, 1, 1, alpha);
+                Image.draw(posX + width * .5 - bgSize * .5, posY + height * .5 - bgSize * .5, bgSize, bgSize, Image.Type.NoColor);
+            }
+
+            if (texBg != null) {
+                this.musicBgAlpha = Interpolations.interpolate(this.musicBgAlpha, 1.0f, prevBg == null ? 0.15f : 0.05f);
+                api.getGLStateManager().bindTexture(texBg.getGlTextureId());
+                texBg.linearFilter();
+                api.getGLStateManager().color(1, 1, 1, alpha * this.musicBgAlpha);
+                Image.draw(posX + width * .5 - bgSize * .5, posY + height * .5 - bgSize * .5, bgSize, bgSize, Image.Type.NoColor);
+            }
+
+            api.getGLStateManager().popMatrix();
+        }
+
+        float backgroundTransparency = DesktopAppState.background().isAppliedToLyrics() && DesktopAppState.preferences().background().isCover()
+                ? 0f : DesktopAppState.background().isAppliedToLyrics()
+                ? DesktopAppState.preferences().background().lyricsTransparency().getValue().floatValue() : .35f;
+        Rect.draw(posX, posY, width, height, hexColor(0, 0, 0, alpha * backgroundTransparency));
+    }
+
+    private float calculateLowFrequencyEnergy() {
+        if (AudioPlayer.bandValues == null || AudioPlayer.bandValues.length == 0) {
+            return 0.0f;
+        }
+
+        int lowFreqBands = Math.min(12, AudioPlayer.bandValues.length);
+        
+        float totalWeight = 0.0f;
+        float weightedSum = 0.0f;
+        
+        for (int i = 0; i < lowFreqBands; i++) {
+            float weight = (float) Math.exp(-i * 0.2f);
+            float bandValue = AudioPlayer.bandValues[i];
+            
+            bandValue = Math.min(bandValue, 2.0f);
+            
+            weightedSum += bandValue * weight;
+            totalWeight += weight;
+        }
+        
+        if (totalWeight <= 0.0f) {
+            return 0.0f;
+        }
+        
+        float weightedAverage = weightedSum / totalWeight;
+        
+        float rms = 0.0f;
+        for (int i = 0; i < lowFreqBands; i++) {
+            float bandValue = AudioPlayer.bandValues[i];
+            bandValue = Math.min(bandValue, 2.0f);
+            rms += bandValue * bandValue;
+        }
+        rms = (float) Math.sqrt(rms / lowFreqBands);
+        
+        return (weightedAverage * 0.7f + rms * 0.3f);
+    }
+}

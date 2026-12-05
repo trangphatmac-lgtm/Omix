@@ -98,11 +98,13 @@
 
 ## MusicPlayer
 
-打开客户端音乐播放器界面，打开后自动关闭模块。
+在游戏窗口中打开 Tritium Music。关闭面板后可继续播放，Minecraft 页可配置游戏内音乐 HUD 和 3D 歌词。
 
 源码：`src/main/java/cn/omix/module/impl/render/MusicPlayer.java`。
 
-没有额外 Value 配置；通用开关、快捷键和列表可见性见总览。
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Screen Mode | 选择居中的半屏面板（Half Screen）或铺满游戏窗口（Fullscreen）。下次打开播放器时生效。 | 模式；默认 Half Screen；可选 Half Screen / Fullscreen |
 
 ## DamageTint
 

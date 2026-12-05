@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "id": "omix",
-  "version": "261205-SNAPSHOT",
+  "version": "261206-SNAPSHOT",
   "name": "omix",
   "description": "the All in one AI featured Minecraft Client for Fabric 1.21.11.",
   "authors": [],
   "contact": {},
-  "license": "MIT",
+  "license": ["MIT", "GPL-3.0-only", "AGPL-3.0-only"],
   "environment": "client",
   "entrypoints": {
+    "preLaunch": ["cn.omix.music.TritiumMusic"],
     "client": [],
     "main": []
   },

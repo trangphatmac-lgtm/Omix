@@ -13851,15 +13851,23 @@
     "signature": "public final class OpaiRuntime",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/OpaiRuntime.java",
-    "line": 7
+    "line": 12
   },
   {
     "owner": "cn.omix.util.opai.OpaiRuntime",
-    "name": "renderNano",
-    "signature": "public static void renderNano()",
+    "name": "renderHud",
+    "signature": "public static void renderHud()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/OpaiRuntime.java",
-    "line": 8
+    "line": 13
+  },
+  {
+    "owner": "cn.omix.util.opai.OpaiRuntime",
+    "name": "renderScreen",
+    "signature": "public static void renderScreen()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/OpaiRuntime.java",
+    "line": 28
   },
   {
     "owner": "cn.omix.util.opai.bridge.BooleanSetting",
@@ -16245,7 +16253,7 @@
     "signature": "public static synchronized boolean hasChestOverlay()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/island/DynamicIslandManager.java",
-    "line": 190
+    "line": 188
   },
   {
     "owner": "cn.omix.util.opai.island.DynamicIslandManager",
@@ -16253,7 +16261,7 @@
     "signature": "public static synchronized void renderChestOverlay()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/island/DynamicIslandManager.java",
-    "line": 195
+    "line": 193
   },
   {
     "owner": "cn.omix.util.opai.island.DynamicIslandManager",
@@ -16261,7 +16269,7 @@
     "signature": "public static synchronized void sampleScaffoldMovement()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/island/DynamicIslandManager.java",
-    "line": 265
+    "line": 263
   },
   {
     "owner": "cn.omix.util.opai.island.DynamicIslandManager",
@@ -16269,7 +16277,7 @@
     "signature": "public static synchronized void postBreaking(String name, float progress)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/island/DynamicIslandManager.java",
-    "line": 304
+    "line": 302
   },
   {
     "owner": "cn.omix.util.opai.island.DynamicIslandNanoSurface",

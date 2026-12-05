@@ -764,8 +764,10 @@
     }
   },
   "MusicPlayer": {
-    "description": "打开客户端音乐播放器界面，打开后自动关闭模块。",
-    "settings": {}
+    "description": "在游戏窗口中打开 Tritium Music。关闭面板后可继续播放，Minecraft 页可配置游戏内音乐 HUD 和 3D 歌词。",
+    "settings": {
+      "Screen Mode": "选择居中的半屏面板（Half Screen）或铺满游戏窗口（Fullscreen）。下次打开播放器时生效。"
+    }
   },
   "DamageTint": {
     "description": "生命值低于 12 点时绘制随低血量增强的屏幕颜色渐变。",

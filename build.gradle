@@ -87,6 +87,8 @@ repositories {
 
 configurations { scriptMappings }
 
+lombok.version = "1.18.42"
+
 dependencies {
     scriptMappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
 }
@@ -133,6 +135,40 @@ dependencies {
     implementation "io.netty:netty-codec-socks:4.2.7.Final"
     include "io.netty:netty-codec-socks:4.2.7.Final"
 
+    // Tritium runs on Minecraft's LWJGL, JNA, Gson, Guava, Log4j and Commons libraries.
+    [
+        "com.github.hypfvieh:dbus-java-core:5.1.1",
+        "com.ibm.icu:icu4j:78.3",
+        "org.bytedeco:javacv:1.5.11",
+        "org.bytedeco:javacpp:1.5.11",
+        "org.bytedeco:ffmpeg:7.1-1.5.11",
+        "org.mp4parser:muxer:1.9.56",
+        "org.mp4parser:isoparser:1.9.56",
+        "org.aspectj:aspectjrt:1.9.7",
+        "com.tianscar.javasound:javasound-aac:0.9.8",
+        "com.tianscar.javasound:javasound-alac:0.2.3",
+        "com.tianscar.javasound:javasound-resloader:0.1.3",
+        "com.google.zxing:core:3.5.1",
+        "org.jogamp.jogl:jogl-all:2.6.0"
+    ].each { library ->
+        implementation(library) { transitive = false }
+        include(library) { transitive = false }
+    }
+    [
+        "com.github.hypfvieh:dbus-java-transport-junixsocket:5.1.1",
+        "com.kohlschutter.junixsocket:junixsocket-common:2.10.0",
+        "com.kohlschutter.junixsocket:junixsocket-native-common:2.10.0"
+    ].each { library ->
+        runtimeOnly(library) { transitive = false }
+        include(library) { transitive = false }
+    }
+    ["macosx-arm64", "windows-x86_64", "linux-x86_64"].each { platform ->
+        ["org.bytedeco:javacpp:1.5.11:${platform}", "org.bytedeco:ffmpeg:7.1-1.5.11:${platform}"].each { nativeLibrary ->
+            runtimeOnly(nativeLibrary) { transitive = false }
+            include(nativeLibrary) { transitive = false }
+        }
+    }
+
     implementation "org.yaml:snakeyaml:2.3"
     include "org.yaml:snakeyaml:2.3"
 
@@ -145,9 +181,10 @@ sourceSets {
     main {
         java {
             srcDir "src-web"
+            srcDir "tritium-music/src/main/java"
+            srcDir "tritium-music/shared/java"
+            srcDir "tritium-music/game/java"
             exclude "src-webui/**"
-            exclude "src-music-webui/**"
-            exclude "src-music-sidecar/**"
             exclude "src-ai-harness/**"
             exclude "src-script-mcp/**"
         }
@@ -173,66 +210,6 @@ def buildWebUi = tasks.register("buildWebUi", NpmTask) {
     )
     inputs.dir("src-web/src-webui/src")
     outputs.dir("src-web/src-webui/dist")
-}
-
-def installMusicWebUi = tasks.register("installMusicWebUi", NpmTask) {
-    args = [
-            "--prefix",
-            file("src-web/src-music-webui").absolutePath,
-            "ci",
-            "--legacy-peer-deps"
-    ]
-    inputs.files(
-            "src-web/src-music-webui/package.json",
-            "src-web/src-music-webui/package-lock.json"
-    )
-    outputs.dir("src-web/src-music-webui/node_modules")
-}
-
-def buildMusicWebUi = tasks.register("buildMusicWebUi", NpmTask) {
-    dependsOn installMusicWebUi
-    args = [
-            "--prefix",
-            file("src-web/src-music-webui").absolutePath,
-            "run",
-            "build"
-    ]
-    inputs.files(
-            "src-web/src-music-webui/package.json",
-            "src-web/src-music-webui/package-lock.json",
-            "src-web/src-music-webui/public/index.html",
-            "src-web/src-music-webui/vue.config.js",
-            "src-web/src-music-webui/babel.config.js"
-    )
-    inputs.dir("src-web/src-music-webui/src")
-    inputs.dir("src-web/src-music-webui/public")
-    outputs.dir("src-web/src-music-webui/dist")
-}
-
-def installMusicSidecar = tasks.register("installMusicSidecar", NpmTask) {
-    args = [
-            "--prefix",
-            file("src-web/src-music-sidecar").absolutePath,
-            "ci",
-            "--omit=dev"
-    ]
-    inputs.files(
-            "src-web/src-music-sidecar/package.json",
-            "src-web/src-music-sidecar/package-lock.json"
-    )
-    outputs.dir("src-web/src-music-sidecar/node_modules")
-}
-
-def bundleMusicSidecar = tasks.register("bundleMusicSidecar", Zip) {
-    dependsOn installMusicSidecar
-    from("src-web/src-music-sidecar") {
-        include "index.js"
-        include "package.json"
-        include "package-lock.json"
-        include "node_modules/**"
-    }
-    archiveFileName = "sidecar.zip"
-    destinationDirectory = layout.buildDirectory.dir("generated/music")
 }
 
 def installAiHarness = tasks.register("installAiHarness", NpmTask) {
@@ -281,30 +258,11 @@ def testAiHarnessBundle = tasks.register("testAiHarnessBundle", Exec) {
             "-B", "-m", "unittest", "discover", "-s", "src-web/src-ai-harness/tests", "-p", "test_*.py"
 }
 
-def testMusicSidecar = tasks.register("testMusicSidecar", NpmTask) {
-    dependsOn installMusicSidecar
-    args = [
-            "--prefix",
-            file("src-web/src-music-sidecar").absolutePath,
-            "test"
-    ]
-    inputs.files(
-            "src-web/src-music-sidecar/index.js",
-            "src-web/src-music-sidecar/test.js",
-            "src-web/src-music-sidecar/package.json",
-            "src-web/src-music-sidecar/package-lock.json"
-    )
-}
-
 def bundleWebUi = tasks.register("bundleWebUi", Zip) {
     dependsOn buildWebUi
-    dependsOn buildMusicWebUi
     dependsOn "generateScriptReference"
     from("build/generated/script-docs") { into "script-docs" }
     from("src-web/src-webui/dist")
-    from("src-web/src-music-webui/dist") {
-        into "music"
-    }
     archiveFileName = "webui.zip"
     destinationDirectory = layout.buildDirectory.dir("generated/webui")
 }
@@ -409,6 +367,7 @@ processResources {
     doFirst {
         // Copy tasks retain removed inputs. Remove only obsolete generated Harness
         // archives so an all -> current build cannot ship stale foreign runtimes.
+        delete new File(destinationDir, "assets/omix/music/sidecar.zip")
         supportedHarnessPlatforms.findAll { !harnessPlatforms.contains(it) }.each { platform ->
             delete new File(destinationDir, "assets/omix/ai/harness/${platform}.zip")
         }
@@ -423,7 +382,6 @@ processResources {
     dependsOn generateClientReference
     dependsOn syncModVersion
     dependsOn bundleWebUi
-    dependsOn bundleMusicSidecar
     dependsOn bundleAiHarness
 
     inputs.property "version", project.version
@@ -465,8 +423,9 @@ processResources {
         include "manifest.json"
         into "assets/omix/ai/harness"
     }
-    from(bundleMusicSidecar.flatMap { it.archiveFile }) {
-        into "assets/omix/music"
+    from("tritium-music/src/main/resources")
+    from(files("tritium-music/LICENSE", "tritium-music/THIRD_PARTY_NOTICES.md")) {
+        into "META-INF/tritium"
     }
 }
 
@@ -535,9 +494,12 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
             if (zip.getEntry("assets/omix/webui/webui.zip") == null) {
                 throw new GradleException("Combined WebUI bundle missing from ${archive.name}")
             }
-            if (zip.getEntry("assets/omix/music/sidecar.zip") == null) {
-                throw new GradleException("Music sidecar bundle missing from ${archive.name}")
+            ["tritium/desktop/TritiumMusicDesktopApp.class", "tritium/fonts/sfregular.otf",
+             "tritium/audioeffects/emotion/emofxnet.mnn", "META-INF/tritium/LICENSE"].each { resource ->
+                if (zip.getEntry(resource) == null) throw new GradleException("Tritium Music resource missing: ${resource}")
             }
+            if (zip.getEntry("assets/omix/music/sidecar.zip") != null)
+                throw new GradleException("Legacy music sidecar is still bundled")
             if (zip.getEntry("assets/omix/ai/harness/manifest.json") == null)
                 throw new GradleException("Harness manifest missing")
             def manifest = zip.getInputStream(zip.getEntry("assets/omix/ai/harness/manifest.json")).withCloseable {
@@ -589,23 +551,15 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
                 if (!scriptKitFiles.contains(name)) throw new GradleException("Incomplete developer kit: ${name}")
             }
             def hasScriptDocs = false
-            def hasMusicIndex = false
             inspectNestedZip("assets/omix/webui/webui.zip") { entry ->
                 if (entry.name == "script-docs/index.html") hasScriptDocs = true
-                if (entry.name == "music/index.html") hasMusicIndex = true
+                if (entry.name.startsWith("music/")) throw new GradleException("Legacy music WebUI is still bundled")
                 if (!entry.directory && forbiddenName(entry.name)) {
                     throw new GradleException("Node runtime leaked into WebUI bundle: ${entry.name}")
                 }
             }
             if (!hasScriptDocs) throw new GradleException("Offline script HTML missing")
-            if (!hasMusicIndex) {
-                throw new GradleException("Music WebUI index missing from combined WebUI bundle")
-            }
-            inspectNestedZip("assets/omix/music/sidecar.zip") { entry ->
-                if (!entry.directory && forbiddenName(entry.name)) {
-                    throw new GradleException("Node runtime leaked into sidecar bundle: ${entry.name}")
-                }
-            }
+
         } finally {
             zip.close()
         }
@@ -615,7 +569,6 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
 tasks.named("check") {
     dependsOn testScriptMcp, checkWebUi
     dependsOn verifyWebUiRuntimeBundle
-    dependsOn testMusicSidecar
     dependsOn testAiHarness
     dependsOn testAiHarnessBundle
 }

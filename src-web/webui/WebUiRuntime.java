@@ -22,13 +22,11 @@ import im.webui.screen.WebScreenManager;
 import im.webui.screen.WebScreenOpenResult;
 import im.webui.screen.WebScreenType;
 import im.webui.theme.WebThemeManager;
-import im.music.MusicRuntimeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import io.netty.handler.codec.http.HttpResponseStatus;
 
 import java.nio.file.Path;
-import java.util.Set;
 
 public final class WebUiRuntime {
     private static final WebUiRuntime INSTANCE = new WebUiRuntime();
@@ -48,8 +46,6 @@ public final class WebUiRuntime {
     private Throwable aiBrowserFailure;
     private String aiLaunchUrl;
     private ClickGuiInteropBridge clickGuiInteropBridge;
-    private MusicRuntimeManager musicRuntime;
-    private PersistentLocalStorage musicStorage;
     private Browser mainBrowser;
     private Browser musicBrowser;
 
@@ -91,13 +87,6 @@ public final class WebUiRuntime {
         return backendManager;
     }
 
-    public MusicRuntimeManager getMusicRuntime() {
-        if (musicRuntime == null) {
-            throw new IllegalStateException("Music runtime has not started");
-        }
-        return musicRuntime;
-    }
-
     public HarnessRuntime getAiRuntime() {
         if (aiRuntime == null) throw new IllegalStateException("AI runtime has not initialized");
         return aiRuntime;
@@ -136,11 +125,6 @@ public final class WebUiRuntime {
                     "Omix",
                     "webui"
             );
-            musicRuntime = new MusicRuntimeManager(Path.of(
-                    MinecraftClient.getInstance().runDirectory.getPath(),
-                    "Omix",
-                    "music"
-            ));
             aiRuntime = new HarnessRuntime(webUiDirectory.getParent().resolve("ai"),
                     webUiDirectory.getParent().resolve("music"),
                     webUiDirectory.getParent().getParent().resolve("Workspace"));
@@ -148,19 +132,11 @@ public final class WebUiRuntime {
                     webUiDirectory.resolve("local-storage.json")
             );
             localStorage.load();
-            musicStorage = new PersistentLocalStorage(webUiDirectory.resolve("music-storage.json"));
-            musicStorage.load();
-            interopServer = new InteropServer(
-                    this::getCurrentRoute,
-                    this::acknowledgeScreen,
-                    musicRuntime,
-                    musicStorage
-            );
+            interopServer = new InteropServer(this::getCurrentRoute, this::acknowledgeScreen);
             interopServer.start();
             clickGuiInteropBridge = new ClickGuiInteropBridge(interopServer);
             new cn.omix.util.script.ScriptInteropBridge(interopServer);
             registerStorageRoutes();
-            registerMusicRoutes();
             themeManager.useBundled(interopServer.getAuthenticatedBaseUrl());
             state = WebUiState.SERVER_READY;
             state = WebUiState.CEF_PREPARING;
@@ -228,10 +204,6 @@ public final class WebUiRuntime {
         return openScreen(WebScreenType.AI);
     }
 
-    public WebScreenOpenResult openMusicScreen() {
-        return openScreen(WebScreenType.MUSIC);
-    }
-
     public WebScreenOpenResult openScreen(String routeName) {
         WebScreenType type = WebScreenType.byName(routeName);
         if (type == null) {
@@ -250,24 +222,12 @@ public final class WebUiRuntime {
         if (state != WebUiState.READY) {
             openWhenReady = true;
             screenManager.open(type);
-            if (type.equals(WebScreenType.MUSIC)) musicRuntime.startAsync();
             if (type.equals(WebScreenType.AI)) aiRuntime.startAsync();
             if (!(client.currentScreen instanceof WebUiScreen screen)
                     || !screen.getType().equals(type)) {
                 client.setScreen(new WebUiScreen(client.currentScreen, type));
             }
             Client.logger.info("WebUI is {}, screen {} will open when ready", state, type.routeName());
-            return WebScreenOpenResult.QUEUED;
-        }
-
-        if (type.equals(WebScreenType.MUSIC)
-                && musicRuntime.getState() != im.music.MusicServiceState.READY) {
-            screenManager.open(type);
-            if (!(client.currentScreen instanceof WebUiScreen screen)
-                    || !screen.getType().equals(type)) {
-                client.setScreen(new WebUiScreen(client.currentScreen, type));
-            }
-            prepareMusicAndActivate();
             return WebScreenOpenResult.QUEUED;
         }
 
@@ -295,7 +255,6 @@ public final class WebUiRuntime {
                     aiBrowserFailure = null;
                 }
                 mainBrowser.setVisible(false);
-                if (musicBrowser != null) musicBrowser.setVisible(false);
                 aiBrowser.setVisible(true);
                 screenManager.open(type);
                 openWhenReady = false;
@@ -306,18 +265,13 @@ public final class WebUiRuntime {
             return;
         }
         if (aiBrowser != null) aiBrowser.setVisible(false);
-        if (type.equals(WebScreenType.MUSIC)
-                && musicRuntime.getState() != im.music.MusicServiceState.READY) {
-            prepareMusicAndActivate();
-            return;
-        }
         MinecraftClient client = MinecraftClient.getInstance();
         openWhenReady = false;
         if (!type.equals(screenManager.current())) {
             screenManager.open(type);
         }
         boolean needsAcknowledgement = !screenManager.isAcknowledged();
-        Browser browser = browserFor(type);
+        Browser browser = mainBrowser;
         String screenUrl = themeManager.getScreenUrl(type);
         if (!screenUrl.equals(browser.getUrl())) {
             browser.setUrl(screenUrl);
@@ -325,17 +279,11 @@ public final class WebUiRuntime {
                 && browser.getState().status() == BrowserLoadState.Status.FAILURE) {
             // Reopening also provides recovery if navigation itself failed.
             browser.reload();
-        } else if (needsAcknowledgement && !type.equals(WebScreenType.MUSIC)
-                && !type.equals(WebScreenType.CLICK_GUI)) {
+        } else if (needsAcknowledgement && !type.equals(WebScreenType.CLICK_GUI)) {
             // The shared browser may have loaded its route while hidden and exhausted the
             // front-end acknowledgement retries. ClickGUI re-acknowledges on visibility
             // changes and retains its loaded document instead of reloading on every open.
             browser.forceReload();
-        }
-        if (type.equals(WebScreenType.MUSIC)) {
-            mainBrowser.setVisible(false);
-        } else if (musicBrowser != null) {
-            musicBrowser.setVisible(false);
         }
         browser.setVisible(true);
         if (!(client.currentScreen instanceof WebUiScreen screen)
@@ -379,7 +327,7 @@ public final class WebUiRuntime {
 
     public void resize(int width, int height) {
         for (Browser browser : backendManager.getBrowsers()) {
-            if (browser == musicBrowser || browser == aiBrowser) {
+            if (browser == aiBrowser) {
                 browser.setViewport(WebPanelLayout.current().browserViewport());
             } else {
                 browser.setViewport(browser.getViewport().resized(width, height));
@@ -447,17 +395,14 @@ public final class WebUiRuntime {
         if (interopServer != null) {
             interopServer.stop();
         }
-        if (musicRuntime != null) musicRuntime.stop();
         if (aiRuntime != null) aiRuntime.close();
         aiBrowser = null;
         mainBrowser = null;
-        musicBrowser = null;
         state = WebUiState.STOPPED;
     }
 
     private boolean acceptsMainBrowserInput() {
         return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                && !screen.getType().equals(WebScreenType.MUSIC)
                 && !screen.getType().equals(WebScreenType.AI);
     }
 
@@ -475,42 +420,8 @@ public final class WebUiRuntime {
         }));
     }
 
-    private boolean acceptsMusicBrowserInput() {
-        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                && screen.getType().equals(WebScreenType.MUSIC);
-    }
-
-    private Browser browserFor(WebScreenType type) {
-        if (type.equals(WebScreenType.AI)) return aiBrowser;
-        if (!type.equals(WebScreenType.MUSIC)) return mainBrowser;
-        if (musicBrowser == null) {
-            musicBrowser = backendManager.getBackend().createBrowser(
-                    themeManager.getScreenUrl(WebScreenType.MUSIC),
-                    WebPanelLayout.current().browserViewport(),
-                    BrowserSettings.DEFAULT,
-                    (short) 10,
-                    this::acceptsMusicBrowserInput
-            );
-            musicBrowser.setVisible(false);
-        }
-        return musicBrowser;
-    }
-
     private Browser existingBrowserFor(WebScreenType type) {
-        return type.equals(WebScreenType.AI) ? aiBrowser : type.equals(WebScreenType.MUSIC) ? musicBrowser : mainBrowser;
-    }
-
-    private void prepareMusicAndActivate() {
-        musicRuntime.startAsync().whenComplete((endpoint, throwable) ->
-                MinecraftClient.getInstance().execute(() -> {
-                    if (throwable != null
-                            || !(MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen)
-                            || !screen.getType().equals(WebScreenType.MUSIC)) {
-                        return;
-                    }
-                    activateScreen(WebScreenType.MUSIC);
-                })
-        );
+        return type.equals(WebScreenType.AI) ? aiBrowser : mainBrowser;
     }
 
     private String getCurrentRoute() {
@@ -594,82 +505,6 @@ public final class WebUiRuntime {
             }
         });
     }
-
-    private void registerMusicRoutes() {
-        var routes = interopServer.getRoutes();
-        routes.get("/api/v1/music/status", ignored ->
-                InteropResponse.json(HttpResponseStatus.OK, musicRuntime.statusJson()));
-        routes.post("/api/v1/music/retry", ignored -> {
-            musicRuntime.retryAsync();
-            return InteropResponse.json(HttpResponseStatus.ACCEPTED, musicRuntime.statusJson());
-        });
-        routes.delete("/api/v1/music/runtime", ignored -> {
-            musicRuntime.clearRuntimeAndRetryAsync();
-            return InteropResponse.json(HttpResponseStatus.ACCEPTED, musicRuntime.statusJson());
-        });
-        routes.get("/api/v1/music/storage", ignored ->
-                InteropResponse.json(HttpResponseStatus.OK, musicStorage.all()));
-        routes.put("/api/v1/music/storage", request -> {
-            JsonObject filtered = new JsonObject();
-            for (String key : MUSIC_STORAGE_KEYS) {
-                if (request.body().has(key)
-                        && request.body().get(key).isJsonPrimitive()
-                        && request.body().get(key).getAsJsonPrimitive().isString()) {
-                    filtered.addProperty(key, request.body().get(key).getAsString());
-                }
-            }
-            // A refresh response may rotate a NetEase cookie in Java while the hidden
-            // page still has the previous value in localStorage. Preserve the newer
-            // server-side value until the next page hydration. Omitting the key still
-            // clears it immediately during logout.
-            for (String cookieKey : MUSIC_COOKIE_STORAGE_KEYS) {
-                if (!filtered.has(cookieKey)) continue;
-                var current = musicStorage.get(cookieKey);
-                if (current != null
-                        && current.isJsonPrimitive()
-                        && current.getAsJsonPrimitive().isString()
-                        && !current.getAsString().equals(filtered.get(cookieKey).getAsString())) {
-                    filtered.add(cookieKey, current);
-                }
-            }
-            try {
-                musicStorage.replace(filtered);
-                return InteropResponse.noContent();
-            } catch (Exception exception) {
-                Client.logger.error("Failed to persist music storage", exception);
-                return InteropResponse.text(
-                        HttpResponseStatus.INTERNAL_SERVER_ERROR,
-                        "Music storage write failed"
-                );
-            }
-        });
-        routes.delete("/api/v1/music/storage", ignored -> {
-            try {
-                musicStorage.replace(new JsonObject());
-                return InteropResponse.noContent();
-            } catch (Exception exception) {
-                Client.logger.error("Failed to clear music storage", exception);
-                return InteropResponse.text(
-                        HttpResponseStatus.INTERNAL_SERVER_ERROR,
-                        "Music storage clear failed"
-                );
-            }
-        });
-    }
-
-    private static final Set<String> MUSIC_STORAGE_KEYS = Set.of(
-            "appVersion",
-            "settings",
-            "data",
-            "player",
-            "playerCurrentTrackTime",
-            "cookie-MUSIC_U",
-            "cookie-__csrf"
-    );
-    private static final Set<String> MUSIC_COOKIE_STORAGE_KEYS = Set.of(
-            "cookie-MUSIC_U",
-            "cookie-__csrf"
-    );
 
     private static String firstQueryValue(java.util.Map<String, java.util.List<String>> query, String key) {
         java.util.List<String> values = query.get(key);

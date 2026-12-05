@@ -170,18 +170,16 @@ public final class DynamicIslandManager {
       var box = new cn.omix.util.opai.layout.HudLayouts.Box((screenWidth - frame.width() * scale) / 2,
          DynamicIslandState.top(frame), frame.width() * scale, frame.height() * scale);
       cn.omix.util.opai.layout.HudLayouts.INSTANCE.drawn(cn.omix.util.opai.layout.HudLayouts.Element.ISLAND, box);
-      // In 1.21.11 native items have already been submitted at this stage.
-      // Chest blur is composed by prepare(), before its native shell and items.
-      if (sample.chest() == null)
-         HudBackdrop.island(box.x(), box.y(), box.width(), box.height(), DynamicIslandState.radius(frame) * scale);
+      // Chest extraction queues its shell and items for the vanilla GUI pass.
+      if (sample.chest() != null) return;
+
+      HudBackdrop.island(box.x(), box.y(), box.width(), box.height(), DynamicIslandState.radius(frame) * scale);
       long vg = NVGRenderer.getContext();
       nvgSave(vg);
       try {
          nvgTranslate(vg, 0, DynamicIslandState.top(frame) * (1 - scale));
          nvgScale(vg, scale, scale);
-         // Chest extraction draws its shell between the vanilla dimmer and native items.
-         if (sample.chest() == null)
-            DynamicIslandPainter.paint(surface(), frame, sample.viewportWidth(), cn.omix.util.opai.OpaiHudTheme.currentPalette());
+         DynamicIslandPainter.paint(surface(), frame, sample.viewportWidth(), cn.omix.util.opai.OpaiHudTheme.currentPalette());
       } finally {
          nvgRestore(vg);
       }

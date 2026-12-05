@@ -44,7 +44,7 @@ AI 应先区分说明中的默认值和当前状态；需要现况时调用读�
 
 ### Web 与 Node 源码目录
 
-Web 和 Node 相关源码统一位于项目根目录 `src-web/`：`webui/`、`music/` 存放 Java 集成代码，保留 `im.webui`、`im.music` 包名；`src-webui/`、`src-music-webui/` 存放前端；`src-music-sidecar/`、`src-ai-harness/`、`src-script-mcp/` 存放 Node 服务与工具。Gradle 将 `src-web/` 纳入主 Java 源码目录，并排除上述前端和 Node 子目录。
+Web 与 Node 源码位于项目根目录的 `src-web/`。其中 `webui/` 存放 Java 集成代码，`src-webui/` 存放前端，`src-ai-harness/` 和 `src-script-mcp/` 存放 Node 服务与工具。原生音乐播放器源码和资源位于 `tritium-music/`，Minecraft 面板和游戏 HUD 的适配代码位于 `src/main/java/cn/omix/music/`。
 
 前端构建、运行时打包和测试仍使用原有 Gradle 任务；直接运行 npm 或脚本时使用 `src-web/` 下的对应路径，例如 `npm --prefix src-web/src-script-mcp test`。通用工具类及模块辅助类仍遵循下方的 `cn.omix.util` 目录约定。
 
@@ -1379,11 +1379,13 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 
 ## MusicPlayer
 
-打开客户端音乐播放器界面，打开后自动关闭模块。
+在游戏窗口中打开 Tritium Music。关闭面板后可继续播放，Minecraft 页可配置游戏内音乐 HUD 和 3D 歌词。
 
 源码：`src/main/java/cn/omix/module/impl/render/MusicPlayer.java`。
 
-没有额外 Value 配置；通用开关、快捷键和列表可见性见总览。
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Screen Mode | 选择居中的半屏面板（Half Screen）或铺满游戏窗口（Fullscreen）。下次打开播放器时生效。 | 模式；默认 Half Screen；可选 Half Screen / Fullscreen |
 
 ## DamageTint
 

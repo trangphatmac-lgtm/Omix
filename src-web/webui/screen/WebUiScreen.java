@@ -42,9 +42,8 @@ public final class WebUiScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
         WebUiRuntime runtime = WebUiRuntime.getInstance();
-        boolean music = type.equals(WebScreenType.MUSIC);
         boolean ai = type.equals(WebScreenType.AI);
-        boolean panel = music || ai;
+        boolean panel = ai;
         WebPanelLayout panelLayout = panel ? WebPanelLayout.current() : null;
         if (panel) {
             renderPanelBackdrop(context);
@@ -59,13 +58,10 @@ public final class WebUiScreen extends Screen {
             context.fill(0, 0, width, height, 0xFF101218);
         }
         boolean failed = runtime.getState() == im.webui.WebUiState.FAILED
-                || (music && runtime.getMusicRuntime().getState() == im.music.MusicServiceState.FAILED)
                 || (ai && runtime.getAiFailure() != null);
         String status = failed
-                ? (ai ? "Harness failed — R retry, Esc close" : music
-                    ? "Music service failed — R retry, Shift+R re-download"
-                    : "WebUI failed — press Esc")
-                : (music ? "Loading Omix Music…" : ai ? "Loading DeepSeek Harness…" : "Loading WebUI…");
+                ? (ai ? "Harness failed — R retry, Esc close" : "WebUI failed — press Esc")
+                : (ai ? "Loading DeepSeek Harness…" : "Loading WebUI…");
         context.drawCenteredTextWithShadow(
                 textRenderer,
                 Text.literal(status),
@@ -75,9 +71,7 @@ public final class WebUiScreen extends Screen {
         );
 
         if (failed) {
-            Throwable failure = ai && runtime.getAiFailure() != null ? runtime.getAiFailure() : music
-                    ? runtime.getMusicRuntime().getFailure()
-                    : runtime.getFailure();
+            Throwable failure = ai && runtime.getAiFailure() != null ? runtime.getAiFailure() : runtime.getFailure();
             String detail = failure == null || failure.getMessage() == null
                     ? runtime.getState().name()
                     : failure.getMessage();
@@ -100,11 +94,10 @@ public final class WebUiScreen extends Screen {
             return;
         }
 
-        BrowserPreparationProgress progress = music
-                ? runtime.getMusicRuntime().getProgress()
-                : ai && runtime.getState() == im.webui.WebUiState.READY
-                    ? runtime.getAiRuntime().getProgress() : runtime.getPreparationProgress();
-        String detail = music || (ai && runtime.getState() == im.webui.WebUiState.READY)
+        boolean harnessPreparing = ai && runtime.getState() == im.webui.WebUiState.READY;
+        BrowserPreparationProgress progress = harnessPreparing
+                ? runtime.getAiRuntime().getProgress() : runtime.getPreparationProgress();
+        String detail = harnessPreparing
                 ? progressDetail(progress) : preparationDetail(runtime, progress);
         context.drawCenteredTextWithShadow(
                 textRenderer,
@@ -152,22 +145,6 @@ public final class WebUiScreen extends Screen {
         if (type.equals(WebScreenType.AI) && input.key() == GLFW.GLFW_KEY_R
                 && WebUiRuntime.getInstance().getAiFailure() != null) {
             WebUiRuntime.getInstance().restartAi();
-            return true;
-        }
-        if (type.equals(WebScreenType.MUSIC)
-                && input.key() == GLFW.GLFW_KEY_R
-                && WebUiRuntime.getInstance().getMusicRuntime().getState()
-                    == im.music.MusicServiceState.FAILED) {
-            WebUiRuntime runtime = WebUiRuntime.getInstance();
-            boolean clearRuntime = (input.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
-            var retry = clearRuntime
-                    ? runtime.getMusicRuntime().clearRuntimeAndRetryAsync()
-                    : runtime.getMusicRuntime().retryAsync();
-            retry.whenComplete((ignored, failure) -> {
-                if (failure == null) {
-                    MinecraftClient.getInstance().execute(runtime::openMusicScreen);
-                }
-            });
             return true;
         }
         if (input.key() == GLFW.GLFW_KEY_ESCAPE) {

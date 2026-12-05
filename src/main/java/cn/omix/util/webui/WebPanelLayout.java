@@ -3,7 +3,7 @@ package cn.omix.util.webui;
 import im.webui.backend.BrowserViewport;
 import net.minecraft.client.MinecraftClient;
 
-/** Shared centered, rounded viewport for the Harness and music WebUI panels. */
+/** Shared centered, rounded viewport for the Harness and Tritium Music panels. */
 public record WebPanelLayout(
         int x,
         int y,
