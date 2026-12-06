@@ -1,6 +1,5 @@
 package tritium.rendering;
 
-import tritium.rendering.rendersystem.RenderSystem;
 import org.lwjgl.opengl.*;
 import tritium.interfaces.SharedConstants;
 

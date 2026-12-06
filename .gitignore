@@ -23,9 +23,6 @@ run
 # WebUI build products
 src-web/src-webui/node_modules/
 src-web/src-webui/dist/
-src-web/src-music-webui/node_modules/
-src-web/src-music-webui/dist/
-src-web/src-music-sidecar/node_modules/
 
 latest.log
 src-web/src-ai-harness/node_modules/

@@ -91,7 +91,6 @@ public class MusicPreferences {
     private final PreferenceValue<Boolean> mcpEnabled = new PreferenceValue<>("HTTP MCP", false);
     private final NumberPreference mcpPort = new NumberPreference("HTTP MCP Port", 17863, 1024, 65535, 1);
     private final HudPreferences hud = new HudPreferences(spectrumAbsoluteVolume);
-    private final MinecraftPreferences minecraft = new MinecraftPreferences();
     private final NavigationPreferences navigation = new NavigationPreferences();
     private final AudioEffectPreferences audioEffects = new AudioEffectPreferences();
     private final BackgroundPreferences background = new BackgroundPreferences();
@@ -154,7 +153,6 @@ public class MusicPreferences {
         mcpEnabled.setValueCallback(value -> fireChanged());
         mcpPort.setValueCallback(value -> fireChanged());
         hud.setChangeCallback(this::fireChanged);
-        minecraft.setChangeCallback(this::fireChanged);
         background.setChangeCallback(this::fireChanged);
         navigation.setChangeCallback(this::fireChanged);
         audioEffects.setChangeCallback(() -> {
@@ -240,7 +238,6 @@ public class MusicPreferences {
         json.addProperty("mcp.enabled", mcpEnabled.getValue());
         json.addProperty("mcp.port", mcpPort.getValue());
         json.add(HudPreferences.HUD_KEY, hud.toJsonObject());
-        json.add("minecraft", minecraft.toJsonObject());
         json.add("background", background.toJsonObject());
         json.add("navigation", navigation.toJsonObject());
         json.add(AudioEffectPreferences.JSON_KEY, audioEffects.toJsonObject());
@@ -248,8 +245,6 @@ public class MusicPreferences {
     }
 
     void loadFromJsonObject(JsonObject json) {
-        if (json != null && json.has("minecraft") && json.get("minecraft").isJsonObject())
-            minecraft.loadFromJsonObject(json.getAsJsonObject("minecraft"));
         if (json == null) {
             return;
         }
@@ -530,8 +525,6 @@ public class MusicPreferences {
     public HudPreferences hud() {
         return hud;
     }
-
-    public MinecraftPreferences minecraft() { return minecraft; }
 
     public PreferenceValue<Boolean> mcpEnabled() { return mcpEnabled; }
 

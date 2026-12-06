@@ -3,7 +3,6 @@ package cn.omix.util.opai.render;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.system.MemoryStack;
 
 import static org.lwjgl.nanovg.NanoVG.*;

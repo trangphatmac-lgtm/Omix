@@ -8,7 +8,9 @@ public final class VictorySignalMatcher {
             "victory",
             "胜利",
             "congratulations",
-            "恭喜"
+            "恭喜",
+            "win",
+            "won"
     );
     private static final List<String> CHAT_KEYWORDS = List.of(
             "congratulations",

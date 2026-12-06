@@ -4,8 +4,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL14;
 import tritium.interfaces.SharedConstants;
-import tritium.utils.logging.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.nio.IntBuffer;
 

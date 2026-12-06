@@ -16,6 +16,7 @@ public final class DesktopWindow {
     private static int cursorShape = GLFW_ARROW_CURSOR;
     private static Size size = new Size(640, 480);
     private static Size framebufferSize = size;
+    private static float uiScaleMultiplier = 1.0f;
     private static int x, y;
     private static boolean visible;
 
@@ -25,9 +26,11 @@ public final class DesktopWindow {
         handle = window;
     }
 
-    public static void updatePanel(int width, int height, int pixelWidth, int pixelHeight, int screenX, int screenY) {
+    public static void updatePanel(int width, int height, int pixelWidth, int pixelHeight, int screenX, int screenY,
+                                   float scaleMultiplier) {
         size = new Size(width, height);
         framebufferSize = new Size(pixelWidth, pixelHeight);
+        uiScaleMultiplier = scaleMultiplier;
         x = screenX;
         y = screenY;
     }
@@ -39,6 +42,7 @@ public final class DesktopWindow {
     public static int getWidth() { return size.width(); }
     public static int getHeight() { return size.height(); }
     public static Size getFramebufferSize() { return framebufferSize; }
+    public static float getUiScaleMultiplier() { return uiScaleMultiplier; }
     public static int getX() { return x; }
     public static int getY() { return y; }
 

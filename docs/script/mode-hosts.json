@@ -400,9 +400,29 @@
     "source": "src/main/java/cn/omix/module/impl/render/MoreParticles.java"
   },
   {
+    "module": "MusicInfo",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/render/MusicInfo.java"
+  },
+  {
+    "module": "MusicLyrics",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/render/MusicLyrics.java"
+  },
+  {
     "module": "MusicPlayer",
     "selector": "Behavior",
     "source": "src/main/java/cn/omix/module/impl/render/MusicPlayer.java"
+  },
+  {
+    "module": "MusicSpectrum",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/render/MusicSpectrum.java"
+  },
+  {
+    "module": "MusicToast",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/render/MusicToast.java"
   },
   {
     "module": "NameTags",
@@ -463,6 +483,11 @@
     "module": "Waypoint",
     "selector": "Behavior",
     "source": "src/main/java/cn/omix/module/impl/render/Waypoint.java"
+  },
+  {
+    "module": "WorldLyrics",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/render/WorldLyrics.java"
   },
   {
     "module": "Xray",

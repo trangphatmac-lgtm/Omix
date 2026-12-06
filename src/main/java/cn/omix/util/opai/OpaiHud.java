@@ -1,12 +1,9 @@
 package cn.omix.util.opai;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 
 
 import cn.omix.event.impl.Render2DEvent;
 import cn.omix.module.Category;
-import cn.omix.module.impl.render.ClickGui;
 import cn.omix.util.opai.bridge.Feature;
 import cn.omix.util.opai.bridge.FeatureManager;
 import cn.omix.module.impl.combat.Aura;
@@ -715,8 +712,6 @@ public class OpaiHud extends Feature {
       private static final String f673 = "HP: 1";
       private int f710;
       private float f699;
-      private static final String f670 = "Player";
-      private static final String f661 = "TargetHUD";
 
       
 

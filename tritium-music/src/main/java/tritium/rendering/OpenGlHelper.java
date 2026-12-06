@@ -2,9 +2,6 @@ package tritium.rendering;
 
 import org.lwjgl.opengl.*;
 
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.List;
 
 public class OpenGlHelper {
     public static int GL_FRAMEBUFFER = GL30.GL_FRAMEBUFFER;

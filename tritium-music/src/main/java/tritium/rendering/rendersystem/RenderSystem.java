@@ -82,7 +82,7 @@ public class RenderSystem implements SharedConstants {
                     firstNonBlank(System.getProperty("tritium.uiScale"), System.getenv("TRITIUM_UI_SCALE")));
             float fitScale = Math.min(framebufferWidth / (float) DESKTOP_LAYOUT_WIDTH,
                     framebufferHeight / (float) DESKTOP_LAYOUT_HEIGHT);
-            uiScaleFactor = Math.min(preferredScale, fitScale);
+            uiScaleFactor = Math.min(preferredScale, fitScale) * DesktopWindow.getUiScaleMultiplier();
             scaleFactor = Math.max(1, Math.round(uiScaleFactor));
             width = Math.max(1, Math.round(framebufferWidth / uiScaleFactor));
             height = Math.max(1, Math.round(framebufferHeight / uiScaleFactor));

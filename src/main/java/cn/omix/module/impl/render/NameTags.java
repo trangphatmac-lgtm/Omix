@@ -1,6 +1,5 @@
 package cn.omix.module.impl.render;
 
-import cn.omix.Client;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.*;
 import cn.omix.module.Category;

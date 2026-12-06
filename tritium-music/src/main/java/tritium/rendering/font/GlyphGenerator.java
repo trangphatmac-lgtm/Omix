@@ -3,14 +3,11 @@ package tritium.rendering.font;
 import tritium.utils.other.multithreading.MultiThreadingUtil;
 import tritium.rendering.rendersystem.RenderSystem;
 
-import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.font.FontRenderContext;
 import java.awt.font.GlyphVector;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.util.Random;
 
 /**
  * 字形生成器

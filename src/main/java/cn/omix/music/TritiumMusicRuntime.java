@@ -2,12 +2,14 @@ package cn.omix.music;
 
 import cn.omix.Client;
 import cn.omix.event.base.annotation.EventTarget;
+import cn.omix.event.impl.ChatScreenEvent;
 import cn.omix.event.impl.Render3DEvent;
 import cn.omix.util.webui.WebPanelLayout;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.util.Identifier;
 import tritium.desktop.AppPaths;
 import tritium.desktop.DesktopAppState;
@@ -21,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 final class TritiumMusicRuntime {
     static final TritiumMusicRuntime INSTANCE = new TritiumMusicRuntime();
+    private static final float HALF_SCREEN_UI_SCALE_MULTIPLIER = 1.35f;
     private final MinecraftClient client = MinecraftClient.getInstance();
     private MusicRenderTarget target;
     private MusicGameHud hud;
@@ -32,7 +35,7 @@ final class TritiumMusicRuntime {
         AppPaths.useMinecraftConfigDirectory(client.runDirectory.toPath().resolve("Omix/tritium-music"));
         ClientTickEvents.END_CLIENT_TICK.register(ignored -> tick());
         HudElementRegistry.addLast(Identifier.of("omix", "tritium_music"), (context, counter) -> {
-            if (hud != null && !(client.currentScreen instanceof MusicHudEditor)) hud.render(context, false);
+            if (hud != null) hud.render(context, initialized, client.currentScreen instanceof ChatScreen);
         });
         Client.instance.getEventManager().register(this);
     }
@@ -57,7 +60,7 @@ final class TritiumMusicRuntime {
         }
     }
 
-    boolean renderPanel(DrawContext context, WebPanelLayout panel) {
+    boolean renderPanel(DrawContext context, WebPanelLayout panel, boolean fullscreen) {
         if (failure != null) return false;
         var window = client.getWindow();
         double density = window.getFramebufferWidth() / (double) Math.max(1, window.getWidth());
@@ -65,7 +68,8 @@ final class TritiumMusicRuntime {
                 Math.max(1, (int) Math.round(panel.height() / density)),
                 panel.width(), panel.height(),
                 window.getX() + (int) Math.round(panel.x() / density),
-                window.getY() + (int) Math.round(panel.y() / density));
+                window.getY() + (int) Math.round(panel.y() / density),
+                fullscreen ? 1.0f : HALF_SCREEN_UI_SCALE_MULTIPLIER);
         try {
             long now = System.nanoTime();
             if (target == null || now >= renderAt) {
@@ -108,17 +112,23 @@ final class TritiumMusicRuntime {
     }
 
     private void tick() {
-        if (!initialized) return;
-        if (DesktopAppState.hasPendingTasks()) target.inContext(DesktopAppState::pumpMainThreadTasks);
-        DesktopAppState.pumpHostTasks();
-        DesktopAppState.hudManager().pump();
+        if (initialized) {
+            if (DesktopAppState.hasPendingTasks()) target.inContext(DesktopAppState::pumpMainThreadTasks);
+            DesktopAppState.pumpHostTasks();
+            DesktopAppState.hudManager().pump();
+        }
         if (hud == null) hud = new MusicGameHud(client);
-        hud.tick();
+        hud.tick(initialized);
+    }
+
+    @EventTarget
+    public void onChatScreen(ChatScreenEvent event) {
+        if (hud != null) hud.onChatScreen(event.getMouseX(), event.getMouseY());
     }
 
     @EventTarget
     public void renderWorld(Render3DEvent event) {
-        if (hud != null) hud.renderWorld(event);
+        if (hud != null) hud.renderWorld(event, initialized);
     }
 
     boolean failed() { return failure != null; }

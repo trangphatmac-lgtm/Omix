@@ -9,7 +9,6 @@ import cn.omix.util.opai.island.DynamicIslandManager;
 import cn.omix.util.opai.island.DynamicIslandState;
 import cn.omix.util.opai.layout.HudLayouts;
 import java.util.ArrayList;
-import java.util.Optional;
 import net.minecraft.client.MinecraftClient;
 import org.slf4j.LoggerFactory;
 

@@ -57,7 +57,7 @@ public final class HudConfig {
         public boolean artistLyric, singleLine, shadow, compact;
         public boolean graceScroll = true, translation = true, romanization, indicator = true, absoluteVolume = true;
         public String scrollEffect = "Scroll", align = "Center", spectrumStyle = "Rect";
-        public double lyricHeight = 20, multiplier = 1, holdSeconds = 5;
+        public double lyricHeight = 20, multiplier = 1;
         public int color = 0xc87d7d7d;
         public WorldLyrics world = new WorldLyrics();
 
@@ -72,7 +72,7 @@ public final class HudConfig {
             width = clamp(width, 100, 1920); height = clamp(height, 24, 720);
             scale = clamp(scale, .5, isWorld() ? 3 : 2); opacity = clamp(opacity, .05, 1);
             lyricHeight = clamp(lyricHeight, 14, 50);
-            multiplier = clamp(multiplier, .1, 3); holdSeconds = clamp(holdSeconds, 1, 15);
+            multiplier = clamp(multiplier, .1, 3);
             if (!"FadeIn".equals(scrollEffect) && !"SlideIn".equals(scrollEffect)) scrollEffect = "Scroll";
             if (!"Left".equals(align) && !"Right".equals(align)) align = "Center";
             if (!"Line".equals(spectrumStyle)) spectrumStyle = "Rect";
@@ -81,7 +81,7 @@ public final class HudConfig {
         }
 
 
-        public boolean isHud() { return !isWorld(); }
+        public boolean isHud() { return !isWorld() && !"musicToast".equals(id); }
 
         public boolean isWorld() { return "worldLyrics".equals(id); }
 

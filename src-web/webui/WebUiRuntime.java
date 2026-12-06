@@ -9,7 +9,6 @@ import im.webui.backend.BrowserPreparationProgress;
 import im.webui.backend.BrowserViewport;
 import im.webui.backend.BrowserSettings;
 import im.webui.backend.input.BrowserInputRouter;
-import im.webui.backend.input.InputAcceptor;
 import im.webui.interop.InteropServer;
 import im.webui.interop.InteropResponse;
 import cn.omix.util.ai.HarnessRuntime;
@@ -47,7 +46,6 @@ public final class WebUiRuntime {
     private String aiLaunchUrl;
     private ClickGuiInteropBridge clickGuiInteropBridge;
     private Browser mainBrowser;
-    private Browser musicBrowser;
 
     private WebUiRuntime() {
     }
@@ -333,25 +331,6 @@ public final class WebUiRuntime {
                 browser.setViewport(browser.getViewport().resized(width, height));
             }
         }
-    }
-
-    public Browser createBrowser(
-            WebScreenType type,
-            BrowserViewport viewport,
-            BrowserSettings settings,
-            short priority,
-            InputAcceptor inputAcceptor
-    ) {
-        if (state != WebUiState.READY) {
-            throw new IllegalStateException("WebUI backend is not ready: " + state);
-        }
-        return backendManager.getBackend().createBrowser(
-                type.equals(WebScreenType.AI) ? getAiRuntime().getUrl().toString() : themeManager.getScreenUrl(type),
-                viewport,
-                settings,
-                priority,
-                inputAcceptor
-        );
     }
 
     public void mouseButton(int button, int action) {

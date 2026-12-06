@@ -49,7 +49,7 @@ final class TritiumMusicScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float tickDelta) {
         WebPanelLayout panel = panelLayout();
         updatePointer(panel, mouseX, mouseY);
-        if (!runtime.renderPanel(context, panel) && runtime.failed()) {
+        if (!runtime.renderPanel(context, panel, fullscreen) && runtime.failed()) {
             context.drawCenteredTextWithShadow(textRenderer, Text.literal("Tritium Music — " + runtime.failureMessage()),
                     width / 2, height / 2, 0xFFFF7777);
         }

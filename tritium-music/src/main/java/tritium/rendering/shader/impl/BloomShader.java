@@ -6,7 +6,6 @@ import tritium.desktop.DesktopWindow;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import tritium.rendering.Framebuffer;
-import tritium.rendering.Image;
 import tritium.rendering.StencilClipManager;
 import tritium.rendering.shader.Shader;
 import tritium.rendering.shader.ShaderProgram;
@@ -14,7 +13,6 @@ import tritium.rendering.shader.uniform.Uniform1f;
 import tritium.rendering.shader.uniform.Uniform1i;
 import tritium.rendering.shader.uniform.Uniform2f;
 import tritium.rendering.shader.uniform.UniformFB;
-import tritium.utils.timing.Timer;
 
 import java.nio.FloatBuffer;
 import java.util.List;

@@ -3,7 +3,6 @@ package tritium.screens.ncm.panels;
 import tritium.management.FontManager;
 import tritium.ncm.music.CloudMusic;
 import tritium.ncm.music.dto.Music;
-import tritium.rendering.rendersystem.RenderSystem;
 import tritium.rendering.ui.widgets.IconWidget;
 import tritium.screens.ncm.NCMScreen;
 

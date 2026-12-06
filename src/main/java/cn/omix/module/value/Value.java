@@ -1,7 +1,5 @@
 package cn.omix.module.value;
 
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.function.Supplier;

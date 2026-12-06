@@ -764,9 +764,87 @@
     }
   },
   "MusicPlayer": {
-    "description": "在游戏窗口中打开 Tritium Music。关闭面板后可继续播放，Minecraft 页可配置游戏内音乐 HUD 和 3D 歌词。",
+    "description": "在游戏窗口中打开 Tritium Music。关闭面板后可继续播放；游戏内音乐 HUD、切歌提示与 3D 歌词已拆分为独立客户端模块。",
     "settings": {
       "Screen Mode": "选择居中的半屏面板（Half Screen）或铺满游戏窗口（Fullscreen）。下次打开播放器时生效。"
+    }
+  },
+  "MusicInfo": {
+    "description": "在游戏 HUD 中显示 Tritium Music 当前播放曲目的封面、标题、歌手/歌词与进度条；打开聊天栏时可拖拽调整位置。",
+    "settings": {
+      "Scale": "音乐信息卡片缩放倍率。",
+      "Opacity": "音乐信息卡片整体不透明度。",
+      "Artist Lyric": "在歌手名称位置轮播显示当前歌词。",
+      "Position X": "隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。",
+      "Position Y": "隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。"
+    }
+  },
+  "MusicLyrics": {
+    "description": "在游戏 HUD 中渲染 Tritium Music 同步歌词，支持逐字滚动、翻译与罗马音；打开聊天栏时可拖拽位置并拖动右下角调整尺寸。",
+    "settings": {
+      "Scale": "歌词 HUD 缩放倍率。",
+      "Opacity": "歌词 HUD 整体不透明度。",
+      "Width": "歌词区域逻辑宽度。",
+      "Height": "歌词区域逻辑高度。",
+      "Scroll Effect": "歌词切换动画效果：Scroll、FadeIn 或 SlideIn。",
+      "Align": "歌词水平对齐方式：Left、Center 或 Right。",
+      "Single Line": "仅显示当前单行歌词。",
+      "Shadow": "为歌词绘制阴影。",
+      "Smooth Scroll": "启用平滑滚动过渡。",
+      "Lyric Height": "歌词基准字号/行高。",
+      "Translation": "显示歌词翻译行。",
+      "Romanization": "显示歌词罗马音。",
+      "Position X": "隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。",
+      "Position Y": "隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。"
+    }
+  },
+  "MusicSpectrum": {
+    "description": "在游戏 HUD 中渲染 Tritium Music 实时音频频谱；打开聊天栏时可拖拽位置并拖动右下角调整尺寸。",
+    "settings": {
+      "Scale": "频谱 HUD 缩放倍率。",
+      "Opacity": "频谱 HUD 整体不透明度。",
+      "Width": "频谱区域逻辑宽度。",
+      "Height": "频谱区域逻辑高度。",
+      "Style": "频谱绘制样式：柱状（Rect）或折线（Line）。",
+      "Compact": "启用带半透明圆角背景的紧凑模式。",
+      "Indicator": "柱状频谱顶部显示峰值回落指示条。",
+      "Absolute Volume": "频谱幅度使用绝对音量而非受播放器音量缩放。",
+      "Multiplier": "频谱柱体/折线高度倍率。",
+      "Color": "频谱主色（RGB）。",
+      "Color Alpha": "频谱颜色不透明度（0–255）。",
+      "Position X": "隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。",
+      "Position Y": "隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。"
+    }
+  },
+  "MusicToast": {
+    "description": "在 Tritium Music 切歌时使用原版风格弹窗显示当前曲目提示。",
+    "settings": {}
+  },
+  "WorldLyrics": {
+    "description": "在 Minecraft 3D 世界空间中渲染 Tritium Music 立体歌词，支持逐字弹出、手绘抖动、泛光、彩虹色与视角跟随。",
+    "settings": {
+      "Lyric Offset": "歌词时间偏移（毫秒，正值提前）。",
+      "Font Size": "3D 歌词字号倍率。",
+      "Distance": "歌词相对相机的默认距离（格）。",
+      "Offset X": "歌词相对相机的左右偏移（格，正值向右）。",
+      "Offset Y": "歌词相对相机的上下偏移（格，正值向上）。",
+      "Glow": "为 3D 歌词启用外发光泛光效果。",
+      "Glow Color": "泛光颜色模式：跟随文字色（Text）或预设 Pink、Blue、Gold。",
+      "Glow Strength": "泛光强度倍率。",
+      "Glow Radius": "泛光扩散半径。",
+      "Smooth Font": "使用平滑抗锯齿系统字体渲染，关闭时改用原版像素字体。",
+      "Rainbow": "启用彩虹渐变文字颜色。",
+      "Text Color": "非彩虹模式下的歌词文字颜色。",
+      "Wiggle": "启用手绘风格字符抖动动画。",
+      "Wiggle FPS": "手绘抖动更新帧率。",
+      "Wiggle Amount": "手绘抖动位移幅度。",
+      "Word Pop": "启用逐字弹出缩放动画。",
+      "Translation": "在 3D 歌词中显示翻译行。",
+      "Face Player": "使歌词平面始终朝向玩家视角。",
+      "Keep Away": "玩家靠近时保持安全距离避免穿模。",
+      "Stay On Screen": "尽量将歌词保持在当前视野范围内。",
+      "Spread": "多句歌词在空间中的散布角度（度）。",
+      "Split Lines": "自动将长歌词拆分为更易阅读的短句。"
     }
   },
   "DamageTint": {

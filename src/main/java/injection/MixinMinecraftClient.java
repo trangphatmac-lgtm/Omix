@@ -13,7 +13,6 @@ import cn.omix.module.impl.world.BedBreaker;
 import cn.omix.util.player.chest.ChestScreenGuard;
 import cn.omix.util.IMinecraft;
 import cn.omix.util.Util;
-import im.webui.WebUiRuntime;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.InactivityFpsLimiter;

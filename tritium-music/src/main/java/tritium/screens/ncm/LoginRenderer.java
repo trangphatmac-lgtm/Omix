@@ -9,7 +9,6 @@ import tritium.interfaces.SharedConstants;
 import tritium.ncm.music.QRCodeGenerator;
 import tritium.interfaces.SharedRenderingConstants;
 import tritium.management.FontManager;
-import tritium.ncm.OptionsUtil;
 import tritium.ncm.music.CloudMusic;
 import tritium.rendering.TextureManager;
 import tritium.rendering.animation.Interpolations;

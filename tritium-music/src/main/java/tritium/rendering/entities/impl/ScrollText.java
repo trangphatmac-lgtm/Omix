@@ -1,7 +1,6 @@
 package tritium.rendering.entities.impl;
 
 import lombok.Setter;
-import tritium.desktop.DesktopWindow;
 import org.lwjgl.opengl.GL11;
 import tritium.interfaces.SharedConstants;
 import tritium.rendering.Framebuffer;

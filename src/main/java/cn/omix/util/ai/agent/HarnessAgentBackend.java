@@ -1,8 +1,6 @@
 package cn.omix.util.ai.agent;
 
-import cn.omix.Client;
 import cn.omix.util.ai.HarnessRuntime;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;

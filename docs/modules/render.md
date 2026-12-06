@@ -98,13 +98,111 @@
 
 ## MusicPlayer
 
-在游戏窗口中打开 Tritium Music。关闭面板后可继续播放，Minecraft 页可配置游戏内音乐 HUD 和 3D 歌词。
+在游戏窗口中打开 Tritium Music。关闭面板后可继续播放；游戏内音乐 HUD、切歌提示与 3D 歌词已拆分为独立客户端模块。
 
 源码：`src/main/java/cn/omix/module/impl/render/MusicPlayer.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
 | Screen Mode | 选择居中的半屏面板（Half Screen）或铺满游戏窗口（Fullscreen）。下次打开播放器时生效。 | 模式；默认 Half Screen；可选 Half Screen / Fullscreen |
+
+## MusicInfo
+
+在游戏 HUD 中显示 Tritium Music 当前播放曲目的封面、标题、歌手/歌词与进度条；打开聊天栏时可拖拽调整位置。
+
+源码：`src/main/java/cn/omix/module/impl/render/MusicInfo.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Scale | 音乐信息卡片缩放倍率。 | 数值；默认 1.0；0.5–2.0；步长 0.05 |
+| Opacity | 音乐信息卡片整体不透明度。 | 数值；默认 1.0；0.05–1.0；步长 0.05 |
+| Artist Lyric | 在歌手名称位置轮播显示当前歌词。 | 布尔；默认 false |
+| Position X | 隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 0.02；0.0–1.0；步长 0.0001；显示条件：false |
+| Position Y | 隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 0.03；0.0–1.0；步长 0.0001；显示条件：false |
+
+## MusicLyrics
+
+在游戏 HUD 中渲染 Tritium Music 同步歌词，支持逐字滚动、翻译与罗马音；打开聊天栏时可拖拽位置并拖动右下角调整尺寸。
+
+源码：`src/main/java/cn/omix/module/impl/render/MusicLyrics.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Scale | 歌词 HUD 缩放倍率。 | 数值；默认 1.0；0.5–2.0；步长 0.05 |
+| Opacity | 歌词 HUD 整体不透明度。 | 数值；默认 1.0；0.05–1.0；步长 0.05 |
+| Width | 歌词区域逻辑宽度。 | 数值；默认 450.0；100.0–1920.0；步长 10.0 |
+| Height | 歌词区域逻辑高度。 | 数值；默认 120.0；24.0–720.0；步长 2.0 |
+| Scroll Effect | 歌词切换动画效果：Scroll、FadeIn 或 SlideIn。 | 模式；默认 Scroll；可选 Scroll / FadeIn / SlideIn |
+| Align | 歌词水平对齐方式：Left、Center 或 Right。 | 模式；默认 Center；可选 Left / Center / Right |
+| Single Line | 仅显示当前单行歌词。 | 布尔；默认 false |
+| Shadow | 为歌词绘制阴影。 | 布尔；默认 false |
+| Smooth Scroll | 启用平滑滚动过渡。 | 布尔；默认 true |
+| Lyric Height | 歌词基准字号/行高。 | 数值；默认 20.0；14.0–50.0；步长 0.5 |
+| Translation | 显示歌词翻译行。 | 布尔；默认 true |
+| Romanization | 显示歌词罗马音。 | 布尔；默认 false |
+| Position X | 隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 0.5；0.0–1.0；步长 0.0001；显示条件：false |
+| Position Y | 隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 0.72；0.0–1.0；步长 0.0001；显示条件：false |
+
+## MusicSpectrum
+
+在游戏 HUD 中渲染 Tritium Music 实时音频频谱；打开聊天栏时可拖拽位置并拖动右下角调整尺寸。
+
+源码：`src/main/java/cn/omix/module/impl/render/MusicSpectrum.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Scale | 频谱 HUD 缩放倍率。 | 数值；默认 1.0；0.5–2.0；步长 0.05 |
+| Opacity | 频谱 HUD 整体不透明度。 | 数值；默认 1.0；0.05–1.0；步长 0.05 |
+| Width | 频谱区域逻辑宽度。 | 数值；默认 640.0；100.0–1920.0；步长 10.0 |
+| Height | 频谱区域逻辑高度。 | 数值；默认 85.0；24.0–720.0；步长 2.0 |
+| Style | 频谱绘制样式：柱状（Rect）或折线（Line）。 | 模式；默认 Rect；可选 Rect / Line |
+| Compact | 启用带半透明圆角背景的紧凑模式。 | 布尔；默认 false |
+| Indicator | 柱状频谱顶部显示峰值回落指示条。 | 布尔；默认 true |
+| Absolute Volume | 频谱幅度使用绝对音量而非受播放器音量缩放。 | 布尔；默认 true |
+| Multiplier | 频谱柱体/折线高度倍率。 | 数值；默认 1.0；0.1–3.0；步长 0.1 |
+| Color | 频谱主色（RGB）。 | 颜色；默认 new Color(125, 125, 125) |
+| Color Alpha | 频谱颜色不透明度（0–255）。 | 数值；默认 200.0；0.0–255.0；步长 1.0 |
+| Position X | 隐藏的横向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 0.5；0.0–1.0；步长 0.0001；显示条件：false |
+| Position Y | 隐藏的纵向相对位置比例（0–1），通过聊天栏拖拽更新并保存。 | 数值；默认 1.0；0.0–1.0；步长 0.0001；显示条件：false |
+
+## MusicToast
+
+在 Tritium Music 切歌时使用原版风格弹窗显示当前曲目提示。
+
+源码：`src/main/java/cn/omix/module/impl/render/MusicToast.java`。
+
+没有额外 Value 配置；通用开关、快捷键和列表可见性见总览。
+
+## WorldLyrics
+
+在 Minecraft 3D 世界空间中渲染 Tritium Music 立体歌词，支持逐字弹出、手绘抖动、泛光、彩虹色与视角跟随。
+
+源码：`src/main/java/cn/omix/module/impl/render/WorldLyrics.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Lyric Offset | 歌词时间偏移（毫秒，正值提前）。 | 数值；默认 0.0；-2000.0–2000.0；步长 50.0 |
+| Font Size | 3D 歌词字号倍率。 | 数值；默认 1.0；0.5–3.0；步长 0.05 |
+| Distance | 歌词相对相机的默认距离（格）。 | 数值；默认 10.0；3.0–40.0；步长 0.5 |
+| Offset X | 歌词相对相机的左右偏移（格，正值向右）。 | 数值；默认 0.0；-20.0–20.0；步长 0.1 |
+| Offset Y | 歌词相对相机的上下偏移（格，正值向上）。 | 数值；默认 0.0；-20.0–20.0；步长 0.1 |
+| Glow | 为 3D 歌词启用外发光泛光效果。 | 布尔；默认 true |
+| Glow Color | 泛光颜色模式：跟随文字色（Text）或预设 Pink、Blue、Gold。 | 模式；默认 Text；可选 Text / Pink / Blue / Gold；显示条件：Glow 开启 |
+| Glow Strength | 泛光强度倍率。 | 数值；默认 0.3；0.0–3.0；步长 0.05；显示条件：Glow 开启 |
+| Glow Radius | 泛光扩散半径。 | 数值；默认 0.5；0.0–1.0；步长 0.05；显示条件：Glow 开启 |
+| Smooth Font | 使用平滑抗锯齿系统字体渲染，关闭时改用原版像素字体。 | 布尔；默认 true |
+| Rainbow | 启用彩虹渐变文字颜色。 | 布尔；默认 false |
+| Text Color | 非彩虹模式下的歌词文字颜色。 | 颜色；默认 new Color(247, 225, 215) |
+| Wiggle | 启用手绘风格字符抖动动画。 | 布尔；默认 true |
+| Wiggle FPS | 手绘抖动更新帧率。 | 数值；默认 8.0；4.0–24.0；步长 1.0；显示条件：Wiggle 开启 |
+| Wiggle Amount | 手绘抖动位移幅度。 | 数值；默认 0.8；0.0–2.0；步长 0.05；显示条件：Wiggle 开启 |
+| Word Pop | 启用逐字弹出缩放动画。 | 布尔；默认 true |
+| Translation | 在 3D 歌词中显示翻译行。 | 布尔；默认 true |
+| Face Player | 使歌词平面始终朝向玩家视角。 | 布尔；默认 true |
+| Keep Away | 玩家靠近时保持安全距离避免穿模。 | 布尔；默认 true |
+| Stay On Screen | 尽量将歌词保持在当前视野范围内。 | 布尔；默认 false |
+| Spread | 多句歌词在空间中的散布角度（度）。 | 数值；默认 30.0；0.0–60.0；步长 1.0 |
+| Split Lines | 自动将长歌词拆分为更易阅读的短句。 | 布尔；默认 true |
 
 ## DamageTint
 

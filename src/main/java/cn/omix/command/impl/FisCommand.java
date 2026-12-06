@@ -14,7 +14,6 @@ import org.fisproxy.ChangeIpOptions;
 import org.fisproxy.ConflictException;
 import org.fisproxy.FisProxyException;
 import org.fisproxy.ListOperationsOptions;
-import org.fisproxy.Operation;
 import org.fisproxy.RequestOptions;
 import org.fisproxy.SessionStatus;
 import org.fisproxy.StartOptions;
@@ -29,7 +28,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 
 public final class FisCommand extends Command {
     private static final Gson GSON = new Gson();

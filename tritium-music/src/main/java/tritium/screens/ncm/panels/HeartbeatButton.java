@@ -3,7 +3,6 @@ package tritium.screens.ncm.panels;
 import tritium.management.FontManager;
 import tritium.desktop.AppTheme;
 import tritium.ncm.music.CloudMusic;
-import tritium.rendering.rendersystem.RenderSystem;
 import tritium.rendering.ui.widgets.IconWidget;
 
 /** Separate from the favorite action: this heart contains a pulse. */
