@@ -84,6 +84,7 @@ public class Client implements IMinecraft {
         } catch (Exception error) { logger.error("Script/development service failed", error); }
         WebUiRuntime.getInstance().start();
         initAgentHub();
+        cn.omix.ui.agent.harness.HarnessNvg.preloadAsync();
         cn.omix.music.TritiumMusic.register();
     }
 

@@ -74,6 +74,23 @@ public final class CodexDevTools {
     ) {
     }
 
+    public List<String> localToolNames() {
+        return List.copyOf(LOCAL_TOOL_NAMES);
+    }
+
+    /**
+     * Non-blocking variant of {@link #captureSnapshot()} safe to invoke from UI/render threads.
+     */
+    public java.util.concurrent.CompletableFuture<ToolSnapshot> captureSnapshotAsync() {
+        try {
+            return host.captureSnapshot()
+                    .orTimeout(10, TimeUnit.SECONDS)
+                    .handle((bridgeSnapshot, error) -> buildToolSnapshot(error == null ? bridgeSnapshot : CodexGameToolHost.Snapshot.EMPTY));
+        } catch (Exception ignored) {
+            return java.util.concurrent.CompletableFuture.completedFuture(buildToolSnapshot(CodexGameToolHost.Snapshot.EMPTY));
+        }
+    }
+
     /**
      * Captures the combined tool catalog: Codex local developer tools plus live Omix Java script,
      * custom script, and Minecraft game tools.
@@ -84,6 +101,10 @@ public final class CodexDevTools {
             bridgeSnapshot = host.captureSnapshot().get(10, TimeUnit.SECONDS);
         } catch (Exception ignored) {
         }
+        return buildToolSnapshot(bridgeSnapshot);
+    }
+
+    private ToolSnapshot buildToolSnapshot(CodexGameToolHost.Snapshot bridgeSnapshot) {
         JsonArray combined = localDefinitions();
         LinkedHashSet<String> names = new LinkedHashSet<>(LOCAL_TOOL_NAMES);
         if (bridgeSnapshot != null && bridgeSnapshot.openAiTools() != null) {

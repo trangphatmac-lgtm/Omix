@@ -5353,7 +5353,7 @@
     "signature": "public String endpoint()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 96
+    "line": 101
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5361,7 +5361,7 @@
     "signature": "public String token()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 97
+    "line": 102
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5369,7 +5369,7 @@
     "signature": "public void setAgentDelegate(AgentBridgeDelegate delegate)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 98
+    "line": 103
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5377,7 +5377,7 @@
     "signature": "public CodexGameToolHost asCodexToolHost()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 101
+    "line": 106
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5385,7 +5385,7 @@
     "signature": "public CompletableFuture<Snapshot> captureSnapshot()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 104
+    "line": 109
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5393,7 +5393,7 @@
     "signature": "public CompletableFuture<JsonElement> execute(String callId, String agentId, long worldEpoch, String name, JsonObject arguments)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 115
+    "line": 120
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5401,7 +5401,7 @@
     "signature": "public void cancelCall(String callId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 121
+    "line": 126
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5409,7 +5409,7 @@
     "signature": "public void releaseAgent(String agentId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 126
+    "line": 131
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5417,7 +5417,7 @@
     "signature": "public String clientReference()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 131
+    "line": 136
   },
   {
     "owner": "cn.omix.util.ai.MinecraftGameBridge",
@@ -5425,7 +5425,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/MinecraftGameBridge.java",
-    "line": 136
+    "line": 141
   },
   {
     "owner": "cn.omix.util.ai.agent.AgentBackend",
@@ -6604,7 +6604,7 @@
     "signature": "public void refresh()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 234
+    "line": 235
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6612,7 +6612,7 @@
     "signature": "public AgentBackendState state()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 248
+    "line": 254
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6620,7 +6620,7 @@
     "signature": "public String statusDetail()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 254
+    "line": 260
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6628,7 +6628,7 @@
     "signature": "public String providerName()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 265
+    "line": 271
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6636,7 +6636,7 @@
     "signature": "public String providerDetail()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 271
+    "line": 277
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6644,7 +6644,7 @@
     "signature": "public List<AgentModelOption> models()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 282
+    "line": 288
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6652,7 +6652,7 @@
     "signature": "public String rawModelId()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 298
+    "line": 304
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6660,7 +6660,7 @@
     "signature": "public String selectedModelKey()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 306
+    "line": 312
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6668,7 +6668,7 @@
     "signature": "public String selectedModelDisplay()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 312
+    "line": 318
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6676,7 +6676,7 @@
     "signature": "public void selectModel(String selectionKey)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 323
+    "line": 329
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6684,7 +6684,7 @@
     "signature": "public List<String> supportedEfforts()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 349
+    "line": 355
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6692,7 +6692,7 @@
     "signature": "public String effort()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 354
+    "line": 360
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6700,7 +6700,7 @@
     "signature": "public String defaultEffort()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 362
+    "line": 368
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6708,7 +6708,7 @@
     "signature": "public void setEffort(String effort)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 367
+    "line": 373
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6716,7 +6716,7 @@
     "signature": "public AgentUsage usage()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 386
+    "line": 392
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6724,7 +6724,7 @@
     "signature": "public boolean supportsCodexOAuth()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 391
+    "line": 397
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6732,7 +6732,7 @@
     "signature": "public boolean supportsApiSettings()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 396
+    "line": 402
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6740,7 +6740,7 @@
     "signature": "public List<String> toolNames()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 401
+    "line": 407
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6748,7 +6748,7 @@
     "signature": "public String importFromFile(Path file)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 405
+    "line": 411
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6756,7 +6756,7 @@
     "signature": "public String importFromText(String text)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 416
+    "line": 422
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6764,7 +6764,7 @@
     "signature": "public synchronized void logoutOAuth()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 441
+    "line": 447
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6772,7 +6772,7 @@
     "signature": "public void probeUsage(Runnable onDone)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 453
+    "line": 459
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6780,7 +6780,7 @@
     "signature": "public synchronized List<AgentMessage> messages()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 509
+    "line": 515
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6788,7 +6788,7 @@
     "signature": "public synchronized String currentSessionId()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 515
+    "line": 521
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6796,7 +6796,7 @@
     "signature": "public boolean isRunningSession(String sessionId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 521
+    "line": 527
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6804,7 +6804,7 @@
     "signature": "public boolean isThinkingCurrent()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 527
+    "line": 533
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6812,7 +6812,7 @@
     "signature": "public synchronized String pollFinishedNotice()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 534
+    "line": 540
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6820,7 +6820,7 @@
     "signature": "public synchronized void newSession()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 541
+    "line": 547
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6828,7 +6828,7 @@
     "signature": "public synchronized List<AgentSessionInfo> sessions()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 549
+    "line": 555
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6836,7 +6836,7 @@
     "signature": "public synchronized List<AgentSessionInfo> archivedSessions()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 555
+    "line": 561
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6844,7 +6844,7 @@
     "signature": "public synchronized void openSession(String sessionId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 578
+    "line": 584
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6852,7 +6852,7 @@
     "signature": "public synchronized void renameSession(String sessionId, String title)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 597
+    "line": 603
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6860,7 +6860,7 @@
     "signature": "public synchronized String archiveSession(String sessionId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 609
+    "line": 615
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6868,7 +6868,7 @@
     "signature": "public synchronized String unarchiveSession(String sessionId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 634
+    "line": 640
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6876,7 +6876,7 @@
     "signature": "public void send(String text)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 653
+    "line": 659
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6884,7 +6884,7 @@
     "signature": "public String runExternalTurn(String sessionId, String text, String modelOverride, String effortOverride, AgentTurnListener listener)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 665
+    "line": 671
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6892,7 +6892,7 @@
     "signature": "public void cancelExternalTurn(String turnId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 697
+    "line": 703
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6900,7 +6900,7 @@
     "signature": "public void cancel()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 759
+    "line": 765
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexAgentBackend",
@@ -6908,7 +6908,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexAgentBackend.java",
-    "line": 768
+    "line": 774
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexApiMessage",
@@ -7385,11 +7385,27 @@
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
+    "name": "localToolNames",
+    "signature": "public List<String> localToolNames()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
+    "line": 77
+  },
+  {
+    "owner": "cn.omix.util.ai.codex.CodexDevTools",
+    "name": "captureSnapshotAsync",
+    "signature": "public java.util.concurrent.CompletableFuture<ToolSnapshot> captureSnapshotAsync()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
+    "line": 84
+  },
+  {
+    "owner": "cn.omix.util.ai.codex.CodexDevTools",
     "name": "captureSnapshot",
     "signature": "public ToolSnapshot captureSnapshot()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 81
+    "line": 98
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
@@ -7397,7 +7413,7 @@
     "signature": "public JsonArray localDefinitions()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 116
+    "line": 137
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
@@ -7405,7 +7421,7 @@
     "signature": "public String instructions(ToolSnapshot snapshot)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 186
+    "line": 207
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
@@ -7413,7 +7429,7 @@
     "signature": "public String execute(String agentId, long worldEpoch, String name, JsonObject args)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 223
+    "line": 244
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
@@ -7421,7 +7437,7 @@
     "signature": "public void releaseAgent(String agentId)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 264
+    "line": 285
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexDevTools",
@@ -7429,7 +7445,7 @@
     "signature": "public void cancel()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/ai/codex/CodexDevTools.java",
-    "line": 268
+    "line": 289
   },
   {
     "owner": "cn.omix.util.ai.codex.CodexGameToolHost",
@@ -11856,7 +11872,7 @@
     "signature": "public enum NodePlatform",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 6
+    "line": 5
   },
   {
     "owner": "cn.omix.util.node.NodePlatform",
@@ -11864,7 +11880,7 @@
     "signature": "public String id()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 20
+    "line": 19
   },
   {
     "owner": "cn.omix.util.node.NodePlatform",
@@ -11872,7 +11888,7 @@
     "signature": "public boolean windows()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 24
+    "line": 23
   },
   {
     "owner": "cn.omix.util.node.NodePlatform",
@@ -11880,15 +11896,7 @@
     "signature": "public static NodePlatform current()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 28
-  },
-  {
-    "owner": "cn.omix.util.node.NodePlatform",
-    "name": "fromMcef",
-    "signature": "public static NodePlatform fromMcef(MCEFPlatform platform)",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 32
+    "line": 27
   },
   {
     "owner": "cn.omix.util.node.NodePlatform",
@@ -11896,7 +11904,7 @@
     "signature": "public static NodePlatform detect(String osName, String architecture)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/node/NodePlatform.java",
-    "line": 46
+    "line": 31
   },
   {
     "owner": "cn.omix.util.node.NodeRuntimeDescriptor",
@@ -18093,7 +18101,7 @@
     "signature": "public final class IOUtility",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/IOUtility.java",
-    "line": 12
+    "line": 9
   },
   {
     "owner": "cn.omix.util.opai.render.IOUtility",
@@ -18101,7 +18109,7 @@
     "signature": "public static ByteBuffer ioResourceToByteBuffer(InputStream inputStream, int bufferSize)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/IOUtility.java",
-    "line": 17
+    "line": 14
   },
   {
     "owner": "cn.omix.util.opai.render.ModTextures",
@@ -25623,7 +25631,7 @@
     "signature": "public record WebPanelLayout( int x, int y, int width, int height, int cornerRadius )",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/webui/WebPanelLayout.java",
-    "line": 7
+    "line": 6
   },
   {
     "owner": "cn.omix.util.webui.WebPanelLayout",
@@ -25631,7 +25639,7 @@
     "signature": "public static WebPanelLayout current()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/webui/WebPanelLayout.java",
-    "line": 20
+    "line": 19
   },
   {
     "owner": "cn.omix.util.webui.WebPanelLayout",
@@ -25639,15 +25647,7 @@
     "signature": "public static WebPanelLayout calculate( int framebufferWidth, int framebufferHeight, double guiScale )",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/webui/WebPanelLayout.java",
-    "line": 29
-  },
-  {
-    "owner": "cn.omix.util.webui.WebPanelLayout",
-    "name": "browserViewport",
-    "signature": "public BrowserViewport browserViewport()",
-    "kind": "declaration",
-    "source": "src/main/java/cn/omix/util/webui/WebPanelLayout.java",
-    "line": 66
+    "line": 28
   },
   {
     "owner": "cn.omix.util.world.AutoLSignals",

@@ -1,6 +1,5 @@
 package cn.omix.util.webui;
 
-import im.webui.backend.BrowserViewport;
 import net.minecraft.client.MinecraftClient;
 
 /** Shared centered, rounded viewport for the Harness and Tritium Music panels. */
@@ -12,10 +11,10 @@ public record WebPanelLayout(
         int cornerRadius
 ) {
     private static final double CORNER_RADIUS = 18.0D;
-    private static final double LARGE_WIDTH_RATIO = 0.80D;
-    private static final double LARGE_HEIGHT_RATIO = 0.82D;
-    private static final double COMPACT_WIDTH_RATIO = 0.92D;
-    private static final double COMPACT_HEIGHT_RATIO = 0.90D;
+    private static final double LARGE_WIDTH_RATIO = 0.90D;
+    private static final double LARGE_HEIGHT_RATIO = 0.91D;
+    private static final double COMPACT_WIDTH_RATIO = 0.96D;
+    private static final double COMPACT_HEIGHT_RATIO = 0.95D;
 
     public static WebPanelLayout current() {
         var window = MinecraftClient.getInstance().getWindow();
@@ -60,17 +59,6 @@ public record WebPanelLayout(
                 panelWidth,
                 panelHeight,
                 Math.max(1, (int) Math.round(CORNER_RADIUS * safeScale))
-        );
-    }
-
-    public BrowserViewport browserViewport() {
-        return new BrowserViewport(
-                x,
-                y,
-                width,
-                height,
-                false,
-                cornerRadius
         );
     }
 }

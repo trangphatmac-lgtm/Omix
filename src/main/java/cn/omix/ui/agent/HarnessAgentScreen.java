@@ -407,8 +407,8 @@ public class HarnessAgentScreen extends Screen implements NanoGui {
             popClip();
         }
 
-        // 4. Floating Omix Multi-Frontend / Multi-Backend Switcher Bar (top-right, matching client.js)
-        drawOmixSwitcherBar();
+        // 4. Top-Right Utility Controls (Right-Sidebar toggle & Close)
+        drawTopRightControls();
 
         // 5. Overlays: Active Popovers & Settings Modal & Toast
         recordingOverlay = true;
@@ -704,85 +704,13 @@ public class HarnessAgentScreen extends Screen implements NanoGui {
         hit(x, y, w, h, action, null);
     }
 
-    // ---- 2. Floating Top-Right Omix Multi-Frontend / Multi-Backend Bar ------------------------
+    // ---- 2. Top-Right Utility Controls --------------------------------------------------------
 
-    private void drawOmixSwitcherBar() {
+    private void drawTopRightControls() {
         HarnessTheme t = theme();
-        // Exact visual replica of plugin/agent-router/client.js floating pill bar
-        String[][] backends = {{"harness", "Harness"}, {"codex", "Codex"}};
-        String[][] frontends = {{"harness", "Harness"}, {"codex", "Codex"}, {"zcode", "ZCode"}};
-
-        float padX = 9f;
-        float gap = 5f;
-        float barH = 28f;
-
-        // Measure exact total width
-        float totalW = padX * 2f;
-        totalW += HarnessNvg.textWidth(HarnessNvg.medium(), "后端", 11f) + gap;
-        for (String[] b : backends) {
-            totalW += HarnessNvg.textWidth(HarnessNvg.medium(), b[1], 11f) + 14f + gap;
-        }
-        totalW += 5f; // divider
-        totalW += HarnessNvg.textWidth(HarnessNvg.medium(), "界面", 11f) + gap;
-        for (int i = 0; i < frontends.length; i++) {
-            totalW += HarnessNvg.textWidth(HarnessNvg.medium(), frontends[i][1], 11f) + 14f
-                    + (i + 1 < frontends.length ? gap : 0f);
-        }
-
-        // Leave space on far right for Right-Panel toggle & Window Close button
-        float barX = W - totalW - 86f;
-        float barY = 8f;
-
-        HarnessNvg.dropShadow(barX, barY, totalW, barH, 10f, 14f, 4f, 0x50000000);
-        HarnessNvg.roundedRect(barX, barY, totalW, barH, 10f, t.switcherBg);
-        HarnessNvg.strokeRoundedRect(barX, barY, totalW, barH, 10f, 1f, t.switcherBorder);
-
-        float cx = barX + padX;
-        float cy = barY + barH * 0.5f;
-
-        HarnessNvg.text(HarnessNvg.medium(), "后端", cx, cy, 11f, t.switcherLabel);
-        cx += HarnessNvg.textWidth(HarnessNvg.medium(), "后端", 11f) + gap;
-
-        for (String[] b : backends) {
-            AgentBackendType type = AgentBackendType.parse(b[0]);
-            boolean isAct = hub.activeBackendType() == type;
-            float pw = HarnessNvg.textWidth(HarnessNvg.medium(), b[1], 11f) + 14f;
-            float py = barY + 4f, ph = barH - 8f;
-            boolean hov = hover(cx, py, pw, ph);
-            HarnessNvg.roundedRect(cx, py, pw, ph, 6f,
-                    isAct ? t.switcherPillActive : (hov ? t.switcherPillHover : t.switcherPillIdle));
-            HarnessNvg.textCentered(isAct ? HarnessNvg.bold() : HarnessNvg.medium(), b[1],
-                    cx + pw * 0.5f, cy, 11f, isAct ? t.switcherTextActive : t.switcherTextIdle);
-            hit(cx, py, pw, ph, () -> switchBackend(type), null);
-            cx += pw + gap;
-        }
-
-        HarnessNvg.rect(cx, barY + 7f, 1f, barH - 14f, 0x29FFFFFF);
-        cx += 5f;
-
-        HarnessNvg.text(HarnessNvg.medium(), "界面", cx, cy, 11f, t.switcherLabel);
-        cx += HarnessNvg.textWidth(HarnessNvg.medium(), "界面", 11f) + gap;
-
-        for (String[] f : frontends) {
-            AgentFrontendType type = AgentFrontendType.parse(f[0]);
-            boolean isAct = type == AgentFrontendType.HARNESS;
-            float pw = HarnessNvg.textWidth(HarnessNvg.medium(), f[1], 11f) + 14f;
-            float py = barY + 4f, ph = barH - 8f;
-            boolean hov = hover(cx, py, pw, ph);
-            HarnessNvg.roundedRect(cx, py, pw, ph, 6f,
-                    isAct ? t.switcherPillActive : (hov ? t.switcherPillHover : t.switcherPillIdle));
-            HarnessNvg.textCentered(isAct ? HarnessNvg.bold() : HarnessNvg.medium(), f[1],
-                    cx + pw * 0.5f, cy, 11f, isAct ? t.switcherTextActive : t.switcherTextIdle);
-            hit(cx, py, pw, ph, () -> {
-                if (type != AgentFrontendType.HARNESS) hub.openFrontend(type);
-            }, null);
-            cx += pw + gap;
-        }
-
-        // Far top-right utility buttons: Right-Sidebar toggle & Fullscreen/Close
-        iconBtn(W - 74f, 8f, 28f, 28f, AgentIcons.PANEL_RIGHT, 15f,
+        iconBtn(W - 72f, 8f, 28f, 28f, AgentIcons.PANEL_RIGHT, 15f,
                 rightPanelOpen ? t.accent : t.textTertiary, () -> rightPanelOpen = !rightPanelOpen);
-        iconBtn(W - 42f, 8f, 28f, 28f, AgentIcons.X, 15f, t.textTertiary, this::close);
+        iconBtn(W - 40f, 8f, 28f, 28f, AgentIcons.X, 15f, t.textTertiary, this::close);
     }
 
     // ---- 3. Home & Conversation Main Area -----------------------------------------------------
@@ -848,7 +776,7 @@ public class HarnessAgentScreen extends Screen implements NanoGui {
         HarnessNvg.rect(x, y + headerH - 1f, w, 1f, t.borderL2);
 
         String title = resolveCurrentSessionTitle(messages);
-        float titleMaxW = Math.max(120f, w - 460f);
+        float titleMaxW = Math.max(180f, w - 240f);
         String shownTitle = HarnessNvg.ellipsize(HarnessNvg.bold(), title, 15f, titleMaxW);
         float titleW = HarnessNvg.textWidth(HarnessNvg.bold(), shownTitle, 15f);
         HarnessNvg.text(HarnessNvg.bold(), shownTitle, x + 22f, y + 23f, 15f, t.textPrimary);

@@ -36,14 +36,18 @@ public final class DesktopTextInput {
     }
 
     public static boolean ownsKeyboard() {
-        return installed && SESSION.target() != null;
+        return installed && hasFocusedField();
+    }
+
+    public static boolean hasFocusedField() {
+        return SESSION.target() != null;
     }
 
     public static void focus(TextField field) {
-        if (!installed) return;
         TextInputSession.Target previous = SESSION.target();
         SESSION.focus(field);
         if (previous != null && previous.field() != field) previous.field().setFocused(false);
+        if (!installed) return;
         TextInputSession.Target owner = SESSION.target();
         SwingUtilities.invokeLater(() -> {
             if (SESSION.target() != owner || !installed) return;
@@ -55,7 +59,6 @@ public final class DesktopTextInput {
                 ensureWindow();
             } catch (RuntimeException | LinkageError failure) {
                 installed = false;
-                SESSION.focus(null);
                 System.err.println("[Tritium Music] Native IME unavailable: " + failure);
                 return;
             }
@@ -91,9 +94,10 @@ public final class DesktopTextInput {
     }
 
     public static void update(TextField field, double caretX, double caretY, double caretHeight) {
-        if (!installed || !field.isFocused()) return;
+        if (!field.isFocused()) return;
         renderedField = field;
         if (SESSION.target() == null || SESSION.target().field() != field) focus(field);
+        if (!installed) return;
         double scale = RenderSystem.getUiScaleFactor() / RenderSystem.getPixelScaleFactor();
         Rectangle caret = new Rectangle(
                 DesktopWindow.getX() + (int) Math.round(caretX * scale),
@@ -107,8 +111,8 @@ public final class DesktopTextInput {
     }
 
     public static void close() {
-        if (!installed && window == null) return;
         clearFocus();
+        if (!installed && window == null) return;
         installed = false;
         SwingUtilities.invokeLater(() -> {
             deactivate();

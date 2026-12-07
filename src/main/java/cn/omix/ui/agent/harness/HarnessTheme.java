@@ -74,16 +74,6 @@ public final class HarnessTheme {
     public final int badgeToolBg;
     public final int badgeToolText;
 
-    // Omix floating switcher bar (top-right)
-    public final int switcherBg = 0xE81E1F29;
-    public final int switcherBorder = 0x24FFFFFF;
-    public final int switcherPillActive = 0xDF6366F1;
-    public final int switcherPillIdle = 0x16FFFFFF;
-    public final int switcherPillHover = 0x28FFFFFF;
-    public final int switcherLabel = 0xFF94A3B8;
-    public final int switcherTextActive = 0xFFFFFFFF;
-    public final int switcherTextIdle = 0xFFCBD5E1;
-
     private HarnessTheme(
             boolean dark,
             int bgBase, int sidebarFill, int sidebarHover, int sidebarActive,

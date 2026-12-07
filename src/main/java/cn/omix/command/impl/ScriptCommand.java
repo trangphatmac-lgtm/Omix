@@ -18,7 +18,7 @@ public final class ScriptCommand extends Command {
                 // ChatScreen closes itself after sending the command. send() always queues,
                 // whereas execute() runs inline on the client thread and gets overwritten.
                 case "open" -> net.minecraft.client.MinecraftClient.getInstance().send(() ->
-                        im.webui.WebUiRuntime.getInstance().openScreen(im.webui.screen.WebScreenType.SCRIPTS));
+                        net.minecraft.client.MinecraftClient.getInstance().setScreen(new cn.omix.ui.script.ScriptManagerScreen()));
                 case "list", "status" -> Util.log(manager.status().toString());
                 case "create" -> {
                     String template = args.length > 3 ? args[3] : "Sprint";

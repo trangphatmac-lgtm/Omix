@@ -76,21 +76,26 @@ public final class MinecraftGameBridge implements AutoCloseable {
     }
 
     private CompletableFuture<JsonObject> snapshot() {
-        return client.submit(() -> {
-            JsonObject result = new JsonObject();
-            result.addProperty("protocolVersion", 2);
-            result.addProperty("instanceId", instanceId);
-            result.addProperty("worldEpoch", epoch());
-            AiToolSnapshot snapshot = tools.snapshot();
-            var definitions = snapshot.definitions().deepCopy();
-            definitions.addAll(cn.omix.util.script.ScriptReference.tools());
-            definitions.addAll(cn.omix.util.script.ScriptToolRegistry.INSTANCE.definitions());
-            result.add("tools", definitions);
-            result.addProperty("toolContext", snapshot.promptContext());
-            // capture completes inline on the client thread.
-            result.addProperty("gameContext", AiGameContext.capture(SessionService.current().getUsername()).join().promptContext());
-            return result;
-        });
+        if (client.isOnThread()) {
+            return CompletableFuture.completedFuture(captureSnapshotOnClientThread());
+        }
+        return client.submit(this::captureSnapshotOnClientThread);
+    }
+
+    private JsonObject captureSnapshotOnClientThread() {
+        JsonObject result = new JsonObject();
+        result.addProperty("protocolVersion", 2);
+        result.addProperty("instanceId", instanceId);
+        result.addProperty("worldEpoch", epoch());
+        AiToolSnapshot snapshot = tools.snapshot();
+        var definitions = snapshot.definitions().deepCopy();
+        definitions.addAll(cn.omix.util.script.ScriptReference.tools());
+        definitions.addAll(cn.omix.util.script.ScriptToolRegistry.INSTANCE.definitions());
+        result.add("tools", definitions);
+        result.addProperty("toolContext", snapshot.promptContext());
+        // capture completes inline on the client thread.
+        result.addProperty("gameContext", AiGameContext.capture(SessionService.current().getUsername()).join().promptContext());
+        return result;
     }
 
     public String endpoint() { return server.endpoint(); }

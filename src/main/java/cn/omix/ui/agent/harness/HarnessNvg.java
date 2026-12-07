@@ -54,18 +54,40 @@ public final class HarnessNvg {
     }
 
     // Keep direct ByteBuffers strongly referenced for the life of the JVM (required by nvgCreateFontMem).
-    private static ByteBuffer bufRegular;
-    private static ByteBuffer bufMedium;
-    private static ByteBuffer bufBold;
-    private static ByteBuffer bufCjkMedium;
-    private static ByteBuffer bufCjkSemibold;
-    private static ByteBuffer bufIcon;
+    private static volatile ByteBuffer bufRegular;
+    private static volatile ByteBuffer bufMedium;
+    private static volatile ByteBuffer bufBold;
+    private static volatile ByteBuffer bufCjk;
+    private static volatile ByteBuffer bufIcon;
+    private static volatile boolean preloadStarted;
 
     private static long boundVg = 0;
     private static int fontRegular = -1;
     private static int fontMedium = -1;
     private static int fontBold = -1;
     private static int fontIcon = -1;
+    private static boolean cjkAttached = false;
+
+    /**
+     * Pre-reads bundled TTF font resources on a background daemon thread during client startup
+     * so the first frame of {@link cn.omix.ui.agent.HarnessAgentScreen} never blocks on disk/JAR I/O.
+     */
+    public static void preloadAsync() {
+        if (preloadStarted) return;
+        preloadStarted = true;
+        Thread loader = new Thread(() -> {
+            try {
+                if (bufRegular == null) bufRegular = loadFontBytes("assets/omix/font/codex/figtree-regular.ttf");
+                if (bufMedium == null) bufMedium = loadFontBytes("assets/omix/font/codex/figtree-medium.ttf");
+                if (bufBold == null) bufBold = loadFontBytes("assets/omix/font/codex/figtree-bold.ttf");
+                if (bufIcon == null) bufIcon = loadFontBytes("assets/omix/font/codex/lucide.ttf");
+                if (bufCjk == null) bufCjk = loadFontBytes("assets/omix/fonts/MiSans-Medium.ttf");
+            } catch (Throwable ignored) {
+            }
+        }, "Omix-Harness-FontPreload");
+        loader.setDaemon(true);
+        loader.start();
+    }
 
     private static final NVGColor COLOR_A = NVGColor.create();
     private static final NVGColor COLOR_B = NVGColor.create();
@@ -101,30 +123,32 @@ public final class HarnessNvg {
     }
 
     private static void ensureFonts(long vg) {
-        if (boundVg == vg && fontRegular >= 0) return;
-        if (bufRegular == null) {
-            bufRegular = loadFontBytes("assets/omix/font/codex/figtree-regular.ttf");
-            bufMedium = loadFontBytes("assets/omix/font/codex/figtree-medium.ttf");
-            bufBold = loadFontBytes("assets/omix/font/codex/figtree-bold.ttf");
-            bufCjkMedium = loadFontBytes("assets/omix/fonts/MiSans-Medium.ttf");
-            bufCjkSemibold = loadFontBytes("assets/omix/fonts/MiSans-Semibold.ttf");
-            bufIcon = loadFontBytes("assets/omix/font/codex/lucide.ttf");
+        if (boundVg != vg || fontRegular < 0) {
+            preloadAsync();
+            if (bufRegular == null) bufRegular = loadFontBytes("assets/omix/font/codex/figtree-regular.ttf");
+            if (bufMedium == null) bufMedium = loadFontBytes("assets/omix/font/codex/figtree-medium.ttf");
+            if (bufBold == null) bufBold = loadFontBytes("assets/omix/font/codex/figtree-bold.ttf");
+            if (bufIcon == null) bufIcon = loadFontBytes("assets/omix/font/codex/lucide.ttf");
+            fontRegular = nvgCreateFontMem(vg, "harness-reg", bufRegular, false);
+            fontMedium = nvgCreateFontMem(vg, "harness-med", bufMedium, false);
+            fontBold = nvgCreateFontMem(vg, "harness-bold", bufBold, false);
+            fontIcon = nvgCreateFontMem(vg, "harness-icon", bufIcon, false);
+            boundVg = vg;
+            cjkAttached = false;
         }
-        int cjkMed = nvgCreateFontMem(vg, "harness-cjk-med", bufCjkMedium, false);
-        int cjkSemi = nvgCreateFontMem(vg, "harness-cjk-semi", bufCjkSemibold, false);
-        fontRegular = nvgCreateFontMem(vg, "harness-reg", bufRegular, false);
-        fontMedium = nvgCreateFontMem(vg, "harness-med", bufMedium, false);
-        fontBold = nvgCreateFontMem(vg, "harness-bold", bufBold, false);
-        fontIcon = nvgCreateFontMem(vg, "harness-icon", bufIcon, false);
-
-        if (cjkMed >= 0) {
-            nvgAddFallbackFontId(vg, fontRegular, cjkMed);
-            nvgAddFallbackFontId(vg, fontMedium, cjkMed);
+        // Attach the 7.7 MB CJK fallback as soon as background preload finishes without blocking the render thread.
+        if (!cjkAttached) {
+            ByteBuffer cjk = bufCjk;
+            if (cjk != null) {
+                int cjkId = nvgCreateFontMem(vg, "harness-cjk", cjk, false);
+                if (cjkId >= 0) {
+                    nvgAddFallbackFontId(vg, fontRegular, cjkId);
+                    nvgAddFallbackFontId(vg, fontMedium, cjkId);
+                    nvgAddFallbackFontId(vg, fontBold, cjkId);
+                }
+                cjkAttached = true;
+            }
         }
-        if (cjkSemi >= 0) {
-            nvgAddFallbackFontId(vg, fontBold, cjkSemi);
-        }
-        boundVg = vg;
     }
 
     private static ByteBuffer loadFontBytes(String resource) {

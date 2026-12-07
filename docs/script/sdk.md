@@ -948,6 +948,8 @@
 - `cn.omix.util.ai.codex.CodexDevTools` — `public CodexDevTools(Path workspaceRoot, CodexGameToolHost host)`
 - `cn.omix.util.ai.codex.CodexDevTools` — `public Path workspaceRoot()`
 - `cn.omix.util.ai.codex.CodexDevTools` — `public record ToolSnapshot( long worldEpoch, JsonArray definitions, List<String> toolNames, String gameContext, String toolContext )`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public List<String> localToolNames()`
+- `cn.omix.util.ai.codex.CodexDevTools` — `public java.util.concurrent.CompletableFuture<ToolSnapshot> captureSnapshotAsync()`
 - `cn.omix.util.ai.codex.CodexDevTools` — `public ToolSnapshot captureSnapshot()`
 - `cn.omix.util.ai.codex.CodexDevTools` — `public JsonArray localDefinitions()`
 - `cn.omix.util.ai.codex.CodexDevTools` — `public String instructions(ToolSnapshot snapshot)`
@@ -1518,7 +1520,6 @@
 - `cn.omix.util.node.NodePlatform` — `public String id()`
 - `cn.omix.util.node.NodePlatform` — `public boolean windows()`
 - `cn.omix.util.node.NodePlatform` — `public static NodePlatform current()`
-- `cn.omix.util.node.NodePlatform` — `public static NodePlatform fromMcef(MCEFPlatform platform)`
 - `cn.omix.util.node.NodePlatform` — `public static NodePlatform detect(String osName, String architecture)`
 - `cn.omix.util.node.NodeRuntimeDescriptor` — `cn.omix.util.node.NodeRuntimeDescriptor`
 - `cn.omix.util.node.NodeRuntimeDescriptor` — `public record NodeRuntimeDescriptor( String version, NodePlatform platform, String distributionPath, String sha256, String archiveEntry )`
@@ -3257,7 +3258,6 @@
 - `cn.omix.util.webui.WebPanelLayout` — `public record WebPanelLayout( int x, int y, int width, int height, int cornerRadius )`
 - `cn.omix.util.webui.WebPanelLayout` — `public static WebPanelLayout current()`
 - `cn.omix.util.webui.WebPanelLayout` — `public static WebPanelLayout calculate( int framebufferWidth, int framebufferHeight, double guiScale )`
-- `cn.omix.util.webui.WebPanelLayout` — `public BrowserViewport browserViewport()`
 - `cn.omix.util.world.AutoLSignals` — `cn.omix.util.world.AutoLSignals`
 - `cn.omix.util.world.AutoLSignals` — `public final class AutoLSignals`
 - `cn.omix.util.world.AutoLSignals` — `public static void status(EntityStatusS2CPacket packet)`

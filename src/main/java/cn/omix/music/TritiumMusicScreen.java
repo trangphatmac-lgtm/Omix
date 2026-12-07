@@ -1,5 +1,7 @@
 package cn.omix.music;
 
+import cn.omix.Client;
+import cn.omix.module.impl.render.MusicPlayer;
 import cn.omix.util.webui.WebPanelLayout;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -10,12 +12,13 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 import tritium.desktop.input.DesktopKeyboard;
 import tritium.desktop.input.DesktopMouse;
+import tritium.desktop.input.DesktopTextInput;
 
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.lwjgl.glfw.GLFW.GLFW_REPEAT;
 
-final class TritiumMusicScreen extends Screen {
+public final class TritiumMusicScreen extends Screen {
     private final TritiumMusicRuntime runtime;
     private final Screen parent;
     private final boolean fullscreen;
@@ -59,6 +62,14 @@ final class TritiumMusicScreen extends Screen {
     @Override
     public void close() {
         client.setScreen(parent);
+    }
+
+    public boolean closeOnShortcut(int key) {
+        if (key <= 0 || DesktopTextInput.hasFocusedField()) return false;
+        MusicPlayer player = Client.instance.getModuleManager().getModule(MusicPlayer.class);
+        if (player == null || key != player.getKey()) return false;
+        close();
+        return true;
     }
 
     @Override

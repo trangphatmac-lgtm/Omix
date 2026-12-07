@@ -10,7 +10,7 @@ public record BrowserPreparationProgress(
             new BrowserPreparationProgress("Waiting", -1.0F, 0L, 0L);
 
     public BrowserPreparationProgress {
-        task = task == null || task.isBlank() ? "Preparing Chromium" : task;
+        task = task == null || task.isBlank() ? "Preparing runtime" : task;
         progress = progress < 0.0F ? -1.0F : Math.min(1.0F, progress);
         bytesRead = Math.max(0L, bytesRead);
         totalBytes = Math.max(0L, totalBytes);

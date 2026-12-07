@@ -56,7 +56,6 @@
     "MixinStatusEffectFogModifier",
     "MixinTextRenderer",
     "MixinWorldRenderer",
-    "MixinWindow",
     "accessor.BlockItemAccessor",
     "accessor.ClientPlayerEntityAccessor",
     "accessor.ClientPlayerInteractionManagerAccessor",

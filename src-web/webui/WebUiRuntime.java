@@ -1,45 +1,38 @@
 package im.webui;
 
 import cn.omix.Client;
+import cn.omix.ui.panel.PanelClickGuiScreen;
+import cn.omix.ui.script.ScriptManagerScreen;
 import com.google.gson.JsonObject;
-import im.webui.backend.Browser;
-import im.webui.backend.BrowserBackendManager;
-import im.webui.backend.BrowserLoadState;
-import im.webui.backend.BrowserPreparationProgress;
-import im.webui.backend.BrowserViewport;
-import im.webui.backend.BrowserSettings;
-import im.webui.backend.input.BrowserInputRouter;
-import im.webui.interop.InteropServer;
-import im.webui.interop.InteropResponse;
 import im.webui.interop.ClickGuiInteropBridge;
+import im.webui.interop.InteropResponse;
+import im.webui.interop.InteropServer;
 import im.webui.interop.PersistentLocalStorage;
-import im.webui.render.BrowserRenderer;
-import im.webui.screen.WebUiScreen;
-import im.webui.screen.WebScreenManager;
 import im.webui.screen.WebScreenOpenResult;
 import im.webui.screen.WebScreenType;
 import im.webui.theme.WebThemeManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import io.netty.handler.codec.http.HttpResponseStatus;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Util;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
+/**
+ * Headless local HTTP + WebSocket interop server powering {@code .webpanel},
+ * script custom web pages (opened in the system browser), and offline script docs.
+ * No embedded Chromium / MCEF runtime is used.
+ */
 public final class WebUiRuntime {
     private static final WebUiRuntime INSTANCE = new WebUiRuntime();
 
-    private final BrowserBackendManager backendManager = new BrowserBackendManager();
-    private final BrowserInputRouter inputRouter = new BrowserInputRouter(backendManager::getBrowsers);
     private final WebThemeManager themeManager = new WebThemeManager();
     private volatile WebUiState state = WebUiState.NEW;
     private volatile Throwable failure;
-    private volatile BrowserPreparationProgress preparationProgress = BrowserPreparationProgress.IDLE;
-    private final WebScreenManager screenManager = new WebScreenManager();
-    private volatile boolean openWhenReady;
     private InteropServer interopServer;
     private PersistentLocalStorage localStorage;
-    private ClickGuiInteropBridge clickGuiInteropBridge;
-    private Browser mainBrowser;
 
     private WebUiRuntime() {
     }
@@ -56,10 +49,6 @@ public final class WebUiRuntime {
         return failure;
     }
 
-    public BrowserPreparationProgress getPreparationProgress() {
-        return preparationProgress;
-    }
-
     public InteropServer getInteropServer() {
         if (interopServer == null) {
             throw new IllegalStateException("WebUI interop server has not started");
@@ -68,20 +57,40 @@ public final class WebUiRuntime {
     }
 
     public void notifyModulesChanged() {
-        if (interopServer != null) interopServer.broadcast("modulesChanged", new com.google.gson.JsonObject());
+        if (interopServer != null) {
+            interopServer.broadcast("modulesChanged", new JsonObject());
+        }
     }
 
     public WebThemeManager getThemeManager() {
         return themeManager;
     }
 
-    public BrowserBackendManager getBackendManager() {
-        return backendManager;
-    }
-
     public String getWebPanelUrl() {
         return getInteropServer().getAuthenticatedBaseUrl()
                 + "#/" + WebScreenType.CLICK_GUI.routeName();
+    }
+
+    public String getScriptPageUrl(String id, long generation) {
+        String encodedId = URLEncoder.encode(id, StandardCharsets.UTF_8);
+        return getInteropServer().getAuthenticatedUrl(
+                "/api/v1/scripts/page?id=" + encodedId + "&generation=" + generation
+        );
+    }
+
+    public String getScriptDocsUrl() {
+        return getInteropServer().getAuthenticatedUrl("/script-docs/index.html");
+    }
+
+    public void openScriptDocsInBrowser() {
+        openExternalUrl(getScriptDocsUrl());
+    }
+
+    public void openExternalUrl(String url) {
+        if (url == null || url.isBlank()) {
+            throw new IllegalArgumentException("URL is empty");
+        }
+        Util.getOperatingSystem().open(URI.create(url));
     }
 
     public void start() {
@@ -98,67 +107,13 @@ public final class WebUiRuntime {
                     webUiDirectory.resolve("local-storage.json")
             );
             localStorage.load();
-            interopServer = new InteropServer(this::getCurrentRoute, this::acknowledgeScreen);
+            interopServer = new InteropServer(() -> "none", ignored -> {});
             interopServer.start();
-            clickGuiInteropBridge = new ClickGuiInteropBridge(interopServer);
+            new ClickGuiInteropBridge(interopServer);
             new cn.omix.util.script.ScriptInteropBridge(interopServer);
             registerStorageRoutes();
             themeManager.useBundled(interopServer.getAuthenticatedBaseUrl());
-            state = WebUiState.SERVER_READY;
-            state = WebUiState.CEF_PREPARING;
-            backendManager.prepareAsync(
-                    this::startBrowserBackend,
-                    progress -> preparationProgress = progress,
-                    this::fail
-            );
-        } catch (Throwable throwable) {
-            fail(throwable);
-        }
-    }
-
-    private void startBrowserBackend() {
-        try {
-            backendManager.getBackend().start();
-            preparationProgress = BrowserPreparationProgress.determinate("Chromium initialized", 1.0F);
-            state = WebUiState.CEF_READY;
-            mainBrowser = backendManager.getBackend().createBrowser(
-                    // Warm the most frequently opened panel before the first key press.
-                    themeManager.getScreenUrl(WebScreenType.CLICK_GUI),
-                    BrowserViewport.fullFrame(),
-                    BrowserSettings.DEFAULT,
-                    (short) 0,
-                    this::acceptsMainBrowserInput
-            );
-            mainBrowser.setVisible(false);
-            state = WebUiState.BROWSER_LOADING;
-        } catch (Throwable throwable) {
-            fail(throwable);
-        }
-    }
-
-    public void onFrame() {
-        if (state == WebUiState.STOPPED || state == WebUiState.FAILED) {
-            return;
-        }
-        try {
-            backendManager.update();
-            if (mainBrowser != null) {
-                for (Browser browser : backendManager.getBrowsers()) {
-                    browser.update();
-                }
-                if (state == WebUiState.BROWSER_LOADING
-                        && mainBrowser.isInitialized()
-                        && mainBrowser.getState().status() == BrowserLoadState.Status.SUCCESS) {
-                    state = WebUiState.READY;
-                    JsonObject event = new JsonObject();
-                    event.addProperty("state", "ready");
-                    interopServer.broadcast("browserReady", event);
-                    if (openWhenReady) {
-                        WebScreenType pendingType = screenManager.current();
-                        activateScreen(pendingType == null ? WebScreenType.CLICK_GUI : pendingType);
-                    }
-                }
-            }
+            state = WebUiState.READY;
         } catch (Throwable throwable) {
             fail(throwable);
         }
@@ -174,154 +129,45 @@ public final class WebUiRuntime {
     }
 
     public WebScreenOpenResult openScreen(WebScreenType type) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (state == WebUiState.FAILED || state == WebUiState.STOPPED) {
-            Client.logger.error("Cannot open WebUI screen {} while runtime is {}", type.routeName(), state);
+        if (type == null) {
             return WebScreenOpenResult.FAILED;
         }
-        if (state != WebUiState.READY) {
-            openWhenReady = true;
-            screenManager.open(type);
-            if (!(client.currentScreen instanceof WebUiScreen screen)
-                    || !screen.getType().equals(type)) {
-                client.setScreen(new WebUiScreen(client.currentScreen, type));
-            }
-            Client.logger.info("WebUI is {}, screen {} will open when ready", state, type.routeName());
-            return WebScreenOpenResult.QUEUED;
-        }
-
-        activateScreen(type);
-        return WebScreenOpenResult.OPENED;
-    }
-
-    private void activateScreen(WebScreenType type) {
         MinecraftClient client = MinecraftClient.getInstance();
-        openWhenReady = false;
-        if (!type.equals(screenManager.current())) {
-            screenManager.open(type);
+        if (type.equals(WebScreenType.SCRIPTS)) {
+            client.setScreen(new ScriptManagerScreen());
+            return WebScreenOpenResult.OPENED;
         }
-        boolean needsAcknowledgement = !screenManager.isAcknowledged();
-        Browser browser = mainBrowser;
-        String screenUrl = themeManager.getScreenUrl(type);
-        if (!screenUrl.equals(browser.getUrl())) {
-            browser.setUrl(screenUrl);
-        } else if (type.equals(WebScreenType.CLICK_GUI)
-                && browser.getState().status() == BrowserLoadState.Status.FAILURE) {
-            // Reopening also provides recovery if navigation itself failed.
-            browser.reload();
-        } else if (needsAcknowledgement && !type.equals(WebScreenType.CLICK_GUI)) {
-            // The shared browser may have loaded its route while hidden and exhausted the
-            // front-end acknowledgement retries. ClickGUI re-acknowledges on visibility
-            // changes and retains its loaded document instead of reloading on every open.
-            browser.forceReload();
+        if (type.equals(WebScreenType.CLICK_GUI)) {
+            client.setScreen(new PanelClickGuiScreen());
+            return WebScreenOpenResult.OPENED;
         }
-        browser.setVisible(true);
-        if (!(client.currentScreen instanceof WebUiScreen screen)
-                || !screen.getType().equals(type)) {
-            client.setScreen(new WebUiScreen(client.currentScreen, type));
+        if (state != WebUiState.READY || interopServer == null) {
+            Client.logger.error("Cannot open external page {} while runtime is {}", type.routeName(), state);
+            return WebScreenOpenResult.FAILED;
         }
-    }
-
-    public void closeScreen() {
-        openWhenReady = false;
-        if (mainBrowser != null) {
-            mainBrowser.setVisible(false);
+        try {
+            openExternalUrl(themeManager.getScreenUrl(type));
+            return WebScreenOpenResult.OPENED;
+        } catch (Throwable throwable) {
+            Client.logger.error("Failed to open external browser for route {}", type.routeName(), throwable);
+            return WebScreenOpenResult.FAILED;
         }
-        screenManager.close();
-    }
-
-    public void beginScreenCloseAnimation() {
-        if (interopServer == null) {
-            return;
-        }
-        JsonObject event = new JsonObject();
-        event.addProperty("route", getCurrentRoute());
-        interopServer.broadcast("screenClosing", event);
-    }
-
-    public boolean isBrowserTextureReady() {
-        return state == WebUiState.READY
-                && screenManager.current() != null
-                && mainBrowser != null
-                && mainBrowser.isVisible()
-                && mainBrowser.isTextureReady();
-    }
-
-    public void render(DrawContext context) {
-        BrowserRenderer.renderAll(context, backendManager.getBrowsers());
-    }
-
-    public void resize(int width, int height) {
-        for (Browser browser : backendManager.getBrowsers()) {
-            browser.setViewport(browser.getViewport().resized(width, height));
-        }
-    }
-
-    public void mouseButton(int button, int action) {
-        // CEF does not reliably expose GLFW side buttons as DOM mouse events.
-        // Deliver their original indices to the ClickGUI binding control directly.
-        if (button >= 2 && button <= 7 && interopServer != null
-                && MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                && screen.getType().equals(WebScreenType.CLICK_GUI)) {
-            if (action == 1) {
-                JsonObject event = new JsonObject();
-                event.addProperty("button", button);
-                interopServer.broadcast("mouseBindingInput", event);
-            }
-            return;
-        }
-        inputRouter.mouseButton(button, action);
-    }
-
-    public void mouseMoved(double windowX, double windowY) {
-        inputRouter.mouseMoved(windowX, windowY);
-    }
-
-    public void mouseScrolled(double vertical) {
-        inputRouter.mouseScrolled(vertical);
-    }
-
-    public void key(int keyCode, int scanCode, int action, int modifiers) {
-        inputRouter.key(keyCode, scanCode, action, modifiers);
-    }
-
-    public void character(int codePoint, int modifiers) {
-        inputRouter.character(codePoint, modifiers);
     }
 
     public void stop() {
         if (state == WebUiState.STOPPED) {
             return;
         }
-        closeScreen();
-        backendManager.stop();
         if (interopServer != null) {
             interopServer.stop();
         }
-        mainBrowser = null;
         state = WebUiState.STOPPED;
-    }
-
-    private boolean acceptsMainBrowserInput() {
-        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen;
-    }
-
-    private String getCurrentRoute() {
-        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen
-                ? screenManager.currentRoute()
-                : "none";
-    }
-
-    private void acknowledgeScreen(String name) {
-        if (screenManager.acknowledge(name)) {
-            Client.logger.info("WebUI screen acknowledged by browser");
-        }
     }
 
     private void fail(Throwable throwable) {
         failure = throwable;
         state = WebUiState.FAILED;
-        Client.logger.error("WebUI framework failed", throwable);
+        Client.logger.error("WebUI interop server failed", throwable);
     }
 
     private void registerStorageRoutes() {
@@ -363,15 +209,7 @@ public final class WebUiRuntime {
                 return InteropResponse.text(HttpResponseStatus.INTERNAL_SERVER_ERROR, "Storage write failed");
             }
         });
-        routes.post("/api/v1/client/closeScreen", ignored -> {
-            MinecraftClient client = MinecraftClient.getInstance();
-            client.execute(() -> {
-                if (client.currentScreen instanceof WebUiScreen screen) {
-                    screen.close();
-                }
-            });
-            return InteropResponse.noContent();
-        });
+        routes.post("/api/v1/client/closeScreen", ignored -> InteropResponse.noContent());
         routes.delete("/api/v1/client/localStorage", request -> {
             String key = firstQueryValue(request.query(), "key");
             if (key == null) {

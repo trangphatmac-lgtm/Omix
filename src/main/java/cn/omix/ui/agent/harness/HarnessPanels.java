@@ -507,9 +507,9 @@ public final class HarnessPanels {
     public static void drawRightPanel(HarnessAgentScreen s, float x, float y, float w, float h) {
         HarnessTheme t = s.theme();
 
-        // Top DockKit Tab Bar (below Omix switcher bar height so nothing collides: y+42)
-        float topPad = 42f;
-        float tabBarH = 34f;
+        // Top DockKit Tab Bar (aligned cleanly with top-right panel controls)
+        float topPad = 6f;
+        float tabBarH = 36f;
         HarnessNvg.rect(x, y + topPad + tabBarH - 1f, w, 1f, t.borderL2);
 
         float tx = x + 12f;

@@ -809,7 +809,8 @@ public final class AutoL extends Module {
                 "你这个cps像ac，瞄准像aimassist，不要再开挂了好吗。" ,
                 "你知道开挂是违发的吗？我已经抱紧了，你就等着进去吧。" ,
                 "这个H'ub改一下就可以当内步了。",
-                "你的velocity似乎有些松弛[笑哭]但是Backtrack又补齐了这一点"
+                "你的velocity似乎有些松弛[笑哭]但是Backtrack又补齐了这一点",
+                "余承东：剩1%的电量还可以刷剧50分钟"
         };
     }
 

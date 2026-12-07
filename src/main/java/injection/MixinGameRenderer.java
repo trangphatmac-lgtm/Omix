@@ -7,7 +7,6 @@ import cn.omix.module.impl.render.NoHurtCam;
 import cn.omix.module.impl.render.Zoom;
 import cn.omix.util.IMinecraft;
 import com.llamalad7.mixinextras.sugar.Local;
-import im.webui.WebUiRuntime;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
@@ -33,7 +32,6 @@ public abstract class MixinGameRenderer implements IMinecraft {
     private void omix$driveWebUi(CallbackInfo ci) {
         cn.omix.util.opai.layout.HudLayouts.INSTANCE.beginFrame();
         cn.omix.util.opai.island.DynamicIslandManager.beginExtraction();
-        WebUiRuntime.getInstance().onFrame();
         cn.omix.util.sigma.SigmaRearView.get().prepareFrame();
         cn.omix.util.sigma.SigmaMaskEffect.releaseUnused();
         cn.omix.util.sigma.SigmaBlur.releaseUnused();

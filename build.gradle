@@ -78,10 +78,6 @@ tasks.withType(Jar).configureEach {
 
 
 repositories {
-    maven {
-        name = "CCBlueX Releases"
-        url = uri("https://maven.ccbluex.net/releases")
-    }
     mavenCentral()
 }
 
@@ -112,12 +108,8 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    modImplementation "net.ccbluex:mcef:3.3.0-1.21.11"
-    include "net.ccbluex:mcef:3.3.0-1.21.11"
-
-    // MCEF declares OkHttp as a runtime dependency. Loom's include configuration is
-    // deliberately non-transitive, so these must be nested explicitly for production
-    // launchers (the IntelliJ runtime classpath otherwise hides the missing dependency).
+    // CookieJar uses OkHttp. Loom's include configuration is deliberately non-transitive,
+    // so OkHttp and its runtime dependencies must be nested explicitly for production launchers.
     implementation "com.squareup.okhttp3:okhttp:4.12.0"
     include "com.squareup.okhttp3:okhttp:4.12.0"
     implementation "com.squareup.okio:okio-jvm:3.6.0"
@@ -473,7 +465,6 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
 
     doLast {
         def requiredNestedJars = [
-                "mcef-3.3.0-1.21.11.jar",
                 "okhttp-4.12.0.jar",
                 "okio-jvm-3.6.0.jar",
                 "kotlin-stdlib-1.9.10.jar",
@@ -490,6 +481,10 @@ def verifyWebUiRuntimeBundle = tasks.register("verifyWebUiRuntimeBundle") {
             }
             if (!missing.isEmpty()) {
                 throw new GradleException("WebUI runtime dependencies missing from ${archive.name}: ${missing}")
+            }
+            def leakedMcef = zip.entries().find { !it.directory && it.name.toLowerCase(java.util.Locale.ROOT).contains("mcef") }
+            if (leakedMcef != null) {
+                throw new GradleException("Removed MCEF dependency leaked into ${archive.name}: ${leakedMcef.name}")
             }
             if (zip.getEntry("assets/omix/webui/webui.zip") == null) {
                 throw new GradleException("Combined WebUI bundle missing from ${archive.name}")

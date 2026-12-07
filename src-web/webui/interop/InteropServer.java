@@ -102,6 +102,14 @@ public final class InteropServer {
         return getBaseUrl() + "/?" + AUTH_PARAM + "=" + authCode;
     }
 
+    public String getAuthenticatedUrl(String pathWithQuery) {
+        String normalized = (pathWithQuery == null || pathWithQuery.isEmpty())
+                ? "/"
+                : (pathWithQuery.startsWith("/") ? pathWithQuery : "/" + pathWithQuery);
+        String separator = normalized.contains("?") ? "&" : "?";
+        return getBaseUrl() + normalized + separator + AUTH_PARAM + "=" + authCode;
+    }
+
     public InteropRouteRegistry getRoutes() {
         return routes;
     }

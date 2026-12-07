@@ -1,7 +1,6 @@
 package cn.omix.util.node;
 
 import org.junit.jupiter.api.Test;
-import net.ccbluex.liquidbounce.mcef.MCEFPlatform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -16,16 +15,6 @@ class NodePlatformTest {
         assertEquals(NodePlatform.MACOS_ARM64, NodePlatform.detect("Mac OS X", "arm64"));
         assertEquals(NodePlatform.LINUX_X64, NodePlatform.detect("Linux", "amd64"));
         assertEquals(NodePlatform.LINUX_ARM64, NodePlatform.detect("Linux", "aarch64"));
-    }
-
-    @Test
-    void mapsEveryMcefPlatform() {
-        assertEquals(NodePlatform.WINDOWS_X64, NodePlatform.fromMcef(MCEFPlatform.WINDOWS_AMD64));
-        assertEquals(NodePlatform.WINDOWS_ARM64, NodePlatform.fromMcef(MCEFPlatform.WINDOWS_ARM64));
-        assertEquals(NodePlatform.MACOS_X64, NodePlatform.fromMcef(MCEFPlatform.MACOS_AMD64));
-        assertEquals(NodePlatform.MACOS_ARM64, NodePlatform.fromMcef(MCEFPlatform.MACOS_ARM64));
-        assertEquals(NodePlatform.LINUX_X64, NodePlatform.fromMcef(MCEFPlatform.LINUX_AMD64));
-        assertEquals(NodePlatform.LINUX_ARM64, NodePlatform.fromMcef(MCEFPlatform.LINUX_ARM64));
     }
 
     @Test

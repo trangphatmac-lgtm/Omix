@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 final class TritiumMusicRuntime {
     static final TritiumMusicRuntime INSTANCE = new TritiumMusicRuntime();
-    private static final float HALF_SCREEN_UI_SCALE_MULTIPLIER = 1.35f;
+    private static final float HALF_SCREEN_UI_SCALE_MULTIPLIER = 1.25f;
     private final MinecraftClient client = MinecraftClient.getInstance();
     private MusicRenderTarget target;
     private MusicGameHud hud;
@@ -55,6 +55,7 @@ final class TritiumMusicRuntime {
         DesktopWindow.setVisible(false);
         DesktopWindow.setCursorShape(org.lwjgl.glfw.GLFW.GLFW_ARROW_CURSOR);
         if (initialized) {
+            // Keep the desktop screen and its navigation state live while the panel is hidden.
             TritiumMusicDesktopApp.clearInput();
             DesktopAppState.background().pause();
         }

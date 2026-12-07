@@ -227,16 +227,22 @@ public final class CodexAgentBackend implements AgentBackend {
         }
         recomputeIdleState();
         restoreLatestSession();
-        cachedToolNames = devTools.captureSnapshot().toolNames();
+        cachedToolNames = devTools.localToolNames();
+        refreshToolCatalogAsync();
     }
 
     @Override
     public void refresh() {
         reloadProvider();
-        try {
-            cachedToolNames = devTools.captureSnapshot().toolNames();
-        } catch (Exception ignored) {
-        }
+        refreshToolCatalogAsync();
+    }
+
+    private void refreshToolCatalogAsync() {
+        devTools.captureSnapshotAsync().thenAccept(snapshot -> {
+            if (snapshot != null && snapshot.toolNames() != null && !snapshot.toolNames().isEmpty()) {
+                cachedToolNames = snapshot.toolNames();
+            }
+        });
     }
 
     private void recomputeIdleState() {

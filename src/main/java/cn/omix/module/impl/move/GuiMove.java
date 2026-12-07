@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import im.webui.screen.WebUiScreen;
+import cn.omix.ui.script.ScriptManagerScreen;
 
 @Getter
 public class GuiMove extends Module {
@@ -22,7 +22,7 @@ public class GuiMove extends Module {
     public void onUpdate(UpdateEvent event) {
         if (mc.player == null) return;
 
-        if (mc.currentScreen instanceof WebUiScreen) {
+        if (mc.currentScreen instanceof ScriptManagerScreen) {
             return;
         }
         if (mc.currentScreen != null && !(mc.currentScreen instanceof ChatScreen) && !(mc.currentScreen instanceof DeathScreen)) {

@@ -82,7 +82,8 @@ class ScriptDependenciesTest {
 
     @Test void bundledDefaultsDescribeBuildDependenciesWithoutUnrelatedMods() throws Exception {
         var defaults = ScriptDependencies.defaults();
-        assertTrue(defaults.mods().containsAll(List.of("omix", "minecraft", "fabricloader", "fabric-api", "mcef")));
+        assertTrue(defaults.mods().containsAll(List.of("omix", "minecraft", "fabricloader", "fabric-api")));
+        assertFalse(defaults.mods().contains("mcef"));
         assertFalse(defaults.mods().contains("sodium"));
         assertFalse(defaults.mods().contains("iris"));
         assertTrue(defaults.libraries().contains("gson-2.13.2.jar"));

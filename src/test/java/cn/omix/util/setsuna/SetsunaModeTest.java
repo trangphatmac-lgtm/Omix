@@ -19,8 +19,8 @@ class SetsunaModeTest {
             field.setAccessible(true); values.add((Value) field.get(gui));
         }
         var mode = (ModeValue) values.stream().filter(value -> value.getName().equals("Mode")).findFirst().orElseThrow();
-        assertEquals("Web", mode.getValue());
-        assertArrayEquals(new String[]{"Web", "Remix", "Sigma", "Skeet", "Setsuna", "Opai", "Neverlose"}, mode.getModes());
+        assertEquals("Panel", mode.getValue());
+        assertArrayEquals(new String[]{"Panel", "Remix", "Sigma", "Skeet", "Setsuna", "Opai", "Neverlose"}, mode.getModes());
         List<Value> options = values.stream().filter(value -> value.getName().startsWith("Setsuna ")).toList();
         assertEquals(4, options.size()); assertTrue(options.stream().noneMatch(Value::isVisible));
         mode.setValue("Setsuna"); assertTrue(options.stream().allMatch(Value::isVisible));

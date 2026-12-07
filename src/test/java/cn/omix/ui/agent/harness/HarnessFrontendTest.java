@@ -12,12 +12,17 @@ import cn.omix.ui.agent.harness.HarnessPrefs.AutomationTask;
 import cn.omix.ui.agent.harness.HarnessPrefs.PresetMode;
 import cn.omix.util.ai.agent.AgentFrontendType;
 import cn.omix.util.ai.agent.AgentMessage;
+import cn.omix.util.ai.codex.CodexAgentBackend;
+import cn.omix.util.ai.codex.CodexGameToolHost;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import im.webui.screen.WebScreenType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.nanovg.NanoVG.NVG_HOLE;
@@ -106,5 +111,46 @@ class HarnessFrontendTest {
         assertTrue(reloaded.isPinned("s-1"));
         assertEquals(1, reloaded.automations().size());
         assertEquals("每日巡检", reloaded.automations().getFirst().title());
+    }
+
+    @Test
+    void codexEnsureLoadedDoesNotBlockMainThreadWhenBridgeSnapshotIsPending(@TempDir Path tempDir) {
+        CompletableFuture<CodexGameToolHost.Snapshot> pendingSnapshot = new CompletableFuture<>();
+        CodexGameToolHost slowHost = new CodexGameToolHost() {
+            @Override
+            public CompletableFuture<Snapshot> captureSnapshot() {
+                return pendingSnapshot;
+            }
+
+            @Override
+            public CompletableFuture<JsonElement> execute(String callId, String agentId, long worldEpoch,
+                                                          String name, JsonObject arguments) {
+                return CompletableFuture.failedFuture(new UnsupportedOperationException());
+            }
+
+            @Override
+            public void cancelCall(String callId) {
+            }
+
+            @Override
+            public void releaseAgent(String agentId) {
+            }
+
+            @Override
+            public String clientReference() {
+                return "";
+            }
+        };
+
+        try (CodexAgentBackend backend = new CodexAgentBackend(
+                tempDir.resolve("codex"), tempDir.resolve("workspace"), slowHost, Runnable::run)) {
+            long startMs = System.currentTimeMillis();
+            backend.ensureLoaded();
+            long elapsedMs = System.currentTimeMillis() - startMs;
+            assertTrue(elapsedMs < 500L, "ensureLoaded() must not block UI thread waiting on bridge snapshot, took " + elapsedMs + "ms");
+            assertFalse(backend.toolNames().isEmpty(), "Local tools must be immediately available before bridge snapshot completes");
+        } finally {
+            pendingSnapshot.cancel(true);
+        }
     }
 }

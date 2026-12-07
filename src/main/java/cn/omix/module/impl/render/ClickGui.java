@@ -6,15 +6,12 @@ import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ColorValue;
 import cn.omix.module.value.impl.NumberValue;
-import im.webui.WebUiRuntime;
-import im.webui.screen.WebScreenOpenResult;
-import im.webui.screen.WebScreenType;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.Color;
 
 public final class ClickGui extends Module {
-    private final ModeValue mode = new ModeValue("Mode", "Web", "Web", "Remix", "Sigma", "Skeet", "Setsuna", "Opai", "Neverlose");
+    private final ModeValue mode = new ModeValue("Mode", "Panel", "Panel", "Remix", "Sigma", "Skeet", "Setsuna", "Opai", "Neverlose");
     private final BoolValue setsunaDaylight = new BoolValue("Setsuna Daylight", false, () -> mode.is("Setsuna"));
     private final NumberValue setsunaBlur = new NumberValue("Setsuna Blur", 5, 0, 10, 1, () -> mode.is("Setsuna"));
     private final ColorValue setsunaAccent = new ColorValue("Setsuna Accent", new Color(166, 86, 238), () -> mode.is("Setsuna"));
@@ -25,6 +22,7 @@ public final class ClickGui extends Module {
     public int setsunaAccent() { return setsunaAccent.getValue().getRGB(); }
     public float setsunaScale() { return setsunaScale.getValue() / 100f; }
 
+    private cn.omix.ui.panel.PanelClickGuiScreen panelScreen;
     private cn.omix.ui.opai.OpaiClickGuiScreen opaiScreen;
     private cn.omix.ui.neverlose.NeverloseClickGuiScreen neverloseScreen;
     public static cn.omix.util.opai.clickgui.OpaiStyle.Palette currentOpaiPalette() {
@@ -52,11 +50,8 @@ public final class ClickGui extends Module {
         } else if (mode.is("Remix")) {
             mc.setScreen(instance.getClickGuiScreen());
         } else {
-            WebScreenOpenResult result = WebUiRuntime.getInstance().openScreen(WebScreenType.CLICK_GUI);
-            if (result == WebScreenOpenResult.FAILED) {
-                // Keep the native ClickGUI available if CEF cannot start.
-                mc.setScreen(instance.getClickGuiScreen());
-            }
+            if (panelScreen == null) panelScreen = new cn.omix.ui.panel.PanelClickGuiScreen();
+            mc.setScreen(panelScreen);
         }
         toggle();
     }
