@@ -8,7 +8,6 @@ public record WebScreenType(String routeName, boolean inGame) {
 
     public static final WebScreenType SCRIPT_PAGE = register(new WebScreenType("script-page", true));
     public static final WebScreenType SCRIPTS = register(new WebScreenType("scripts", true));
-    public static final WebScreenType AI = register(new WebScreenType("ai", true));
     public static final WebScreenType CLICK_GUI = register(new WebScreenType("clickgui", true));
 
     public WebScreenType {

@@ -6,7 +6,7 @@ import java.util.Locale;
  * Available AI Agent frontends. Any frontend can be paired with any {@link AgentBackendType}.
  */
 public enum AgentFrontendType {
-    HARNESS("Harness", "DeepSeek Harness", "WebUI"),
+    HARNESS("Harness", "DeepSeek Harness", "Native"),
     CODEX("Codex", "Codex", "Native"),
     ZCODE("ZCode", "ZCode", "Native");
 

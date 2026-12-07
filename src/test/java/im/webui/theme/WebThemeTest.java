@@ -15,8 +15,8 @@ class WebThemeTest {
         );
 
         assertEquals(
-                "http://127.0.0.1:1234/?omix_code=secret#/ai",
-                theme.screenUrl(WebScreenType.AI)
+                "http://127.0.0.1:1234/?omix_code=secret#/scripts",
+                theme.screenUrl(WebScreenType.SCRIPTS)
         );
     }
 }

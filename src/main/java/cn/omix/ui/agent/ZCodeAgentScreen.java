@@ -115,7 +115,7 @@ public class ZCodeAgentScreen extends CodexAgentScreen {
         menuRow(g, 140, AgentIcons.CALENDAR_CLOCK, "Backend · " + backend().type().modeName(),
                 hub.activeBackendType() == AgentBackendType.CODEX ? "→ Harness" : "→ Codex",
                 false, this::toggleBackend, () -> accountOpen = true);
-        menuRow(g, 185, AgentIcons.BLOCKS, "Switch UI", "Codex / Web", false,
+        menuRow(g, 185, AgentIcons.BLOCKS, "Switch UI", "Codex / Harness", false,
                 () -> switchFrontend(AgentFrontendType.CODEX),
                 () -> switchFrontend(AgentFrontendType.HARNESS));
         AgentRender2D.rect(g, p(1), p(220), p(364), 1, c(DIVIDER));

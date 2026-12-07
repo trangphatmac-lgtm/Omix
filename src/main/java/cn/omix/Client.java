@@ -29,10 +29,11 @@ public class Client implements IMinecraft {
     public static Logger logger;
 
     public static String name = "Omix";
-    public static String version = "261206-SNAPSHOT";
+    public static String version = "261207-SNAPSHOT";
 
     private cn.omix.script.ScriptManager scriptManager;
     private cn.omix.util.ai.MinecraftGameBridge gameBridge;
+    private cn.omix.util.ai.HarnessRuntime harnessRuntime;
     private cn.omix.util.ai.agent.AgentHub agentHub;
     private cn.omix.util.llm.LlmConfigManager llmConfigManager;
     private cn.omix.util.llm.GameLlmService llmService;
@@ -89,7 +90,9 @@ public class Client implements IMinecraft {
     private void initAgentHub() {
         try {
             Path aiRoot = mc.runDirectory.toPath().resolve(name).resolve("ai");
+            Path musicCache = mc.runDirectory.toPath().resolve(name).resolve("music");
             Path workspaceDir = mc.runDirectory.toPath().resolve("Workspace");
+            harnessRuntime = new cn.omix.util.ai.HarnessRuntime(aiRoot, musicCache, workspaceDir);
             var toolHost = gameBridge != null
                     ? gameBridge.asCodexToolHost()
                     : cn.omix.util.ai.codex.CodexGameToolHost.NONE;
@@ -97,7 +100,7 @@ public class Client implements IMinecraft {
                     aiRoot.resolve("codex"), workspaceDir, toolHost, mc::execute);
             var harnessBackend = new cn.omix.util.ai.agent.HarnessAgentBackend(
                     cn.omix.util.ai.agent.HarnessAgentBackend.fromRuntime(
-                            () -> WebUiRuntime.getInstance().getAiRuntime(),
+                            () -> harnessRuntime,
                             () -> gameBridge != null ? gameBridge.token() : ""));
             agentHub = new cn.omix.util.ai.agent.AgentHub(aiRoot, codexBackend, harnessBackend);
             if (gameBridge != null) gameBridge.setAgentDelegate(agentHub);
@@ -112,19 +115,9 @@ public class Client implements IMinecraft {
     private void openAgentFrontend(cn.omix.util.ai.agent.AgentFrontendType frontend) {
         if (agentHub == null) return;
         switch (frontend) {
+            case HARNESS -> mc.setScreen(new cn.omix.ui.agent.HarnessAgentScreen(agentHub));
             case CODEX -> mc.setScreen(new cn.omix.ui.agent.CodexAgentScreen(agentHub));
             case ZCODE -> mc.setScreen(new cn.omix.ui.agent.ZCodeAgentScreen(agentHub));
-            case HARNESS -> {
-                var runtime = WebUiRuntime.getInstance();
-                var result = runtime.openAiScreen();
-                if (result == im.webui.screen.WebScreenOpenResult.QUEUED) {
-                    cn.omix.util.Util.log("&eAI WebUI is loading: " + runtime.getState());
-                } else if (result == im.webui.screen.WebScreenOpenResult.FAILED) {
-                    Throwable failure = runtime.getFailure();
-                    cn.omix.util.Util.log("&cAI WebUI failed"
-                            + (failure == null || failure.getMessage() == null ? "" : ": " + failure.getMessage()));
-                }
-            }
         }
     }
 
@@ -145,6 +138,7 @@ public class Client implements IMinecraft {
             if (translation != null) translation.close();
         }
         if (agentHub != null) agentHub.close();
+        if (harnessRuntime != null) harnessRuntime.close();
         if (gameBridge != null) gameBridge.close();
         if (scriptManager != null) scriptManager.close();
         cn.omix.music.TritiumMusic.close();

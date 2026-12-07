@@ -34,22 +34,21 @@ public final class AiCommand extends Command {
 
     @Override
     public void execute(String[] arguments) {
-        var web = WebUiRuntime.getInstance();
         String action = arguments.length == 1 ? "open" : arguments[1].toLowerCase(Locale.ROOT);
         try {
             switch (action) {
-                case "open" -> handleOpen(arguments, web);
+                case "open" -> handleOpen(arguments);
                 case "frontend", "ui" -> handleFrontend(arguments);
                 case "backend" -> handleBackend(arguments);
                 case "codex" -> handleCodex(arguments);
                 case "restart" -> {
                     requireMaxLength(arguments, 2);
-                    web.restartAi();
-                    Util.logToChat("Restarting DeepSeek Harness…");
+                    restartHarnessBackend();
+                    Util.logToChat("Restarting DeepSeek Harness backend…");
                 }
                 case "status" -> {
                     requireMaxLength(arguments, 2);
-                    showStatus(web);
+                    showStatus();
                 }
                 case "apikey" -> handleApiKey(arguments);
                 case "provider" -> handleProvider(arguments);
@@ -62,28 +61,18 @@ public final class AiCommand extends Command {
         }
     }
 
-    private void handleOpen(String[] arguments, WebUiRuntime web) {
+    private void handleOpen(String[] arguments) {
         requireMaxLength(arguments, 3);
-        AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
+        AgentHub hub = agentHub();
         if (arguments.length == 3) {
-            String target = arguments[2].toLowerCase(Locale.ROOT);
-            if ("web".equals(target) || "browser".equals(target)) {
-                sendHarnessLink(web);
-                return;
-            }
-            AgentFrontendType parsed = AgentFrontendType.parse(target);
+            AgentFrontendType parsed = AgentFrontendType.parse(arguments[2]);
             if (parsed == null) {
-                throw new IllegalArgumentException("Usage: .ai open [harness|codex|zcode|web]");
+                throw new IllegalArgumentException("Usage: .ai open [harness|codex|zcode]");
             }
-            if (hub != null) hub.openFrontend(parsed);
-            else sendHarnessLink(web);
+            hub.openFrontend(parsed);
             return;
         }
-        if (hub != null && hub.activeFrontendType() != AgentFrontendType.HARNESS) {
-            hub.openActiveFrontend();
-            return;
-        }
-        sendHarnessLink(web);
+        hub.openActiveFrontend();
     }
 
     private void handleFrontend(String[] arguments) {
@@ -176,7 +165,18 @@ public final class AiCommand extends Command {
         }
     }
 
-    private void showStatus(WebUiRuntime web) {
+    private void restartHarnessBackend() {
+        AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
+        if (hub != null) {
+            hub.harnessBackend().restart();
+            return;
+        }
+        HarnessRuntime runtime = Client.instance != null ? Client.instance.getHarnessRuntime() : null;
+        if (runtime == null) throw new IllegalStateException("Harness runtime has not initialized.");
+        runtime.restartAsync();
+    }
+
+    private void showStatus() {
         AgentHub hub = Client.instance != null ? Client.instance.getAgentHub() : null;
         if (hub != null) {
             Util.logToChat("Agent Architecture: Frontend=&b" + hub.activeFrontendType().displayName()
@@ -191,10 +191,12 @@ public final class AiCommand extends Command {
                 .count();
         Util.logToChat("Native Java LLM: &aREADY &f(" + providers.size() + " provider(s), "
                 + configuredKeys + " ready for Translation/AutoL)");
-        var runtime = web.getAiRuntime();
-        Util.logToChat("DeepSeek Harness: " + runtime.getState() + " — " + runtime.getProgress().task());
-        if (web.getAiFailure() != null) {
-            Util.logToChat("&c" + web.getAiFailure().getMessage());
+        HarnessRuntime runtime = Client.instance != null ? Client.instance.getHarnessRuntime() : null;
+        if (runtime != null) {
+            Util.logToChat("DeepSeek Harness Backend: " + runtime.getState() + " — " + runtime.getProgress().task());
+            if (runtime.getFailure() != null && runtime.getFailure().getMessage() != null) {
+                Util.logToChat("&c" + runtime.getFailure().getMessage());
+            }
         }
     }
 
@@ -439,35 +441,10 @@ public final class AiCommand extends Command {
         }
     }
 
-    private void sendHarnessLink(WebUiRuntime web) {
-        try {
-            var runtime = web.getAiRuntime();
-            if (runtime.getState() != HarnessRuntime.State.READY) {
-                Util.logToChat("Starting DeepSeek Harness… The browser link will appear when ready.");
-            }
-            runtime.startAsync().whenComplete((url, error) -> MinecraftClient.getInstance().execute(() -> {
-                if (error != null) {
-                    Util.logToChat("&cHarness is unavailable: " + error.getMessage());
-                    return;
-                }
-                // Keep the authentication token in the click action, out of visible chat/log text.
-                Text link = Text.literal(url.resolve("/").toString()).styled(style -> style
-                        .withColor(Formatting.AQUA)
-                        .withUnderline(true)
-                        .withClickEvent(new ClickEvent.OpenUrl(url)));
-                Util.logToChat(Text.empty()
-                        .append(Text.literal("Harness: ").formatted(Formatting.WHITE))
-                        .append(link));
-            }));
-        } catch (IllegalArgumentException | IllegalStateException exception) {
-            Util.logToChat("&cHarness is unavailable: " + exception.getMessage());
-        }
-    }
-
     private static void showHelp() {
         Util.logToChat("&fAI commands (Multi-Frontend × Multi-Backend Agent + Native Java LLM):");
         for (String line : List.of(
-                ".ai [open [harness|codex|zcode|web]] | status | restart",
+                ".ai [open [harness|codex|zcode]] | status | restart",
                 ".ai frontend [harness|codex|zcode] — select active Agent UI",
                 ".ai backend [harness|codex] — select active Agent backend (cross-compatible)",
                 ".ai codex [status|import <path>|logout|sync [provider]|api]",
@@ -518,7 +495,7 @@ public final class AiCommand extends Command {
         String sub = arguments[1].toLowerCase(Locale.ROOT);
         if (arguments.length == 3) {
             return switch (sub) {
-                case "open" -> List.of("harness", "codex", "zcode", "web");
+                case "open" -> List.of("harness", "codex", "zcode");
                 case "frontend", "ui" -> List.of("harness", "codex", "zcode");
                 case "backend" -> List.of("harness", "codex");
                 case "codex" -> List.of("status", "import", "logout", "sync", "api");

@@ -26,7 +26,10 @@ public final class ScriptInteropBridge {
             }
         });
         server.getRoutes().post("/api/v1/scripts/openAi", request -> {
-            net.minecraft.client.MinecraftClient.getInstance().execute(() -> im.webui.WebUiRuntime.getInstance().openAiScreen());
+            net.minecraft.client.MinecraftClient.getInstance().execute(() -> {
+                var hub = cn.omix.Client.instance != null ? cn.omix.Client.instance.getAgentHub() : null;
+                if (hub != null) hub.openActiveFrontend();
+            });
             return InteropResponse.json(HttpResponseStatus.OK, new JsonObject());
         });
         server.getRoutes().post("/api/v1/scripts/call", request -> {

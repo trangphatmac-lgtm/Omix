@@ -9,7 +9,6 @@ import cn.omix.util.ai.agent.AgentBackendType;
 import cn.omix.util.ai.agent.AgentFrontendType;
 import cn.omix.util.ai.agent.AgentHub;
 import im.webui.WebUiRuntime;
-import im.webui.screen.WebScreenOpenResult;
 import org.lwjgl.glfw.GLFW;
 
 public final class AIScreen extends Module {
@@ -50,15 +49,7 @@ public final class AIScreen extends Module {
             hub.setActiveBackend(AgentBackendType.fromModeName(backend.getValue()), false);
             hub.openFrontend(AgentFrontendType.fromModeName(frontend.getValue()));
         } else {
-            WebUiRuntime runtime = WebUiRuntime.getInstance();
-            WebScreenOpenResult result = runtime.openAiScreen();
-            if (result == WebScreenOpenResult.QUEUED) {
-                Util.log("&eAI WebUI is loading: " + runtime.getState());
-            } else if (result == WebScreenOpenResult.FAILED) {
-                Throwable failure = runtime.getFailure();
-                Util.log("&cAI WebUI failed"
-                        + (failure == null || failure.getMessage() == null ? "" : ": " + failure.getMessage()));
-            }
+            Util.log("&cAgentHub has not initialized.");
         }
         toggle();
     }

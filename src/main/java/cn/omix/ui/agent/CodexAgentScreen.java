@@ -393,7 +393,7 @@ public class CodexAgentScreen extends Screen {
                     hub.activeBackendType() == AgentBackendType.CODEX,
                     () -> switchBackend(AgentBackendType.CODEX));
             rowY += 38;
-            sidebarRow(g, dx, rowY, AgentIcons.LAPTOP, "界面 · Harness Web", null, false,
+            sidebarRow(g, dx, rowY, AgentIcons.LAPTOP, "界面 · DeepSeek Harness", null, false,
                     () -> switchFrontend(AgentFrontendType.HARNESS));
             rowY += 38;
             sidebarRow(g, dx, rowY, AgentIcons.BLOCKS, "界面 · ZCode GUI", null, false,
@@ -743,8 +743,8 @@ public class CodexAgentScreen extends Screen {
                     codexBackend().statusDetail(),
                     hub.activeBackendType() == AgentBackendType.CODEX ? "当前后端" : "点击切换",
                     () -> switchBackend(AgentBackendType.CODEX)));
-            out.add(new QuickCard(AgentIcons.LAPTOP, "前端: DeepSeek Harness Web UI",
-                    "CEF 浏览器完整 Web 界面，内置右上角前后端切换器", "打开界面",
+            out.add(new QuickCard(AgentIcons.LAPTOP, "前端: DeepSeek Harness GUI",
+                    "1:1 NanoVG 原生还原 DeepSeek Harness 界面与完整功能", "打开界面",
                     () -> switchFrontend(AgentFrontendType.HARNESS)));
             out.add(new QuickCard(AgentIcons.HOUSE, "前端: Codex GUI",
                     "1:1 桌面端原生渲染界面（当前窗口）", "当前界面",
@@ -1471,7 +1471,7 @@ public class CodexAgentScreen extends Screen {
             float btnY = y + h - 74, btnH = 46;
             drawActionButton(g, x + 28, btnY, 170, btnH, "API 设置", this::openApiSettings);
             drawActionButton(g, x + 214, btnY, 150, btnH, "清空对话", this::clearChatAction);
-            drawActionButton(g, x + 380, btnY, 190, btnH, "打开 Harness Web", () -> switchFrontend(AgentFrontendType.HARNESS));
+            drawActionButton(g, x + 380, btnY, 190, btnH, "打开 Harness 界面", () -> switchFrontend(AgentFrontendType.HARNESS));
             return;
         }
         if (acc == null) {
@@ -1522,7 +1522,7 @@ public class CodexAgentScreen extends Screen {
             drawPopupBtn(g, fieldX + 418, btnY, 140, btnH, "API 登录", 0xFF4ADE80, shown, this::openApiSettings);
 
             float hintY = btnY + btnH + 22;
-            String hint = "导入后令牌会使用 SafeStorage 加密保存于 Omix/ai/codex 目录，支持与任意前端（Harness Web / Codex / ZCode）互通。";
+            String hint = "导入后令牌会使用 SafeStorage 加密保存于 Omix/ai/codex 目录，支持与任意前端（Harness / Codex / ZCode）互通。";
             for (String line : wrap(AgentUiFont.SMALL, hint, w - 56, 3)) {
                 AgentUiFont.SMALL.drawMiddle(g, line, x + 28, hintY, c(AgentRender2D.fade(TEXT_MUTED, shown)));
                 hintY += 20;
@@ -1588,11 +1588,11 @@ public class CodexAgentScreen extends Screen {
         AgentUiFont.SMALL.drawMiddle(g, "接入工具", x + 48, cardY + 92, c(AgentRender2D.fade(TEXT_SECTION, shown)));
         AgentUiFont.SEMIBOLD.drawMiddle(g, harness.toolNames().size() + " 个（含游戏桥接 + Java 脚本系统 + 文件工具）",
                 x + 136, cardY + 92, c(AgentRender2D.fade(TEXT_SIDEBAR, shown)));
-        AgentUiFont.SMALL.drawMiddle(g, "配置提示：使用 .ai apikey <provider> <key> 或在 Harness Web UI 的 Models 页管理凭证。",
+        AgentUiFont.SMALL.drawMiddle(g, "配置提示：使用 .ai apikey <provider> <key> 或在 Harness 界面的「设置 · 模型」页管理凭证。",
                 x + 48, cardY + 132, c(AgentRender2D.fade(TEXT_MUTED, shown)));
 
         float btnY = y + h - 74, btnH = 46;
-        drawPopupBtn(g, x + 28, btnY, 174, btnH, "打开 Harness Web", 0xFF4ADE80, shown,
+        drawPopupBtn(g, x + 28, btnY, 174, btnH, "打开 Harness 界面", 0xFF4ADE80, shown,
                 () -> switchFrontend(AgentFrontendType.HARNESS));
         drawPopupBtn(g, x + 216, btnY, 150, btnH, "重启 Harness", CARD_HOVER, shown, () -> {
             harness.restart();
@@ -2237,7 +2237,7 @@ public class CodexAgentScreen extends Screen {
                 actions.add(this::toggleBackend);
                 labels.add("切换到 ZCode GUI");
                 actions.add(() -> switchFrontend(AgentFrontendType.ZCODE));
-                labels.add("切换到 Harness Web UI");
+                labels.add("切换到 DeepSeek Harness");
                 actions.add(() -> switchFrontend(AgentFrontendType.HARNESS));
             }
             default -> {

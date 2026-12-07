@@ -11,12 +11,10 @@ import im.webui.backend.BrowserSettings;
 import im.webui.backend.input.BrowserInputRouter;
 import im.webui.interop.InteropServer;
 import im.webui.interop.InteropResponse;
-import cn.omix.util.ai.HarnessRuntime;
 import im.webui.interop.ClickGuiInteropBridge;
 import im.webui.interop.PersistentLocalStorage;
 import im.webui.render.BrowserRenderer;
 import im.webui.screen.WebUiScreen;
-import cn.omix.util.webui.WebPanelLayout;
 import im.webui.screen.WebScreenManager;
 import im.webui.screen.WebScreenOpenResult;
 import im.webui.screen.WebScreenType;
@@ -40,10 +38,6 @@ public final class WebUiRuntime {
     private volatile boolean openWhenReady;
     private InteropServer interopServer;
     private PersistentLocalStorage localStorage;
-    private HarnessRuntime aiRuntime;
-    private Browser aiBrowser;
-    private Throwable aiBrowserFailure;
-    private String aiLaunchUrl;
     private ClickGuiInteropBridge clickGuiInteropBridge;
     private Browser mainBrowser;
 
@@ -85,29 +79,6 @@ public final class WebUiRuntime {
         return backendManager;
     }
 
-    public HarnessRuntime getAiRuntime() {
-        if (aiRuntime == null) throw new IllegalStateException("AI runtime has not initialized");
-        return aiRuntime;
-    }
-
-    public Throwable getAiFailure() {
-        if (aiRuntime != null && aiRuntime.getFailure() != null) return aiRuntime.getFailure();
-        if (aiBrowser != null && aiBrowser.getState().status() == BrowserLoadState.Status.FAILURE)
-            return new IllegalStateException("Harness page failed to load; press R to retry");
-        return aiBrowserFailure;
-    }
-
-    public void restartAi() {
-        if (aiBrowser != null) { aiBrowser.close(); aiBrowser = null; }
-        aiLaunchUrl = null;
-        aiBrowserFailure = null;
-        aiRuntime.restartAsync().whenComplete((url, error) -> MinecraftClient.getInstance().execute(() -> {
-            if (error == null && MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                    && screen.getType().equals(WebScreenType.AI) && state == WebUiState.READY)
-                activateScreen(WebScreenType.AI);
-        }));
-    }
-
     public String getWebPanelUrl() {
         return getInteropServer().getAuthenticatedBaseUrl()
                 + "#/" + WebScreenType.CLICK_GUI.routeName();
@@ -123,9 +94,6 @@ public final class WebUiRuntime {
                     "Omix",
                     "webui"
             );
-            aiRuntime = new HarnessRuntime(webUiDirectory.getParent().resolve("ai"),
-                    webUiDirectory.getParent().resolve("music"),
-                    webUiDirectory.getParent().getParent().resolve("Workspace"));
             localStorage = new PersistentLocalStorage(
                     webUiDirectory.resolve("local-storage.json")
             );
@@ -176,9 +144,7 @@ public final class WebUiRuntime {
             backendManager.update();
             if (mainBrowser != null) {
                 for (Browser browser : backendManager.getBrowsers()) {
-                    if (browser == aiBrowser) {
-                        try { browser.update(); } catch (Throwable error) { aiBrowserFailure = error; }
-                    } else browser.update();
+                    browser.update();
                 }
                 if (state == WebUiState.BROWSER_LOADING
                         && mainBrowser.isInitialized()
@@ -189,17 +155,13 @@ public final class WebUiRuntime {
                     interopServer.broadcast("browserReady", event);
                     if (openWhenReady) {
                         WebScreenType pendingType = screenManager.current();
-                        activateScreen(pendingType == null ? WebScreenType.AI : pendingType);
+                        activateScreen(pendingType == null ? WebScreenType.CLICK_GUI : pendingType);
                     }
                 }
             }
         } catch (Throwable throwable) {
             fail(throwable);
         }
-    }
-
-    public WebScreenOpenResult openAiScreen() {
-        return openScreen(WebScreenType.AI);
     }
 
     public WebScreenOpenResult openScreen(String routeName) {
@@ -220,7 +182,6 @@ public final class WebUiRuntime {
         if (state != WebUiState.READY) {
             openWhenReady = true;
             screenManager.open(type);
-            if (type.equals(WebScreenType.AI)) aiRuntime.startAsync();
             if (!(client.currentScreen instanceof WebUiScreen screen)
                     || !screen.getType().equals(type)) {
                 client.setScreen(new WebUiScreen(client.currentScreen, type));
@@ -229,40 +190,11 @@ public final class WebUiRuntime {
             return WebScreenOpenResult.QUEUED;
         }
 
-        if (type.equals(WebScreenType.AI) && aiRuntime.getState() != HarnessRuntime.State.READY) {
-            screenManager.open(type);
-            if (!(client.currentScreen instanceof WebUiScreen screen) || !screen.getType().equals(type))
-                client.setScreen(new WebUiScreen(client.currentScreen, type));
-            prepareAiAndActivate();
-            return WebScreenOpenResult.QUEUED;
-        }
         activateScreen(type);
         return WebScreenOpenResult.OPENED;
     }
 
     private void activateScreen(WebScreenType type) {
-        if (type.equals(WebScreenType.AI)) {
-            if (aiRuntime.getState() != HarnessRuntime.State.READY) { prepareAiAndActivate(); return; }
-            try {
-                String launchUrl = aiRuntime.getUrl().toString();
-                if (aiBrowser == null || !launchUrl.equals(aiLaunchUrl)) {
-                    if (aiBrowser != null) aiBrowser.close();
-                    aiBrowser = backendManager.getBackend().createBrowser(launchUrl, WebPanelLayout.current().browserViewport(),
-                            BrowserSettings.DEFAULT, (short) 10, this::acceptsAiBrowserInput);
-                    aiLaunchUrl = launchUrl;
-                    aiBrowserFailure = null;
-                }
-                mainBrowser.setVisible(false);
-                aiBrowser.setVisible(true);
-                screenManager.open(type);
-                openWhenReady = false;
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (!(client.currentScreen instanceof WebUiScreen screen) || !screen.getType().equals(type))
-                    client.setScreen(new WebUiScreen(client.currentScreen, type));
-            } catch (Throwable error) { aiBrowserFailure = error; }
-            return;
-        }
-        if (aiBrowser != null) aiBrowser.setVisible(false);
         MinecraftClient client = MinecraftClient.getInstance();
         openWhenReady = false;
         if (!type.equals(screenManager.current())) {
@@ -292,10 +224,8 @@ public final class WebUiRuntime {
 
     public void closeScreen() {
         openWhenReady = false;
-        WebScreenType current = screenManager.current();
-        Browser browser = current == null ? null : existingBrowserFor(current);
-        if (browser != null) {
-            browser.setVisible(false);
+        if (mainBrowser != null) {
+            mainBrowser.setVisible(false);
         }
         screenManager.close();
     }
@@ -310,13 +240,11 @@ public final class WebUiRuntime {
     }
 
     public boolean isBrowserTextureReady() {
-        WebScreenType current = screenManager.current();
-        Browser browser = current == null ? null : existingBrowserFor(current);
         return state == WebUiState.READY
-                && (!WebScreenType.AI.equals(current) || (aiRuntime.getState() == HarnessRuntime.State.READY && getAiFailure() == null))
-                && browser != null
-                && browser.isVisible()
-                && browser.isTextureReady();
+                && screenManager.current() != null
+                && mainBrowser != null
+                && mainBrowser.isVisible()
+                && mainBrowser.isTextureReady();
     }
 
     public void render(DrawContext context) {
@@ -325,11 +253,7 @@ public final class WebUiRuntime {
 
     public void resize(int width, int height) {
         for (Browser browser : backendManager.getBrowsers()) {
-            if (browser == aiBrowser) {
-                browser.setViewport(WebPanelLayout.current().browserViewport());
-            } else {
-                browser.setViewport(browser.getViewport().resized(width, height));
-            }
+            browser.setViewport(browser.getViewport().resized(width, height));
         }
     }
 
@@ -374,33 +298,12 @@ public final class WebUiRuntime {
         if (interopServer != null) {
             interopServer.stop();
         }
-        if (aiRuntime != null) aiRuntime.close();
-        aiBrowser = null;
         mainBrowser = null;
         state = WebUiState.STOPPED;
     }
 
     private boolean acceptsMainBrowserInput() {
-        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                && !screen.getType().equals(WebScreenType.AI);
-    }
-
-    private boolean acceptsAiBrowserInput() {
-        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                && screen.getType().equals(WebScreenType.AI);
-    }
-
-    private void prepareAiAndActivate() {
-        if (aiRuntime.getState() == HarnessRuntime.State.FAILED) return;
-        aiRuntime.startAsync().whenComplete((url, error) -> MinecraftClient.getInstance().execute(() -> {
-            if (error == null && state == WebUiState.READY
-                    && MinecraftClient.getInstance().currentScreen instanceof WebUiScreen screen
-                    && screen.getType().equals(WebScreenType.AI)) activateScreen(WebScreenType.AI);
-        }));
-    }
-
-    private Browser existingBrowserFor(WebScreenType type) {
-        return type.equals(WebScreenType.AI) ? aiBrowser : mainBrowser;
+        return MinecraftClient.getInstance().currentScreen instanceof WebUiScreen;
     }
 
     private String getCurrentRoute() {
