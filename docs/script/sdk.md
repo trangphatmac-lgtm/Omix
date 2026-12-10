@@ -3272,6 +3272,14 @@
 - `cn.omix.util.world.CombatDeathTracker` — `public List<String> drainDeaths()`
 - `cn.omix.util.world.CombatDeathTracker` — `public List<String> drainDeaths(Predicate<? super T> eligible)`
 - `cn.omix.util.world.CombatDeathTracker` — `public void clear()`
+- `cn.omix.util.world.ScaffoldKeepYState` — `cn.omix.util.world.ScaffoldKeepYState`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public final class ScaffoldKeepYState`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public boolean update(boolean enabled, boolean jumpPressed, boolean sneakPressed, boolean onGround, double playerY)`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public boolean isActive()`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public int getTargetY(double playerY)`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public boolean allowsPlacementY(int placedBlockY)`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public void onBlockPlaced(boolean enabled, int placedBlockY)`
+- `cn.omix.util.world.ScaffoldKeepYState` — `public void reset()`
 - `cn.omix.util.world.ScaffoldMutex` — `cn.omix.util.world.ScaffoldMutex`
 - `cn.omix.util.world.ScaffoldMutex` — `public final class ScaffoldMutex`
 - `cn.omix.util.world.ScaffoldMutex` — `public static synchronized void activate(Module other)`

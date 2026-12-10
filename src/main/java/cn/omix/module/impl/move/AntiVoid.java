@@ -8,6 +8,7 @@ import cn.omix.event.impl.TickEvent;
 import cn.omix.event.impl.WorldEvent;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
+import cn.omix.module.impl.player.LookTP;
 import cn.omix.module.impl.world.Scaffold;
 import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.module.value.impl.BoolValue;
@@ -26,7 +27,7 @@ import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class AntiVoid extends Module {
-    private final ModeValue mode = new ModeValue("Mode", "Blink", "Blink", "Motion", "TP", "Cubecraft");
+    private final ModeValue mode = new ModeValue("Mode", "Blink", "Blink", "Motion", "TP", "LookTP", "Cubecraft");
     private final NumberValue distance = new NumberValue("Distance", 5.0, 0.0, 16.0, 0.5);
     private final BoolValue disablerWhileScaffold = new BoolValue("Disabler While Scaffold", false);
 
@@ -122,6 +123,13 @@ public final class AntiVoid extends Module {
         }
         if (event.isCancelled()) return;
 
+        LookTP lookTP = mode.is("LookTP") ? getModule(LookTP.class) : null;
+        if (lookTP != null && lookTP.isClientsideTeleporting()) {
+            fallDistanceAccumulated = 0.0;
+            event.setCancelled();
+            return;
+        }
+
         updateGroundedPosition();
         Fly fly = getModule(Fly.class);
         if (mc.player.getAbilities().allowFlying || (fly != null && fly.isEnabled())) {
@@ -155,6 +163,11 @@ public final class AntiVoid extends Module {
             case "TP" -> {
                 if (lastGroundedPosition != null) {
                     mc.player.setPosition(lastGroundedPosition.x, lastGroundedPosition.y, lastGroundedPosition.z);
+                    event.setCancelled();
+                }
+            }
+            case "LookTP" -> {
+                if (lastGroundedPosition != null && lookTP != null && lookTP.teleportTo(lastGroundedPosition)) {
                     event.setCancelled();
                 }
             }

@@ -23,6 +23,7 @@ import cn.omix.util.Util;
 import cn.omix.util.misc.TimerUtil;
 import cn.omix.util.network.PacketUtil;
 import cn.omix.util.player.*;
+import cn.omix.util.world.ScaffoldKeepYState;
 import cn.omix.util.world.ScaffoldMutex;
 import cn.omix.util.world.TellyRotationState;
 import injection.accessor.ClientPlayerEntityAccessor;
@@ -66,6 +67,7 @@ public class Scaffold extends Module {
             "HypixelNew"
     );
     public static BoolValue downwards = new BoolValue("Downwards", false);
+    private final BoolValue keepY = new BoolValue("KeepY", false);
     private final BoolValue autoJump = new BoolValue("Auto Jump", false);
     private final BoolValue sprint = new BoolValue("Sprint", false);
     private final BoolValue rayCast = new BoolValue("Ray Cast", false);
@@ -84,6 +86,7 @@ public class Scaffold extends Module {
     private final NumberValue clutchGroundDistance = new NumberValue("Clutch Ground Distance", 3, 1, 20, 1, clutch::getValue);
     private final NumberValue clutchStuckTime = new NumberValue("Clutch Stuck Time (s)", 5.0F, .5F, 30.0F, .5F, clutch::getValue);
     private final TimerUtil delayTimer = new TimerUtil();
+    private final ScaffoldKeepYState keepYState = new ScaffoldKeepYState();
     private final TellyRotationState tellyRotationState = new TellyRotationState();
     private boolean canRotation;
     private boolean canPlace;
@@ -113,6 +116,7 @@ public class Scaffold extends Module {
         ScaffoldMutex.activate(getModule(ScaffoldX.class));
         rotations = null;
         onTickServerRotations = null;
+        keepYState.reset();
         tellyRotationState.reset();
         if (mc.player == null || mc.world == null) return;
 
@@ -127,6 +131,7 @@ public class Scaffold extends Module {
     public void onDisable() {
         rotations = null;
         onTickServerRotations = null;
+        keepYState.reset();
         tellyRotationState.reset();
         stopClutch(true);
         clutchTimedOut = false;
@@ -166,6 +171,7 @@ public class Scaffold extends Module {
     public void onWorld(WorldEvent event) {
         rotations = null;
         onTickServerRotations = null;
+        keepYState.reset();
         tellyRotationState.reset();
         stopClutch(false);
         clutchTimedOut = false;
@@ -203,7 +209,15 @@ public class Scaffold extends Module {
             keepYCoord = Math.floor(mc.player.getY() - 1.0);
         }
 
-        BlockPos targetBlock = BlockPos.ofFloored(mc.player.getX(), getYLevel() - (Scaffold.isDownwards() ? 1 : 0), mc.player.getZ());
+        boolean jumpPressed = mc.options.jumpKey.isPressed();
+        boolean sneakPressed = mc.options.sneakKey.isPressed();
+        keepYState.update(keepY.getValue(), jumpPressed, sneakPressed, mc.player.isOnGround(), mc.player.getY());
+
+        BlockPos targetBlock = BlockPos.ofFloored(
+                mc.player.getX(),
+                getYLevel() - (!keepYState.isActive() && Scaffold.isDownwards() ? 1 : 0),
+                mc.player.getZ()
+        );
         data = getBlockData(targetBlock);
         updateClutch();
 
@@ -492,7 +506,13 @@ public class Scaffold extends Module {
     private void place(BlockPos pos, Direction facing, Vec3d hitVec) {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
 
+        BlockPos placedPos = pos.offset(facing);
+        if (keepYState.isActive() && !keepYState.allowsPlacementY(placedPos.getY())) {
+            return;
+        }
+
         if (mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, new BlockHitResult(hitVec, facing, pos, false)) == ActionResult.SUCCESS) {
+            keepYState.onBlockPlaced(keepY.getValue(), placedPos.getY());
             if (noSwing.getValue()) {
                 PacketUtil.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
             } else {
@@ -505,6 +525,12 @@ public class Scaffold extends Module {
         if (mc.player == null) return 0.0;
 
         double posY = mc.player.getY();
+        if (keepYState.isActive()) {
+            return keepYState.getTargetY(posY);
+        }
+        if (keepY.getValue()) {
+            return posY - 1.0;
+        }
         if (!autoJump.getValue()) return posY - 1.0;
         return posY - 1.0 >= keepYCoord && Math.max(posY, keepYCoord) - Math.min(posY, keepYCoord) <= 3.0 && !mc.options.jumpKey.isPressed() ? keepYCoord : posY - 1.0;
     }
@@ -533,6 +559,8 @@ public class Scaffold extends Module {
         }
 
         if (best != null) return best.placeInfo();
+
+        if (keepYState.isActive()) return null;
 
         // During a fast ascent playerY - 1 can skip above the topmost support,
         // leaving an air layer between the requested placement and every block.

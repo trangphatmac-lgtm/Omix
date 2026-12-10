@@ -946,7 +946,7 @@ Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Blink 暂存移动包；Motion 将本次移动及玩家垂直速度设为 0.1；TP 传送到最近记录的安全位置并取消本次移动；Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。 | 模式；默认 Blink；可选 Blink / Motion / TP / Cubecraft |
+| Mode | Blink 暂存移动包；Motion 将本次移动及玩家垂直速度设为 0.1；TP 传送到最近记录的安全位置并取消本次移动；Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。 | 模式；默认 Blink；可选 Blink / Motion / TP / LookTP / Cubecraft |
 | Distance | 触发保护的下降距离，单位方块。Blink 使用相对最后安全位置的高度差，其余模式使用累计下落距离；严格超过阈值时触发。 | 数值；默认 5.0；0.0–16.0；步长 0.5 |
 | Disabler While Scaffold | Scaffold 或 ScaffoldX 开启时暂停 AntiVoid 保护，释放其暂存的数据包并重置保护状态；搭路模块关闭后自动恢复保护。 | 布尔；默认 false |
 
@@ -1890,6 +1890,7 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 | Rotation Speed | 转向最大角度步幅。 | 数值；默认 180；0–180；步长 5；显示条件：非 Rotation Mode = On tick |
 | Tower Mode | None 不自动搭高；Vanilla、NCP、Hypixel 使用各自搭高运动流程；HypixelNew 参考 Ravenb4 的 testVertTower 脚本，仅按住跳跃键且水平速度 ≤ 0.01 时生效：落地设置垂直速度 0.41999998688697815，空中垂直速度处于 [-0.09, 0] 时改为 -0.38，保留水平速度。 | 模式；默认 None；可选 None / Vanilla / NCP / Hypixel / HypixelNew |
 | Downwards | 允许向下搭路。 | 布尔；默认 false |
+| KeepY | 强制将放置方块的 Y 坐标锁定在同一高度；按住跳跃或潜行键时临时解除限制，并随新放置方块或新落脚点高度更新基准。关闭模块、切世界或关闭选项后重置。 | 布尔；默认 false |
 | Auto Jump | 自动起跳。 | 布尔；默认 false |
 | Sprint | 搭路期间允许疾跑。 | 布尔；默认 false |
 | Ray Cast | 要求射线命中放置目标。 | 布尔；默认 false |

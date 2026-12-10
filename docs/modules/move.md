@@ -213,7 +213,7 @@ Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Blink 暂存移动包；Motion 将本次移动及玩家垂直速度设为 0.1；TP 传送到最近记录的安全位置并取消本次移动；Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。 | 模式；默认 Blink；可选 Blink / Motion / TP / Cubecraft |
+| Mode | Blink 暂存移动包；Motion 将本次移动及玩家垂直速度设为 0.1；TP 传送到最近记录的安全位置并取消本次移动；Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。 | 模式；默认 Blink；可选 Blink / Motion / TP / LookTP / Cubecraft |
 | Distance | 触发保护的下降距离，单位方块。Blink 使用相对最后安全位置的高度差，其余模式使用累计下落距离；严格超过阈值时触发。 | 数值；默认 5.0；0.0–16.0；步长 0.5 |
 | Disabler While Scaffold | Scaffold 或 ScaffoldX 开启时暂停 AntiVoid 保护，释放其暂存的数据包并重置保护状态；搭路模块关闭后自动恢复保护。 | 布尔；默认 false |
 

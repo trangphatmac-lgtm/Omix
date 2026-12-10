@@ -25760,6 +25760,69 @@
     "line": 57
   },
   {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "ScaffoldKeepYState",
+    "signature": "cn.omix.util.world.ScaffoldKeepYState",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java"
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "ScaffoldKeepYState",
+    "signature": "public final class ScaffoldKeepYState",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 10
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "update",
+    "signature": "public boolean update(boolean enabled, boolean jumpPressed, boolean sneakPressed, boolean onGround, double playerY)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 16
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "isActive",
+    "signature": "public boolean isActive()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 49
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "getTargetY",
+    "signature": "public int getTargetY(double playerY)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 53
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "allowsPlacementY",
+    "signature": "public boolean allowsPlacementY(int placedBlockY)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 57
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "onBlockPlaced",
+    "signature": "public void onBlockPlaced(boolean enabled, int placedBlockY)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 61
+  },
+  {
+    "owner": "cn.omix.util.world.ScaffoldKeepYState",
+    "name": "reset",
+    "signature": "public void reset()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/ScaffoldKeepYState.java",
+    "line": 73
+  },
+  {
     "owner": "cn.omix.util.world.ScaffoldMutex",
     "name": "ScaffoldMutex",
     "signature": "cn.omix.util.world.ScaffoldMutex",
