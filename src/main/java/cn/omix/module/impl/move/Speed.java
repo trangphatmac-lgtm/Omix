@@ -24,11 +24,13 @@ import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
 import cn.omix.module.value.impl.KeyValue;
+import cn.omix.script.api.Registration;
 import cn.omix.util.Util;
 import cn.omix.util.misc.TimerSpeedUtil;
 import cn.omix.util.move.PredictionTimerBalance;
 import cn.omix.util.move.HypixelPrediction;
 import cn.omix.util.move.OldNcpSpeedMode;
+import cn.omix.util.move.RewoundFlagDisableState;
 import cn.omix.util.move.RewoundSpeedMode;
 import cn.omix.util.player.MovementUtil;
 import cn.omix.util.network.PacketUtil;
@@ -73,6 +75,8 @@ public class Speed extends Module {
             () -> mode.is("Rewound"));
     private final NumberValue rewoundDamageBoost = new NumberValue("Rewound Damage Boost", 1.5F, 1.0F, 3.0F, 0.05F,
             () -> mode.is("Rewound"));
+    private final NumberValue rewoundDisablerAfterFlag = new NumberValue("Disabler After Flag (ms)", 500.0F, 0.0F, 5000.0F, 50.0F,
+            () -> mode.is("Rewound"));
     private final BoolValue rewoundLowHop = new BoolValue("Rewound Lowhop", false, () -> mode.is("Rewound"));
     private final BoolValue rewoundCollisionPrediction = new BoolValue("Rewound Collision Prediction", true,
             () -> mode.is("Rewound") && rewoundLowHop.getValue());
@@ -96,9 +100,19 @@ public class Speed extends Module {
     private RotationRequest hypixelRotationRequest;
     private final OldNcpSpeedMode oldNcp = new OldNcpSpeedMode();
     private final RewoundSpeedMode rewound = new RewoundSpeedMode();
+    private final RewoundFlagDisableState rewoundFlagDisable = new RewoundFlagDisableState();
+    private final Object rewoundFlagRestartOwner = new Object();
+    private Registration rewoundFlagTickRegistration;
+    private Registration rewoundFlagWorldRegistration;
+    private boolean rewoundFlagAutoToggling;
 
     public Speed() {
         super("Speed", Category.Move);
+        mode.onChange((previous, current) -> {
+            if (!"Rewound".equals(current)) {
+                cancelRewoundFlagRestart();
+            }
+        });
     }
 
     private enum YawOffsetMode {
@@ -109,6 +123,11 @@ public class Speed extends Module {
 
     @Override
     public void onEnable() {
+        if (!rewoundFlagAutoToggling) {
+            cancelRewoundFlagRestart();
+        } else {
+            rewoundFlagDisable.reset();
+        }
         activeMode = mode.getValue();
         resetAddedModes();
         ticks = 0;
@@ -120,6 +139,9 @@ public class Speed extends Module {
 
     @Override
     public void onDisable() {
+        if (!rewoundFlagAutoToggling) {
+            cancelRewoundFlagRestart();
+        }
         stopMode(activeMode);
         resetAddedModes();
         activeMode = null;
@@ -180,6 +202,7 @@ public class Speed extends Module {
 
     @EventTarget
     public void onWorld(WorldEvent event) {
+        cancelRewoundFlagRestart();
         oldNcp.reset();
         rewound.reset();
         TimerSpeedUtil.clearTemporaryOverride(this);
@@ -448,7 +471,25 @@ public class Speed extends Module {
             return;
         }
         if (mode.is("Rewound") && event.getPacket() instanceof PlayerPositionLookS2CPacket) {
-            // The reference mode has no setback transition; keep its state and remain enabled.
+            if (rewoundDisablerAfterFlag.getValue().longValue() <= 0L) {
+                return;
+            }
+            var player = mc.player;
+            var world = mc.world;
+            Runnable handleFlag = () -> {
+                if (isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
+                        && mc.player == player && mc.world == world) {
+                    long disableMs = rewoundDisablerAfterFlag.getValue().longValue();
+                    if (rewoundFlagDisable.onFlag(monotonicMillis(), disableMs)) {
+                        triggerRewoundFlagDisable();
+                    }
+                }
+            };
+            if (mc.isOnThread()) {
+                handleFlag.run();
+            } else {
+                mc.execute(handleFlag);
+            }
             return;
         }
         if (!(event.getPacket() instanceof PlayerPositionLookS2CPacket) || event.isCancelled()) return;
@@ -773,5 +814,72 @@ public class Speed extends Module {
         TimerSpeedUtil.reset();
         ticks = 0;
         prediction2Timer.reset();
+    }
+
+    private void triggerRewoundFlagDisable() {
+        registerRewoundFlagWatchers();
+        rewoundFlagAutoToggling = true;
+        try {
+            setEnabled(false);
+        } finally {
+            rewoundFlagAutoToggling = false;
+        }
+        if (isEnabled()) {
+            cancelRewoundFlagRestart();
+        }
+    }
+
+    private void onRewoundFlagRestartTick(TickEvent event) {
+        if (!rewoundFlagDisable.isWaitingReEnable()) {
+            unregisterRewoundFlagWatchers();
+            return;
+        }
+        long disableMs = rewoundDisablerAfterFlag.getValue().longValue();
+        if (isEnabled() || getScriptMode() != null || !mode.is("Rewound")
+                || disableMs <= 0L
+                || mc.player == null || mc.world == null || !mc.player.isAlive()) {
+            cancelRewoundFlagRestart();
+            return;
+        }
+        if (mc.isPaused()) return;
+        if (!rewoundFlagDisable.shouldReEnable(monotonicMillis(), disableMs)) {
+            return;
+        }
+        unregisterRewoundFlagWatchers();
+        rewoundFlagAutoToggling = true;
+        try {
+            setEnabled(true);
+        } finally {
+            rewoundFlagAutoToggling = false;
+        }
+    }
+
+    private void registerRewoundFlagWatchers() {
+        unregisterRewoundFlagWatchers();
+        if (instance == null || instance.getEventManager() == null) return;
+        rewoundFlagTickRegistration = instance.getEventManager().subscribe(
+                rewoundFlagRestartOwner, TickEvent.class, 0, this::onRewoundFlagRestartTick);
+        rewoundFlagWorldRegistration = instance.getEventManager().subscribe(
+                rewoundFlagRestartOwner, WorldEvent.class, 0, ignored -> cancelRewoundFlagRestart());
+    }
+
+    private void unregisterRewoundFlagWatchers() {
+        if (rewoundFlagTickRegistration != null) {
+            rewoundFlagTickRegistration.close();
+            rewoundFlagTickRegistration = null;
+        }
+        if (rewoundFlagWorldRegistration != null) {
+            rewoundFlagWorldRegistration.close();
+            rewoundFlagWorldRegistration = null;
+        }
+    }
+
+    private void cancelRewoundFlagRestart() {
+        unregisterRewoundFlagWatchers();
+        rewoundFlagDisable.reset();
+    }
+
+    private static long monotonicMillis() {
+        return System.nanoTime() / 1_000_000L;
     }
 }

@@ -79,6 +79,8 @@ public final class NoFall extends Module {
     );
     private final NumberValue distance = new NumberValue("Distance", 3.0F, 0.0F, 20.0F, 0.5F,
             () -> !mode.is("Grim2") && !mode.is("GrimPlus") && !mode.is("Heypixel"));
+    private final NumberValue height = new NumberValue("Height", 3.0F, 0.5F, 20.0F, 0.5F,
+            () -> mode.is("CubeCraft"));
     private final NumberValue delay = new NumberValue("Delay", 0, 0, 10000, 50,
             () -> !mode.is("NoGround")
                     && !mode.is("CubeCraft")
@@ -110,6 +112,7 @@ public final class NoFall extends Module {
     private boolean blinking;
     private boolean blinkArmed;
     private double cubeCraftFallDistance;
+    private boolean cubeCraftTriggered;
     private String activeMode;
     private int lastSlot = -1;
     private long lastPlace;
@@ -193,7 +196,9 @@ public final class NoFall extends Module {
             handleReferencePacket(event);
         }
         if (event.getType() == PacketEvent.Type.Received && event.getPacket() instanceof PlayerPositionLookS2CPacket) {
-            if (!mode.is("Grim") && !mode.is("Grim2") && !mode.is("GrimPlus") && !mode.is("Heypixel")) {
+            if (mode.is("CubeCraft")) {
+                cubeCraftFallDistance = 0.0;
+            } else if (!mode.is("Grim") && !mode.is("Grim2") && !mode.is("GrimPlus") && !mode.is("Heypixel")) {
                 resetState(true);
             }
             return;
@@ -358,6 +363,7 @@ public final class NoFall extends Module {
         if (!mode.is("CubeCraft")) return;
         if (mc.player == null || mc.world == null) {
             cubeCraftFallDistance = 0.0;
+            cubeCraftTriggered = false;
             return;
         }
         if (event.isCancelled()) return;
@@ -366,15 +372,28 @@ public final class NoFall extends Module {
         if (mc.player.isOnGround() || mc.player.getAbilities().allowFlying
                 || (fly != null && fly.isEnabled())) {
             cubeCraftFallDistance = 0.0;
+            cubeCraftTriggered = false;
             return;
         }
 
-        // Match AntiVoid's accumulation, but trigger over any terrain at Distance.
+        // Accumulate fall distance while falling, then trigger once right before landing at Height.
         double motionY = mc.player.getVelocity().y;
         if (motionY >= -0.08) return;
+        double stepY = Math.min(motionY, event.getY());
         cubeCraftFallDistance -= motionY;
-        if (cubeCraftFallDistance < distance.getValue()) return;
+        if (cubeCraftTriggered) return;
+
+        double triggerHeight = height.getValue();
+        double distanceToGround = getDistanceToGround(Math.max(20.0, triggerHeight + Math.abs(stepY) + 2.0));
+        if (distanceToGround == Double.MAX_VALUE || distanceToGround < 0.0) return;
+
+        double nextDistanceToGround = Math.max(0.0, distanceToGround + stepY);
+        double projectedFallDistance = cubeCraftFallDistance + nextDistanceToGround;
+        if (projectedFallDistance < distance.getValue()) return;
+        if (distanceToGround > triggerHeight && distanceToGround + stepY > 0.0) return;
+
         cubeCraftFallDistance = 0.0;
+        cubeCraftTriggered = true;
 
         String serverAddress = GameConnectionContext.serverAddress(mc);
         if (mc.isInSingleplayer() || serverAddress == null
@@ -425,6 +444,7 @@ public final class NoFall extends Module {
     @EventTarget
     public void onWorld(WorldEvent event) {
         cubeCraftFallDistance = 0.0;
+        cubeCraftTriggered = false;
         resetReferenceState();
         resetGrimState();
         grimLastGroundHeight = 0.0;
@@ -1020,6 +1040,10 @@ public final class NoFall extends Module {
     }
 
     private double getDistanceToGround() {
+        return getDistanceToGround(20.0);
+    }
+
+    private double getDistanceToGround(double maxCheckDistance) {
         if (mc.player == null || mc.world == null) return Double.MAX_VALUE;
 
         Box playerBox = mc.player.getBoundingBox();
@@ -1030,7 +1054,7 @@ public final class NoFall extends Module {
         int maxX = MathHelper.floor(playerBox.maxX);
         int minZ = MathHelper.floor(playerBox.minZ);
         int maxZ = MathHelper.floor(playerBox.maxZ);
-        int minY = MathHelper.floor(playerY - 20.0);
+        int minY = Math.max(mc.world.getBottomY(), MathHelper.floor(playerY - maxCheckDistance));
 
         for (int x = minX; x <= maxX; x++) {
             for (int y = MathHelper.floor(playerY); y >= minY; y--) {
@@ -1367,6 +1391,7 @@ public final class NoFall extends Module {
 
     private void resetState(boolean releaseBlink) {
         cubeCraftFallDistance = 0.0;
+        cubeCraftTriggered = false;
         resetReferenceState();
         blinkArmed = false;
         slowFalling = false;

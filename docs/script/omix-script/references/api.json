@@ -10856,6 +10856,53 @@
     "line": 89
   },
   {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "RewoundFlagDisableState",
+    "signature": "cn.omix.util.move.RewoundFlagDisableState",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java"
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "RewoundFlagDisableState",
+    "signature": "public final class RewoundFlagDisableState",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java",
+    "line": 4
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "reset",
+    "signature": "public void reset()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java",
+    "line": 8
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "isWaitingReEnable",
+    "signature": "public boolean isWaitingReEnable()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java",
+    "line": 13
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "onFlag",
+    "signature": "public boolean onFlag(long nowMs, long disableDurationMs)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java",
+    "line": 21
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundFlagDisableState",
+    "name": "shouldReEnable",
+    "signature": "public boolean shouldReEnable(long nowMs, long disableDurationMs)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundFlagDisableState.java",
+    "line": 34
+  },
+  {
     "owner": "cn.omix.util.move.RewoundSpeedMode",
     "name": "RewoundSpeedMode",
     "signature": "cn.omix.util.move.RewoundSpeedMode",

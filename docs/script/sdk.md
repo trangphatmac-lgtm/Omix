@@ -1388,6 +1388,12 @@
 - `cn.omix.util.move.PredictionTimerBalance` — `public void prepareNextJump()`
 - `cn.omix.util.move.PredictionTimerBalance` — `public void reset()`
 - `cn.omix.util.move.PredictionTimerBalance` — `public static boolean isNormalSpeed(float speed)`
+- `cn.omix.util.move.RewoundFlagDisableState` — `cn.omix.util.move.RewoundFlagDisableState`
+- `cn.omix.util.move.RewoundFlagDisableState` — `public final class RewoundFlagDisableState`
+- `cn.omix.util.move.RewoundFlagDisableState` — `public void reset()`
+- `cn.omix.util.move.RewoundFlagDisableState` — `public boolean isWaitingReEnable()`
+- `cn.omix.util.move.RewoundFlagDisableState` — `public boolean onFlag(long nowMs, long disableDurationMs)`
+- `cn.omix.util.move.RewoundFlagDisableState` — `public boolean shouldReEnable(long nowMs, long disableDurationMs)`
 - `cn.omix.util.move.RewoundSpeedMode` — `cn.omix.util.move.RewoundSpeedMode`
 - `cn.omix.util.move.RewoundSpeedMode` — `public final class RewoundSpeedMode implements IMinecraft`
 - `cn.omix.util.move.RewoundSpeedMode` — `public void reset()`
