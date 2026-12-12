@@ -1,19 +1,28 @@
 package cn.omix.music;
 
+import cn.omix.Client;
 import cn.omix.event.impl.Render3DEvent;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.function.BooleanBiFunction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
-import com.mojang.blaze3d.textures.FilterMode;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
+import net.minecraft.world.WorldView;
 import org.joml.Matrix4f;
 import tritium.minecraft.protocol.HudConfig;
 import tritium.minecraft.protocol.PlaybackState;
@@ -37,6 +46,9 @@ final class MusicWorldLyrics implements AutoCloseable {
     private final MinecraftClient client;
     private final SmoothFont font;
     private final WorldLyricScene scene;
+    private final MusicWorldLyricsGlow glow = new MusicWorldLyricsGlow();
+    private SimpleFramebuffer mask;
+    private boolean glowFailed;
     private boolean smooth = true;
 
     MusicWorldLyrics(MinecraftClient client) {
@@ -56,34 +68,148 @@ final class MusicWorldLyrics implements AutoCloseable {
         view.verticalFov = Math.toDegrees(2 * Math.atan(1 / Math.abs(projection.m11())));
         view.aspect = Math.abs(projection.m11() / projection.m00());
         view.worldIdentity = client.world;
-        var frame = scene.update(track, state.positionMillis, state.playing && !state.paused, config, view, System.nanoTime());
+        if (config.world.blockOcclusion) view.space = new BlockSpace(client.world);
+        var frame = scene.update(track, state, config, view, System.nanoTime());
 
-        MatrixStack matrices = event.getMatrixStack();
-        matrices.push();
+        var options = config.world;
+        boolean showGlow = options.glow && options.glowStrength > 0;
+        if (!showGlow) {
+            glowFailed = false;
+            releaseGlow();
+        }
+        if (frame.texts.stream().allMatch(text -> text.glyphs.isEmpty())) return;
+        // Scene measurement populates the atlas. Upload it before either pass can flush a text layer.
+        if (smooth) font.flush();
+        if (showGlow && !glowFailed && event.getConsumers() instanceof VertexConsumerProvider.Immediate consumers) {
+            consumers.draw();
+            try {
+                drawGlow(event, frame, view, options, consumers);
+            } catch (RuntimeException failure) {
+                glowFailed = true;
+                releaseGlow();
+                Client.logger.warn("World lyric glow disabled until the effect is toggled or the world changes", failure);
+            }
+        }
+        drawText(event, frame, view, options.blockOcclusion, true);
+    }
+
+    record BlockSpace(WorldView world) implements WorldLyricScene.Space {
+        @Override
+        public boolean isFree(double x, double y, double z, double yaw, double pitch,
+                              double halfWidth, double above, double below) {
+            // Use the same axes as drawText. Short sections avoid testing the empty corners of a long diagonal line.
+            double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch);
+            double cos = Math.cos(yr), sin = Math.sin(yr);
+            double upX = -sin * Math.sin(pr), upY = Math.cos(pr), upZ = cos * Math.sin(pr);
+            int columns = Math.max(1, (int) Math.ceil(halfWidth));
+            int rows = Math.max(1, (int) Math.ceil((above + below) / 2));
+            double w = halfWidth / columns, h = (above + below) / (2 * rows);
+            double dx = Math.abs(cos) * w + Math.abs(upX) * h + .04;
+            double dy = Math.abs(upY) * h + .04;
+            double dz = Math.abs(sin) * w + Math.abs(upZ) * h + .04;
+            for (int row = 0; row < rows; row++) {
+                double up = above - (2 * row + 1) * h;
+                for (int col = 0; col < columns; col++) {
+                    double right = (2 * col + 1) * w - halfWidth;
+                    double cx = x - cos * right + upX * up;
+                    double cy = y + upY * up;
+                    double cz = z - sin * right + upZ * up;
+                    if (!isClear(new Box(cx - dx, cy - dy, cz - dz, cx + dx, cy + dy, cz + dz))) return false;
+                }
+            }
+            return true;
+        }
+
+        private boolean isClear(Box area) {
+            BlockView chunk = null;
+            int chunkX = 0, chunkZ = 0;
+            // Include neighboring shapes which project beyond their own block.
+            for (var pos : BlockPos.iterate(area.expand(.5))) {
+                int x = pos.getX() >> 4, z = pos.getZ() >> 4;
+                if (chunk == null || x != chunkX || z != chunkZ) {
+                    chunk = world.getChunkAsView(x, z);
+                    if (chunk == null) return false;
+                    chunkX = x;
+                    chunkZ = z;
+                }
+                var state = chunk.getBlockState(pos);
+                if (state.isAir()) continue;
+                // Outlines include visible, non-solid blocks such as signs and flowers.
+                var shape = state.getOutlineShape(world, pos);
+                if (shape.isEmpty()) shape = state.getCollisionShape(world, pos);
+                if (shape.isEmpty()) continue;
+                var local = area.offset(-pos.getX(), -pos.getY(), -pos.getZ());
+                if (local.intersects(shape.getBoundingBox()) && (shape == VoxelShapes.fullCube()
+                        || VoxelShapes.matchesAnywhere(shape, VoxelShapes.cuboid(local), BooleanBiFunction.AND))) return false;
+            }
+            return true;
+        }
+    }
+
+    private void drawGlow(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
+                          HudConfig.WorldLyrics options, VertexConsumerProvider.Immediate consumers) {
+        var previousColor = RenderSystem.outputColorTextureOverride;
+        var previousDepth = RenderSystem.outputDepthTextureOverride;
+        var target = previousColor != null ? previousColor : client.getFramebuffer().getColorAttachmentView();
+        if (target == null || target.baseMipLevel() != 0 || !(target.texture() instanceof GlTexture output)) return;
+        int width = target.getWidth(0), height = target.getHeight(0);
+        if (width <= 0 || height <= 0) return;
+        var depth = previousDepth != null ? previousDepth : client.getFramebuffer().getDepthAttachmentView();
+        if (options.blockOcclusion && (depth == null || depth.baseMipLevel() != 0
+                || depth.getWidth(0) != width || depth.getHeight(0) != height)) return;
+        if (mask == null) {
+            mask = new SimpleFramebuffer("World lyrics mask", width, height, true);
+        } else if (mask.textureWidth != width || mask.textureHeight != height) {
+            mask.resize(width, height);
+        }
+        var encoder = RenderSystem.getDevice().createCommandEncoder();
+        encoder.clearColorTexture(mask.getColorAttachment(), 0);
+        if (options.blockOcclusion) {
+            // Test the glow source against the same scene as the foreground without writing to world depth.
+            encoder.copyTextureToTexture(depth.texture(), mask.getDepthAttachment(), 0, 0, 0, 0, 0, width, height);
+        }
         try {
-            for (var text : frame.texts) {
-                matrices.push();
+            RenderSystem.outputColorTextureOverride = mask.getColorAttachmentView();
+            RenderSystem.outputDepthTextureOverride = mask.getDepthAttachmentView();
+            drawText(event, frame, view, options.blockOcclusion, false);
+            consumers.draw();
+        } finally {
+            RenderSystem.outputColorTextureOverride = previousColor;
+            RenderSystem.outputDepthTextureOverride = previousDepth;
+        }
+        glow.apply(((GlTexture) mask.getColorAttachment()).getGlId(), output.getGlId(), width, height, options);
+    }
+
+    private void drawText(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
+                          boolean occluded, boolean shadow) {
+        MatrixStack matrices = event.getMatrixStack();
+        var layer = occluded ? TextRenderer.TextLayerType.NORMAL : TextRenderer.TextLayerType.SEE_THROUGH;
+        for (var text : frame.texts) {
+            matrices.push();
+            try {
                 matrices.translate(text.x - view.x, text.y - view.y, text.z - view.z);
                 matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -text.yaw));
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) text.pitch));
                 matrices.scale((float) -text.scale, (float) -text.scale, (float) text.scale);
+                matrices.translate(frame.shakeX, frame.shakeY, 0);
                 for (var glyph : text.glyphs) {
                     matrices.push();
-                    double cx = glyph.x + glyph.width / 2;
-                    double cy = glyph.y + 3.5 * glyph.fontScale;
-                    matrices.translate(cx + glyph.dx, cy + glyph.dy, 0);
-                    matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) glyph.rotation));
-                    matrices.scale((float) glyph.scale, (float) glyph.scale, 1);
-                    matrices.translate(glyph.x - cx, glyph.y - cy, 0);
-                    matrices.scale((float) glyph.fontScale, (float) glyph.fontScale, 1);
-                    drawGlyph(glyph, config.world, matrices.peek().getPositionMatrix(), event.getConsumers());
-                    matrices.pop();
+                    try {
+                        double cx = glyph.x + glyph.width / 2;
+                        double cy = glyph.y + 3.5 * glyph.fontScale;
+                        matrices.translate(cx + glyph.dx, cy + glyph.dy, 0);
+                        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float) glyph.rotation));
+                        matrices.scale((float) glyph.scale, (float) glyph.scale, 1);
+                        matrices.translate(glyph.x - cx, glyph.y - cy, 0);
+                        matrices.scale((float) glyph.fontScale, (float) glyph.fontScale, 1);
+                        drawGlyph(glyph, layer, shadow, matrices.peek().getPositionMatrix(), event.getConsumers());
+                    } finally {
+                        matrices.pop();
+                    }
                 }
+            } finally {
                 matrices.pop();
             }
-            if (smooth) font.flush();
-        } finally {
-            matrices.pop();
         }
     }
 
@@ -102,42 +228,33 @@ final class MusicWorldLyrics implements AutoCloseable {
         return view;
     }
 
-    private void drawGlyph(WorldLyricScene.Glyph glyph, HudConfig.WorldLyrics options, Matrix4f matrix,
-                           VertexConsumerProvider consumers) {
+    private void drawGlyph(WorldLyricScene.Glyph glyph, TextRenderer.TextLayerType layer, boolean shadow,
+                           Matrix4f matrix, VertexConsumerProvider consumers) {
         if (glyph.alpha < .02 || Character.isWhitespace(glyph.character)) return;
-        if (options.glow && options.glowStrength > 0) {
-            int rgb = switch (options.glowColor) {
-                case "Pink" -> 0xFF669E;
-                case "Blue" -> 0x67B5FF;
-                case "Gold" -> 0xFFD471;
-                default -> glyph.color;
-            };
-            for (int ring = 2; ring >= 1; ring--) {
-                float radius = (float) ((.35 + options.glowRadius * 1.7) * ring);
-                int color = color(rgb, glyph.alpha * Math.min(.22, options.glowStrength * .085) / ring);
-                for (int side = 0; side < 8; side++) {
-                    double angle = side * Math.PI / 4;
-                    draw(glyph.character, radius * (float) Math.cos(angle), radius * (float) Math.sin(angle),
-                            color, false, matrix, consumers);
-                }
-            }
+        if (glyph.sweep != null) consumers = MusicLyricSweep.wrap(consumers, glyph.sweep);
+        int color = color(glyph.color, glyph.alpha);
+        if (smooth) {
+            if (shadow) font.draw(glyph.character, .6f, 8.2f, color(0, glyph.alpha * .45), matrix, consumers, layer);
+            font.draw(glyph.character, 0, 7.6f, color, matrix, consumers, layer);
+        } else {
+            client.textRenderer.draw(String.valueOf(glyph.character), 0, 0, color, shadow, matrix, consumers,
+                    layer, 0, FULL_LIGHT);
         }
-        if (smooth) draw(glyph.character, .6f, .6f, color(0, glyph.alpha * .45), false, matrix, consumers);
-        draw(glyph.character, 0, 0, color(glyph.color, glyph.alpha), !smooth, matrix, consumers);
-    }
-
-    private void draw(char glyph, float x, float y, int color, boolean shadow,
-                      Matrix4f matrix, VertexConsumerProvider consumers) {
-        if (smooth) font.draw(glyph, x, y + 7.6f, color, matrix, consumers);
-        else client.textRenderer.draw(String.valueOf(glyph), x, y, color, shadow, matrix, consumers,
-                TextRenderer.TextLayerType.SEE_THROUGH, 0, FULL_LIGHT);
     }
 
     private static int color(int rgb, double alpha) {
         return (int) (Math.clamp(alpha, 0, 1) * 255) << 24 | rgb & 0xFFFFFF;
     }
 
-    void reset() { scene.reset(); }
+    private void releaseGlow() {
+        glow.close();
+        if (mask != null) {
+            mask.delete();
+            mask = null;
+        }
+    }
+
+    void reset() { scene.reset(); glowFailed = false; releaseGlow(); }
     @Override public void close() { reset(); font.close(); }
 
     private static final class SmoothFont implements AutoCloseable {
@@ -166,7 +283,8 @@ final class MusicWorldLyrics implements AutoCloseable {
             return result;
         }
 
-        void draw(char character, float x, float baseline, int color, Matrix4f matrix, VertexConsumerProvider consumers) {
+        void draw(char character, float x, float baseline, int color, Matrix4f matrix, VertexConsumerProvider consumers,
+                  TextRenderer.TextLayerType layer) {
             Glyph glyph = glyph(character);
             if (glyph.page == null) return;
             float left = x + glyph.left * SCALE, top = baseline + glyph.top * SCALE;
@@ -174,7 +292,8 @@ final class MusicWorldLyrics implements AutoCloseable {
             float u0 = glyph.x / (float) PAGE_SIZE, v0 = glyph.y / (float) PAGE_SIZE;
             float u1 = (glyph.x + glyph.width) / (float) PAGE_SIZE;
             float v1 = (glyph.y + glyph.height) / (float) PAGE_SIZE;
-            var vertices = consumers.getBuffer(RenderLayers.textSeeThrough(glyph.page.id));
+            var vertices = consumers.getBuffer(layer == TextRenderer.TextLayerType.NORMAL
+                    ? RenderLayers.text(glyph.page.id) : RenderLayers.textSeeThrough(glyph.page.id));
             vertex(vertices, matrix, left, top, u0, v0, color);
             vertex(vertices, matrix, left, bottom, u0, v1, color);
             vertex(vertices, matrix, right, bottom, u1, v1, color);

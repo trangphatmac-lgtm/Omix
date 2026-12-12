@@ -64,6 +64,7 @@ public final class HudConfig {
         public Module() { }
         public Module(String id, double x, double y, double width, double height) {
             this.id = id; this.x = x; this.y = y; this.width = width; this.height = height;
+            if (isWorld()) scrollEffect = "None";
         }
 
         public void normalize() {
@@ -73,7 +74,8 @@ public final class HudConfig {
             scale = clamp(scale, .5, isWorld() ? 3 : 2); opacity = clamp(opacity, .05, 1);
             lyricHeight = clamp(lyricHeight, 14, 50);
             multiplier = clamp(multiplier, .1, 3);
-            if (!"FadeIn".equals(scrollEffect) && !"SlideIn".equals(scrollEffect)) scrollEffect = "Scroll";
+            if (!"Scroll".equals(scrollEffect) && !"FadeIn".equals(scrollEffect) && !"SlideIn".equals(scrollEffect))
+                scrollEffect = isWorld() ? "None" : "Scroll";
             if (!"Left".equals(align) && !"Right".equals(align)) align = "Center";
             if (!"Line".equals(spectrumStyle)) spectrumStyle = "Rect";
             if (world == null) world = new WorldLyrics();
@@ -96,9 +98,13 @@ public final class HudConfig {
     /** Gale-style world effects; position is generated in the game, never edited as a HUD rectangle. */
     public static final class WorldLyrics {
         public double offset;
-        public double distance = 10;
+        public double minDistance = 8, maxDistance = 12;
         /** Camera-relative offsets in blocks. Positive values move right and up. */
-        public double offsetX, offsetY;
+        public double minOffsetX = -1, maxOffsetX = 1, minOffsetY = -.5, maxOffsetY = .5;
+        public boolean blockOcclusion;
+        public String scrollDirection = "Right";
+        public String beatMode = "Scale";
+        public double beatStrength = 1;
         public boolean rainbow;
         public boolean glow = true;
         public String glowColor = "Text";
@@ -107,15 +113,24 @@ public final class HudConfig {
         public boolean wiggle = true;
         public double wiggleFps = 8, wiggleAmount = .8;
         public boolean wordPop = true, facePlayer = true, keepAway = true;
-        public boolean stayOnScreen;
+        public boolean yawOnly, stayOnScreen;
         public double spread = 30;
         public boolean splitLines = true;
 
         public void normalize() {
             offset = finite(offset, 0, -2000, 2000);
-            distance = finite(distance, 10, 3, 40);
-            offsetX = finite(offsetX, 0, -20, 20);
-            offsetY = finite(offsetY, 0, -20, 20);
+            minDistance = finite(minDistance, 8, 3, 40);
+            maxDistance = finite(maxDistance, 12, 3, 40);
+            minOffsetX = finite(minOffsetX, -1, -20, 20);
+            maxOffsetX = finite(maxOffsetX, 1, -20, 20);
+            minOffsetY = finite(minOffsetY, -.5, -20, 20);
+            maxOffsetY = finite(maxOffsetY, .5, -20, 20);
+            if (minDistance > maxDistance) { double t = minDistance; minDistance = maxDistance; maxDistance = t; }
+            if (minOffsetX > maxOffsetX) { double t = minOffsetX; minOffsetX = maxOffsetX; maxOffsetX = t; }
+            if (minOffsetY > maxOffsetY) { double t = minOffsetY; minOffsetY = maxOffsetY; maxOffsetY = t; }
+            if (!"Scale".equals(beatMode) && !"Shake".equals(beatMode)) beatMode = "Off";
+            if (!"Left".equals(scrollDirection)) scrollDirection = "Right";
+            beatStrength = finite(beatStrength, 1, 0, 3);
             glowStrength = finite(glowStrength, .3, 0, 3);
             glowRadius = finite(glowRadius, .5, 0, 1);
             wiggleFps = Math.rint(finite(wiggleFps, 8, 4, 24));

@@ -7,6 +7,8 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.music.TritiumMusic;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
 
@@ -14,6 +16,8 @@ public class WorldTweaks extends Module {
     public final NumberValue ctimeVal = new NumberValue("Time", 21000, 0, 23000, 1000);
     public final ModeValue weather = new ModeValue("Weather", "Normal", "Normal", "Clear", "Rain", "Snow");
     public final NumberValue intensity = new NumberValue("Intensity", 1, 0.1f, 1, 0.1f);
+    private volatile String musicWeather;
+    private volatile ClientWorld.Properties overriddenProperties;
     private float oldRainGradient;
     private boolean oldRaining;
     private long oldTime;
@@ -24,20 +28,26 @@ public class WorldTweaks extends Module {
 
     @Override
     public void onEnable() {
-        if (mc.world == null) return;
-
-        oldTime = mc.world.getTimeOfDay();
-        oldRaining = mc.world.getLevelProperties().isRaining();
-        oldRainGradient = mc.world.getRainGradient(1);
+        if (mc.world != null) oldTime = mc.world.getTimeOfDay();
     }
 
     @Override
     public void onDisable() {
-        if (mc.world == null) return;
+        restoreWeather();
+        if (mc.world != null) mc.world.getLevelProperties().setTimeOfDay(oldTime);
+    }
 
-        mc.world.getLevelProperties().setTimeOfDay(oldTime);
-        mc.world.getLevelProperties().setRaining(oldRaining);
-        mc.world.setRainGradient(oldRainGradient);
+    public String musicWeather() {
+        return musicWeather;
+    }
+
+    private void restoreWeather() {
+        musicWeather = null;
+        if (mc.world != null && overriddenProperties == mc.world.getLevelProperties()) {
+            overriddenProperties.setRaining(oldRaining);
+            mc.world.setRainGradient(oldRainGradient);
+        }
+        overriddenProperties = null;
     }
 
     @EventTarget
@@ -49,7 +59,7 @@ public class WorldTweaks extends Module {
             event.setCancelled(true);
         }
 
-        if (event.getPacket() instanceof GameStateChangeS2CPacket packet && !weather.is("Normal")) {
+        if (event.getPacket() instanceof GameStateChangeS2CPacket packet && overriddenProperties == mc.world.getLevelProperties()) {
             GameStateChangeS2CPacket.Reason reason = packet.getReason();
             if (reason == GameStateChangeS2CPacket.RAIN_STARTED ||
                     reason == GameStateChangeS2CPacket.RAIN_STOPPED ||
@@ -64,6 +74,9 @@ public class WorldTweaks extends Module {
                     oldRaining = false;
                     oldRainGradient = 0;
                 }
+                if (reason == GameStateChangeS2CPacket.RAIN_GRADIENT_CHANGED) {
+                    oldRainGradient = packet.getValue();
+                }
                 event.setCancelled(true);
             }
         }
@@ -77,12 +90,21 @@ public class WorldTweaks extends Module {
 
         mc.world.getLevelProperties().setTimeOfDay(ctimeVal.getValue().longValue());
 
-        if (weather.is("Clear")) {
-            mc.world.getLevelProperties().setRaining(false);
-            mc.world.setRainGradient(0);
-        } else if (weather.is("Rain") || weather.is("Snow")) {
-            mc.world.getLevelProperties().setRaining(true);
-            mc.world.setRainGradient(intensity.getValue());
+        musicWeather = TritiumMusic.currentWeather();
+        String next = musicWeather != null ? musicWeather : weather.getValue();
+        if (next.equals("Normal")) {
+            if (overriddenProperties != null) restoreWeather();
+            return;
         }
+
+        var properties = mc.world.getLevelProperties();
+        if (overriddenProperties != properties) {
+            oldRaining = properties.isRaining();
+            oldRainGradient = mc.world.getRainGradient(1);
+            overriddenProperties = properties;
+        }
+        boolean precipitation = !next.equals("Clear");
+        properties.setRaining(precipitation);
+        mc.world.setRainGradient(precipitation ? intensity.getValue() : 0);
     }
 }

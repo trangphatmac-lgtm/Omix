@@ -9,6 +9,7 @@ import tritium.desktop.DesktopAppState;
 import tritium.interfaces.SharedConstants;
 import tritium.interfaces.SharedRenderingConstants;
 import tritium.management.FontManager;
+import tritium.minecraft.protocol.PlaybackState;
 import tritium.ncm.music.AudioPlayer;
 import tritium.ncm.music.CloudMusic;
 import tritium.ncm.music.dto.Music;
@@ -1037,7 +1038,7 @@ public class MusicLyricsPanel implements SharedRenderingConstants, SharedConstan
 
             api.getGLStateManager().pushMatrix();
 
-            float lowFreqEnergy = calculateLowFrequencyEnergy();
+            float lowFreqEnergy = PlaybackState.lowFrequencyEnergy(AudioPlayer.bandValues);
             
             if (!Double.isFinite(fftScale)) fftScale = 0;
             if (!Float.isFinite(lowFreqEnergy) || lowFreqEnergy <= 0.01f) lowFreqEnergy = 0;
@@ -1074,42 +1075,5 @@ public class MusicLyricsPanel implements SharedRenderingConstants, SharedConstan
                 ? 0f : DesktopAppState.background().isAppliedToLyrics()
                 ? DesktopAppState.preferences().background().lyricsTransparency().getValue().floatValue() : .35f;
         Rect.draw(posX, posY, width, height, hexColor(0, 0, 0, alpha * backgroundTransparency));
-    }
-
-    private float calculateLowFrequencyEnergy() {
-        if (AudioPlayer.bandValues == null || AudioPlayer.bandValues.length == 0) {
-            return 0.0f;
-        }
-
-        int lowFreqBands = Math.min(12, AudioPlayer.bandValues.length);
-        
-        float totalWeight = 0.0f;
-        float weightedSum = 0.0f;
-        
-        for (int i = 0; i < lowFreqBands; i++) {
-            float weight = (float) Math.exp(-i * 0.2f);
-            float bandValue = AudioPlayer.bandValues[i];
-            
-            bandValue = Math.min(bandValue, 2.0f);
-            
-            weightedSum += bandValue * weight;
-            totalWeight += weight;
-        }
-        
-        if (totalWeight <= 0.0f) {
-            return 0.0f;
-        }
-        
-        float weightedAverage = weightedSum / totalWeight;
-        
-        float rms = 0.0f;
-        for (int i = 0; i < lowFreqBands; i++) {
-            float bandValue = AudioPlayer.bandValues[i];
-            bandValue = Math.min(bandValue, 2.0f);
-            rms += bandValue * bandValue;
-        }
-        rms = (float) Math.sqrt(rms / lowFreqBands);
-        
-        return (weightedAverage * 0.7f + rms * 0.3f);
     }
 }

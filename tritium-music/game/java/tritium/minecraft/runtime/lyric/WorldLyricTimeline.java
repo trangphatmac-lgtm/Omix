@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 
 /** Immutable, GL-free timeline for Gale-style world lyrics. Word timestamps are absolute milliseconds. */
@@ -43,26 +44,48 @@ public final class WorldLyricTimeline {
         return index + 1 < lines.size() ? lines.get(index + 1).startMs : lines.get(index).startMs + 5000;
     }
 
-    /** Times correspond to non-whitespace UTF-16 characters, matching the original 3D animation. */
-    public static long[] characterTimes(Entry line, long nextMs) {
-        List<Long> times = new ArrayList<Long>();
+    /** One cue per visible character. Fractions measure the character's share of its word's advance. */
+    record Cue(long popAt, double start, double duration, double from, double to) {}
+
+    static Cue[] characterCues(Entry line, long nextMs, ToDoubleFunction<String> width) {
+        List<Cue> cues = new ArrayList<>();
         if (!line.words.isEmpty()) {
-            for (Word word : line.words) {
+            for (int i = 0; i < line.words.size(); i++) {
+                Word word = line.words.get(i);
                 long at = Math.max(0, word.startMs - line.startMs);
-                for (int i = 0; i < word.text.length(); i++)
-                    if (!Character.isWhitespace(word.text.charAt(i))) times.add(at);
+                long end = i + 1 < line.words.size() ? line.words.get(i + 1).startMs : nextMs;
+                long duration = word.durationMs > 0 ? word.durationMs : Math.min(400, end - word.startMs);
+                addCues(cues, word.text, at, at, Math.max(1, Math.min(duration, end - word.startMs)), width);
             }
         } else {
             List<String> tokens = tokens(line.text);
-            double span = Math.min(Math.max(nextMs - line.startMs, 300) * .75, tokens.size() * 330.0);
+            double span = Math.max(nextMs - line.startMs, 300) * .75;
+            double popSpan = Math.min(span, tokens.size() * 330.0);
+            double duration = span / Math.max(1, tokens.size());
             for (int i = 0; i < tokens.size(); i++) {
-                long at = (long) (span * i / Math.max(1, tokens.size()));
-                for (int j = 0; j < tokens.get(i).length(); j++) times.add(at);
+                long at = (long) (popSpan * i / tokens.size());
+                addCues(cues, tokens.get(i), at, duration * i, duration, width);
             }
         }
-        long[] result = new long[times.size()];
-        for (int i = 0; i < result.length; i++) result[i] = times.get(i);
-        return result;
+        return cues.toArray(Cue[]::new);
+    }
+
+    private static void addCues(List<Cue> cues, String word, long popAt, double start, double duration,
+                                ToDoubleFunction<String> width) {
+        double[] advances = new double[word.length()];
+        double total = 0;
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            if (Character.isWhitespace(c)) continue;
+            advances[i] = Math.max(.01, width.applyAsDouble(String.valueOf(c)));
+            total += advances[i];
+        }
+        double x = 0;
+        for (double advance : advances) {
+            if (advance == 0) continue;
+            cues.add(new Cue(popAt, start, duration, x / total, (x + advance) / total));
+            x += advance;
+        }
     }
 
     private static List<String> tokens(String text) {

@@ -1,12 +1,16 @@
 package cn.omix.music;
 
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import tritium.ncm.music.lyrics.LyricDocument;
 
 import java.awt.GraphicsEnvironment;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Fabric entrypoint and the existing Omix module's player service. */
 public final class TritiumMusic implements PreLaunchEntrypoint {
+    private static final Pattern WEATHER = Pattern.compile("rain|snow", Pattern.CASE_INSENSITIVE);
+
     @Override
     public void onPreLaunch() {
         // Cache the desktop capability before Minecraft's Main forces AWT headless.
@@ -21,4 +25,23 @@ public final class TritiumMusic implements PreLaunchEntrypoint {
     public static void register() { TritiumMusicRuntime.INSTANCE.register(); }
     public static void open(boolean fullscreen) { TritiumMusicRuntime.INSTANCE.open(fullscreen); }
     public static void close() { TritiumMusicRuntime.INSTANCE.close(); }
+    public static String currentWeather() { return TritiumMusicRuntime.INSTANCE.currentWeather(); }
+
+    static String matchWeather(String title, LyricDocument lyrics) {
+        String weather = matchWeather(title);
+        if (weather != null) return weather;
+        for (var line : lyrics.lines()) {
+            weather = matchWeather(line.text());
+            if (weather == null) weather = matchWeather(line.translation());
+            if (weather != null) return weather;
+        }
+        return null;
+    }
+
+    private static String matchWeather(String text) {
+        if (text == null) return null;
+        var match = WEATHER.matcher(text);
+        if (!match.find()) return null;
+        return match.group().equalsIgnoreCase("rain") ? "Rain" : "Snow";
+    }
 }

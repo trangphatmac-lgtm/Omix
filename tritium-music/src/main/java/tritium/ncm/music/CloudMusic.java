@@ -2168,6 +2168,12 @@ public class CloudMusic implements SharedConstants {
             new BestLyricService(new OnlineLyricProviders()), DesktopAppState::runOnMainThread);
     private static final LocalLyricStore LOCAL_LYRICS = new LocalLyricStore(AppPaths.appDataDir().resolve("lyrics"));
     private static Music lyricOwner;
+    private static LyricDocument lyricDocument = LyricDocument.EMPTY;
+
+    /** Main-thread snapshot. Playback can switch songs before the next lyric request runs. */
+    public static LyricDocument lyricsFor(Music song) {
+        return song == lyricOwner ? lyricDocument : LyricDocument.EMPTY;
+    }
 
     public static void importLyrics(Music music, Path file) throws IOException {
         LOCAL_LYRICS.importFile(LyricSong.fromMusic(music), file);
@@ -2191,6 +2197,7 @@ public class CloudMusic implements SharedConstants {
                 if (currentlyPlaying != music) return;
                 if (lyricOwner != music) {
                     lyricOwner = music;
+                    lyricDocument = LyricDocument.EMPTY;
                     lyrics.clear();
                     currentLyric = null;
                     resetLyricFlags();
@@ -2201,6 +2208,7 @@ public class CloudMusic implements SharedConstants {
             Consumer<LyricDocument> publish = document -> {
                 synchronized (playThread == null ? playbackLock : playThread) {
                     if (currentlyPlaying != music) return;
+                    lyricDocument = document;
                     initLyrics(new JsonObject(), music, document.toLines());
                     AudioPlayer active = player;
                     if (active != null) setLyricsProgress(active.getCurrentTimeMillis());

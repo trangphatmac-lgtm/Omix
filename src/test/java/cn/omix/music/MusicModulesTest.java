@@ -169,12 +169,12 @@ final class MusicModulesTest {
     }
 
     @Test
-    void worldLyricsMapsAll22SettingsAndVisibilityConditions() throws Exception {
+    void worldLyricsMapsSettingsAndVisibilityConditions() throws Exception {
         WorldLyrics module = new WorldLyrics();
         assertEquals("WorldLyrics", module.getName());
         assertEquals(Category.Render, module.getCategory());
         Map<String, Value> values = valuesOf(module);
-        assertEquals(22, values.size());
+        assertEquals(31, values.size());
 
         HudConfig.Module initial = module.toHudModule();
         assertEquals("worldLyrics", initial.id);
@@ -182,9 +182,24 @@ final class MusicModulesTest {
         assertEquals(1.0, initial.scale, 1e-4);
         assertTrue(initial.translation);
         assertEquals(0.0, initial.world.offset, 1e-4);
-        assertEquals(10.0, initial.world.distance, 1e-4);
-        assertEquals(0.0, initial.world.offsetX, 1e-4);
-        assertEquals(0.0, initial.world.offsetY, 1e-4);
+        assertEquals(8.0, initial.world.minDistance, 1e-4);
+        assertEquals(12.0, initial.world.maxDistance, 1e-4);
+        assertEquals(-1.0, initial.world.minOffsetX, 1e-4);
+        assertEquals(1.0, initial.world.maxOffsetX, 1e-4);
+        assertEquals(-0.5, initial.world.minOffsetY, 1e-4);
+        assertEquals(0.5, initial.world.maxOffsetY, 1e-4);
+        assertFalse(initial.world.blockOcclusion);
+        assertEquals("None", initial.scrollEffect);
+        assertFalse(values.get("Scroll Direction").isVisible());
+        ((ModeValue) values.get("Scroll Effect")).setValue("SlideIn");
+        assertTrue(values.get("Scroll Direction").isVisible());
+        var direction = (ModeValue) values.get("Scroll Direction");
+        assertArrayEquals(new String[]{"Right", "Left"}, direction.getModes());
+        direction.setValue("Left");
+        assertEquals("Scale", initial.world.beatMode);
+        assertTrue(values.get("Beat Strength").isVisible());
+        ((ModeValue) values.get("Beat Mode")).setValue("Off");
+        assertFalse(values.get("Beat Strength").isVisible());
         assertTrue(initial.world.glow);
         assertEquals("Text", initial.world.glowColor);
         assertEquals(0.3, initial.world.glowStrength, 1e-4);
@@ -196,6 +211,7 @@ final class MusicModulesTest {
         assertEquals(0.8, initial.world.wiggleAmount, 1e-4);
         assertTrue(initial.world.wordPop);
         assertTrue(initial.world.facePlayer);
+        assertFalse(initial.world.yawOnly);
         assertTrue(initial.world.keepAway);
         assertFalse(initial.world.stayOnScreen);
         assertEquals(30.0, initial.world.spread, 1e-4);
@@ -217,9 +233,13 @@ final class MusicModulesTest {
 
         ((NumberValue) values.get("Lyric Offset")).setValue(-450.0F);
         ((NumberValue) values.get("Font Size")).setValue(2.25F);
-        ((NumberValue) values.get("Distance")).setValue(18.5F);
-        ((NumberValue) values.get("Offset X")).setValue(-3.5F);
-        ((NumberValue) values.get("Offset Y")).setValue(4.2F);
+        ((NumberValue) values.get("Min Distance")).setValue(18.5F);
+        ((NumberValue) values.get("Max Distance")).setValue(9.0F);
+        ((NumberValue) values.get("Min Offset X")).setValue(-3.5F);
+        ((NumberValue) values.get("Max Offset Y")).setValue(4.2F);
+        ((BoolValue) values.get("Block Occlusion")).setValue(true);
+        ((ModeValue) values.get("Beat Mode")).setValue("Shake");
+        ((NumberValue) values.get("Beat Strength")).setValue(1.5F);
         ((ModeValue) values.get("Glow Color")).setValue("Pink");
         ((NumberValue) values.get("Glow Strength")).setValue(1.45F);
         ((NumberValue) values.get("Glow Radius")).setValue(0.85F);
@@ -231,6 +251,7 @@ final class MusicModulesTest {
         ((BoolValue) values.get("Word Pop")).setValue(false);
         ((BoolValue) values.get("Translation")).setValue(false);
         ((BoolValue) values.get("Face Player")).setValue(false);
+        ((BoolValue) values.get("Yaw Only")).setValue(true);
         ((BoolValue) values.get("Keep Away")).setValue(false);
         ((BoolValue) values.get("Stay On Screen")).setValue(true);
         ((NumberValue) values.get("Spread")).setValue(45.0F);
@@ -239,9 +260,15 @@ final class MusicModulesTest {
         HudConfig.Module updated = module.toHudModule();
         assertEquals(-450.0, updated.world.offset, 1e-4);
         assertEquals(2.25, updated.scale, 1e-4);
-        assertEquals(18.5, updated.world.distance, 1e-4);
-        assertEquals(-3.5, updated.world.offsetX, 1e-3);
-        assertEquals(4.2, updated.world.offsetY, 1e-3);
+        assertEquals(9.0, updated.world.minDistance, 1e-4);
+        assertEquals(18.5, updated.world.maxDistance, 1e-4);
+        assertEquals(-3.5, updated.world.minOffsetX, 1e-3);
+        assertEquals(4.2, updated.world.maxOffsetY, 1e-3);
+        assertTrue(updated.world.blockOcclusion);
+        assertEquals("SlideIn", updated.scrollEffect);
+        assertEquals("Left", updated.world.scrollDirection);
+        assertEquals("Shake", updated.world.beatMode);
+        assertEquals(1.5, updated.world.beatStrength, 1e-4);
         assertFalse(updated.world.glow);
         assertEquals("Pink", updated.world.glowColor);
         assertEquals(1.45, updated.world.glowStrength, 1e-3);
@@ -258,6 +285,7 @@ final class MusicModulesTest {
         assertFalse(updated.world.wordPop);
         assertFalse(updated.translation);
         assertFalse(updated.world.facePlayer);
+        assertTrue(updated.world.yawOnly);
         assertFalse(updated.world.keepAway);
         assertTrue(updated.world.stayOnScreen);
         assertEquals(45.0, updated.world.spread, 1e-4);

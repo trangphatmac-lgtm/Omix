@@ -2680,6 +2680,14 @@
 - `cn.omix.util.render.ColorUtil` — `public static int getFade(int counter, int alpha)`
 - `cn.omix.util.render.ColorUtil` — `public static int getFade(int firstColor, int secondColor, int counter, int alpha)`
 - `cn.omix.util.render.ColorUtil` — `public static int getRainbow(int counter, int alpha)`
+- `cn.omix.util.render.GlFullscreenPass` — `cn.omix.util.render.GlFullscreenPass`
+- `cn.omix.util.render.GlFullscreenPass` — `public final class GlFullscreenPass implements AutoCloseable`
+- `cn.omix.util.render.GlFullscreenPass` — `public static int program(String fragment)`
+- `cn.omix.util.render.GlFullscreenPass` — `public void configure(int vao)`
+- `cn.omix.util.render.GlFullscreenPass` — `public void enableBlend(int src, int dst, int srcAlpha, int dstAlpha)`
+- `cn.omix.util.render.GlFullscreenPass` — `public int drawFramebuffer()`
+- `cn.omix.util.render.GlFullscreenPass` — `public GlFullscreenPass()`
+- `cn.omix.util.render.GlFullscreenPass` — `public void close()`
 - `cn.omix.util.render.GlTextureState` — `cn.omix.util.render.GlTextureState`
 - `cn.omix.util.render.GlTextureState` — `public final class GlTextureState`
 - `cn.omix.util.render.GlTextureState` — `public int active()`

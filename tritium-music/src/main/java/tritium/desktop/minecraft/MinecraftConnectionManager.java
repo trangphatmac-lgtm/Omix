@@ -65,6 +65,11 @@ public final class MinecraftConnectionManager {
                 s.paused = player.isPausing();
                 s.positionMillis = player.getCurrentTimeMillis();
                 s.durationMillis = player.getTotalTimeMillis();
+                var hit = player.getLatestOnset();
+                if (hit != null && s.playing && !s.paused) {
+                    s.onsetNanos = hit.nanos();
+                    s.onsetStrength = hit.strength();
+                }
             }
         } catch (RuntimeException ignored) {
             s.playing = false;

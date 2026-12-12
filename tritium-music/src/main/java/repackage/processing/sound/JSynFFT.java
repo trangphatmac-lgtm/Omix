@@ -165,6 +165,17 @@ public class JSynFFT extends FixedRateStereoWriterToMono {
         }
     }
 
+    /** Call from onFFT only. Apply a periodic Hann window in the frequency domain without a second FFT. */
+    public void copyHannMagnitudes(float[] target) {
+        int bins = Math.min(target.length, FFT_SIZE / 2);
+        for (int k = 0; k < bins; k++) {
+            int left = k == 0 ? FFT_SIZE - 1 : k - 1;
+            double re = realOut[k] - .5 * (realOut[left] + realOut[k + 1]);
+            double im = imagOut[k] - .5 * (imagOut[left] + imagOut[k + 1]);
+            target[k] = (float) (Math.sqrt(re * re + im * im) / FFT_SIZE);
+        }
+    }
+
 	protected float[] calculateMagnitudes() {
 		return this.fftOut;
 	}

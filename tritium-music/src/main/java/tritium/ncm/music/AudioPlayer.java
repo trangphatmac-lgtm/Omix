@@ -32,6 +32,10 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
     @Getter private volatile List<FilterSetting> mixEqualizer = List.of();
     @Getter private volatile boolean finished;
     private final AudioEnergy.Analyzer energyAnalyzer = new AudioEnergy.Analyzer(JSynFFT.FFT_SIZE);
+    private static final int FFT_HOP = 128, ANALYSIS_INTERVAL = 5;
+    private int analysisFrames;
+    private final float[] windowed = new float[JSynFFT.FFT_SIZE / 2];
+    private volatile OnsetDetector onsets;
     @Getter private volatile AudioEnergy energy = AudioEnergy.SILENT;
     @Getter private FFT fft;
     private StreamingAudioSample stream;
@@ -89,16 +93,11 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
     public static volatile float[] bandValues = new float[1];
     public static volatile SpectrumVisualizer.Frame spectrumFrame;
     public static final SpectrumVisualizer visualizer = new SpectrumVisualizer(48000, JSynFFT.FFT_SIZE, 1024);
-    static int skipCount;
     public static final JSynFFT.FFTCalcCallback callback = fft -> {
-        if (skipCount < 4) skipCount++;
-        else {
-            skipCount = 0;
-            var preferences = tritium.desktop.DesktopAppState.preferences();
-            SpectrumVisualizer.Frame frame = visualizer.processFrame(fft, preferences.volume().getValue());
-            spectrumFrame = frame;
-            bandValues = preferences.spectrumAbsoluteVolume().getValue() ? frame.absolute : frame.relative;
-        }
+        var preferences = tritium.desktop.DesktopAppState.preferences();
+        SpectrumVisualizer.Frame frame = visualizer.processFrame(fft, preferences.volume().getValue());
+        spectrumFrame = frame;
+        bandValues = preferences.spectrumAbsoluteVolume().getValue() ? frame.absolute : frame.relative;
     };
 
     public synchronized void setListeners() {
@@ -115,6 +114,7 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
     @Override public synchronized void setAnalysisEnabled(boolean enabled) {
         if (analysisEnabled == enabled || closed) return;
         analysisEnabled = enabled;
+        onsets = enabled && player.isPlaying() ? new OnsetDetector(JSynFFT.FFT_SIZE) : null;
         if (enabled) {
             prepareAnalyzer();
             energyAnalyzer.reset();
@@ -124,11 +124,24 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
     }
 
     private void prepareAnalyzer() {
-        if (fft == null) fft = new FFT(128, magnitudes -> {
-            if (!analysisEnabled) return;
+        if (fft == null) fft = new FFT(FFT_HOP, magnitudes -> {
+            if (!analysisEnabled || ++analysisFrames < ANALYSIS_INTERVAL) return;
+            analysisFrames = 0;
+            var detector = onsets;
+            int rate = Sound.sampleRate();
+            long now = System.nanoTime();
+            if (detector != null) {
+                fft.getFft().copyHannMagnitudes(windowed);
+                detector.analyze(windowed, rate, FFT_HOP * ANALYSIS_INTERVAL, now);
+            }
             callback.onFFT(magnitudes);
-            if (skipCount == 0) energy = energyAnalyzer.analyze(magnitudes, Sound.sampleRate(), System.nanoTime());
+            energy = energyAnalyzer.analyze(magnitudes, rate, now);
         });
+    }
+
+    public OnsetDetector.Hit getLatestOnset() {
+        var detector = onsets;
+        return detector == null ? null : detector.latest();
     }
 
     /** Called only for an unpublished incoming deck by the preparation worker. */
@@ -151,6 +164,7 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
         finished = false;
         // Keep dynamics independent of listening volume; fade the complete effect output.
         applyGain();
+        if (analysisEnabled) onsets = new OnsetDetector(JSynFFT.FFT_SIZE);
         player.play(1, 1);
         if (filter != null && !filter.isProcessing()) filter.process(player);
         if (advancedFilter != null && !advancedFilter.isProcessing()) advancedFilter.process(player);
@@ -180,6 +194,7 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
         boolean paused = isPausing();
         clearFilter();
         audioEffect.reset();
+        onsets = null;
         player.cue(clampPosition(millis) / 1000F);
         finished = false;
         if (!paused) play();
@@ -319,6 +334,7 @@ public class AudioPlayer implements AutoMixTransition.Deck, AudioEffectTarget {
         // SoundObject.stop removes effects itself; dispose the wrapper before pausing.
         clearFilter();
         audioEffect.reset();
+        onsets = null;
         player.pause();
     }
     public void unpause() { play(); }

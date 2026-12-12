@@ -1,5 +1,6 @@
 package cn.omix.util.opai.render;
 
+import cn.omix.util.render.GlFullscreenPass;
 import java.util.List;
 
 import static org.lwjgl.opengl.GL11.*;
@@ -17,15 +18,6 @@ import static org.lwjgl.opengl.GL33.*;
  */
 public final class HudBlurRenderer implements AutoCloseable {
    private static final int DOWNSAMPLE = 4;
-   private static final String VERTEX = """
-      #version 330 core
-      out vec2 uv;
-      void main() {
-         vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-         uv = p;
-         gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-      }
-      """;
    private static final String BLUR = """
       #version 330 core
       uniform sampler2D scene;
@@ -92,13 +84,12 @@ public final class HudBlurRenderer implements AutoCloseable {
    public void capture(int width, int height, float guiWidth, List<Region> regions, float blurSigma) {
       invalidate();
       if (width <= 0 || height <= 0 || guiWidth <= 0 || !Float.isFinite(blurSigma) || blurSigma <= 0) return;
-      State state = new State();
-      try {
+      try (var state = new GlFullscreenPass()) {
          initialize();
          glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
          resize(width, height);
-         configure();
-         glBindFramebuffer(GL_READ_FRAMEBUFFER, state.drawFramebuffer);
+         state.configure(this.vertexArray);
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, state.drawFramebuffer());
          glBindFramebuffer(GL_DRAW_FRAMEBUFFER, this.framebuffers[0]);
          glBlitFramebuffer(0, 0, width, height, 0, 0, this.sampleWidth, this.sampleHeight,
             GL_COLOR_BUFFER_BIT, GL_LINEAR);
@@ -110,8 +101,6 @@ public final class HudBlurRenderer implements AutoCloseable {
          blur(0, 1, 1f / this.sampleWidth, 0, regions, guiWidth, blurSigma * 3 + 1);
          blur(1, 2, 0, 1f / this.sampleHeight, regions, guiWidth, 1);
          this.captured = true;
-      } finally {
-         state.restore();
       }
    }
 
@@ -122,13 +111,10 @@ public final class HudBlurRenderer implements AutoCloseable {
 
    public void panel(float x, float y, float w, float h, float radius, float guiWidth, float guiHeight, float opacity) {
       if (!this.captured || w <= 0 || h <= 0) return;
-      State state = new State();
-      try {
-         configure();
+      try (var state = new GlFullscreenPass()) {
+         state.configure(this.vertexArray);
          glViewport(0, 0, this.width, this.height);
-         glEnable(GL_BLEND);
-         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-         glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+         state.enableBlend(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
          glUseProgram(this.panelProgram);
          glBindTexture(GL_TEXTURE_2D, this.textures[2]);
          glUniform1i(glGetUniformLocation(this.panelProgram, "scene"), 0);
@@ -146,15 +132,13 @@ public final class HudBlurRenderer implements AutoCloseable {
          int top = Math.min(this.height, (int)Math.ceil(this.height - y * sy + 1));
          glScissor(left, bottom, Math.max(0, right - left), Math.max(0, top - bottom));
          glDrawArrays(GL_TRIANGLES, 0, 3);
-      } finally {
-         state.restore();
       }
    }
 
    private void initialize() {
       if (this.vertexArray != 0) return;
-      this.blurProgram = program(BLUR);
-      this.panelProgram = program(PANEL);
+      this.blurProgram = GlFullscreenPass.program(BLUR);
+      this.panelProgram = GlFullscreenPass.program(PANEL);
       this.vertexArray = glGenVertexArrays();
       for (int i = 0; i < 3; i++) {
          this.textures[i] = glGenTextures();
@@ -183,20 +167,6 @@ public final class HudBlurRenderer implements AutoCloseable {
             throw new IllegalStateException("HUD blur framebuffer is incomplete");
          }
       }
-   }
-
-   private void configure() {
-      glActiveTexture(GL_TEXTURE0);
-      glBindSampler(0, 0);
-      glBindVertexArray(this.vertexArray);
-      glDisable(GL_DEPTH_TEST);
-      glDisable(GL_STENCIL_TEST);
-      glDisable(GL_SCISSOR_TEST);
-      glDisable(GL_CULL_FACE);
-      glDisable(GL_BLEND);
-      glDepthMask(false);
-      glColorMask(true, true, true, true);
-      glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
    }
 
    private void blur(int from, int to, float dx, float dy, List<Region> regions, float guiWidth, float margin) {
@@ -243,41 +213,6 @@ public final class HudBlurRenderer implements AutoCloseable {
       glUniform1fv(glGetUniformLocation(this.blurProgram, "offsets"), offsets);
    }
 
-   private static int program(String fragment) {
-      int vertex = shader(GL_VERTEX_SHADER, VERTEX);
-      int pixel = 0;
-      int program = 0;
-      try {
-         pixel = shader(GL_FRAGMENT_SHADER, fragment);
-         program = glCreateProgram();
-         glAttachShader(program, vertex);
-         glAttachShader(program, pixel);
-         glLinkProgram(program);
-         if (glGetProgrami(program, GL_LINK_STATUS) == GL_FALSE) {
-            throw new IllegalStateException("HUD blur link: " + glGetProgramInfoLog(program));
-         }
-         return program;
-      } catch (RuntimeException failure) {
-         if (program != 0) glDeleteProgram(program);
-         throw failure;
-      } finally {
-         glDeleteShader(vertex);
-         if (pixel != 0) glDeleteShader(pixel);
-      }
-   }
-
-   private static int shader(int type, String source) {
-      int shader = glCreateShader(type);
-      glShaderSource(shader, source);
-      glCompileShader(shader);
-      if (glGetShaderi(shader, GL_COMPILE_STATUS) == GL_FALSE) {
-         String log = glGetShaderInfoLog(shader);
-         glDeleteShader(shader);
-         throw new IllegalStateException("HUD blur shader: " + log);
-      }
-      return shader;
-   }
-
    @Override
    public void close() {
       for (int i = 0; i < 3; i++) {
@@ -290,60 +225,5 @@ public final class HudBlurRenderer implements AutoCloseable {
       if (this.vertexArray != 0) glDeleteVertexArrays(this.vertexArray);
       this.blurProgram = this.panelProgram = this.vertexArray = this.width = this.height = 0;
       invalidate();
-   }
-
-   /** Instance snapshot supports calls nested inside NanoVG's own saved GL state. */
-   private static final class State {
-      final int drawFramebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-      final int readFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-      final int program = glGetInteger(GL_CURRENT_PROGRAM);
-      final int vertexArray = glGetInteger(GL_VERTEX_ARRAY_BINDING);
-      final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
-      final int unpackBuffer = glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING);
-      final int texture;
-      final int sampler;
-      final int[] viewport = new int[4];
-      final int[] scissor = new int[4];
-      final int[] polygonMode = new int[2];
-      final int[] blendFunction = {glGetInteger(GL_BLEND_SRC_RGB), glGetInteger(GL_BLEND_DST_RGB),
-         glGetInteger(GL_BLEND_SRC_ALPHA), glGetInteger(GL_BLEND_DST_ALPHA)};
-      final int[] blendEquation = {glGetInteger(GL_BLEND_EQUATION_RGB), glGetInteger(GL_BLEND_EQUATION_ALPHA)};
-      final int[] colorMask = new int[4];
-      final boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
-      final int[] capabilities = {GL_BLEND, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_SCISSOR_TEST, GL_CULL_FACE};
-      final boolean[] enabled = new boolean[5];
-
-      State() {
-         glActiveTexture(GL_TEXTURE0);
-         this.texture = glGetInteger(GL_TEXTURE_BINDING_2D);
-         this.sampler = glGetInteger(GL_SAMPLER_BINDING);
-         glGetIntegerv(GL_VIEWPORT, this.viewport);
-         glGetIntegerv(GL_SCISSOR_BOX, this.scissor);
-         glGetIntegerv(GL_POLYGON_MODE, this.polygonMode);
-         glGetIntegerv(GL_COLOR_WRITEMASK, this.colorMask);
-         for (int i = 0; i < this.capabilities.length; i++) this.enabled[i] = glIsEnabled(this.capabilities[i]);
-      }
-
-      void restore() {
-         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, this.drawFramebuffer);
-         glBindFramebuffer(GL_READ_FRAMEBUFFER, this.readFramebuffer);
-         glUseProgram(this.program);
-         glBindVertexArray(this.vertexArray);
-         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, this.unpackBuffer);
-         glActiveTexture(GL_TEXTURE0);
-         glBindTexture(GL_TEXTURE_2D, this.texture);
-         glBindSampler(0, this.sampler);
-         glActiveTexture(this.activeTexture);
-         glViewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
-         glScissor(this.scissor[0], this.scissor[1], this.scissor[2], this.scissor[3]);
-         glPolygonMode(GL_FRONT_AND_BACK, this.polygonMode[0]);
-         glBlendFuncSeparate(this.blendFunction[0], this.blendFunction[1], this.blendFunction[2], this.blendFunction[3]);
-         glBlendEquationSeparate(this.blendEquation[0], this.blendEquation[1]);
-         glDepthMask(this.depthMask);
-         glColorMask(this.colorMask[0] != 0, this.colorMask[1] != 0, this.colorMask[2] != 0, this.colorMask[3] != 0);
-         for (int i = 0; i < this.capabilities.length; i++) {
-            if (this.enabled[i]) glEnable(this.capabilities[i]); else glDisable(this.capabilities[i]);
-         }
-      }
    }
 }

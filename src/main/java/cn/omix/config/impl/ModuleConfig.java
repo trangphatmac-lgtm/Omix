@@ -7,6 +7,7 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.move.Fly;
+import cn.omix.module.impl.render.WorldLyrics;
 import cn.omix.module.value.DynamicBoolValueProvider;
 import cn.omix.module.value.Value;
 import cn.omix.module.value.impl.*;
@@ -252,6 +253,19 @@ public final class ModuleConfig extends Config {
 
         if (moduleObject.has("values")) {
             final JsonObject valuesObject = moduleObject.getAsJsonObject("values");
+            if (module instanceof WorldLyrics) {
+                var direction = valuesObject.get("Scroll Direction");
+                if (direction != null && direction.isJsonPrimitive()
+                        && ("Up".equals(direction.getAsString()) || "Down".equals(direction.getAsString()))) {
+                    valuesObject.addProperty("Scroll Direction", "Right");
+                }
+                // A fixed position in older profiles is a range with equal endpoints.
+                for (String name : new String[]{"Distance", "Offset X", "Offset Y"}) {
+                    if (!valuesObject.has(name)) continue;
+                    if (!valuesObject.has("Min " + name)) valuesObject.add("Min " + name, valuesObject.get(name));
+                    if (!valuesObject.has("Max " + name)) valuesObject.add("Max " + name, valuesObject.get(name));
+                }
+            }
             for (Map.Entry<String, JsonElement> entry : valuesObject.entrySet()) {
                 Value value = module.getValues().stream()
                         .filter(candidate -> candidate.getName().equals(entry.getKey()))

@@ -17,6 +17,9 @@ import tritium.desktop.DesktopWindow;
 import tritium.desktop.TritiumMusicDesktopApp;
 import tritium.desktop.input.DesktopKeyboard;
 import tritium.desktop.input.DesktopMouse;
+import tritium.ncm.music.CloudMusic;
+import tritium.ncm.music.dto.Music;
+import tritium.ncm.music.lyrics.LyricDocument;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -27,6 +30,9 @@ final class TritiumMusicRuntime {
     private final MinecraftClient client = MinecraftClient.getInstance();
     private MusicRenderTarget target;
     private MusicGameHud hud;
+    private Music weatherSong;
+    private LyricDocument weatherLyrics;
+    private String trackWeather;
     private RuntimeException failure;
     private boolean initialized, closeRequested;
     private long renderAt;
@@ -110,6 +116,21 @@ final class TritiumMusicRuntime {
             Client.logger.error("Tritium Music panel failed", error);
             return false;
         }
+    }
+
+    String currentWeather() {
+        if (!initialized) return null;
+        var player = CloudMusic.player;
+        var song = CloudMusic.currentlyPlaying;
+        if (song == null || player == null || player.isFinished() || player.isPausing()) return null;
+
+        var lyrics = CloudMusic.lyricsFor(song);
+        if (song != weatherSong || lyrics != weatherLyrics) {
+            weatherSong = song;
+            weatherLyrics = lyrics;
+            trackWeather = TritiumMusic.matchWeather(song.getName(), lyrics);
+        }
+        return trackWeather;
     }
 
     private void tick() {

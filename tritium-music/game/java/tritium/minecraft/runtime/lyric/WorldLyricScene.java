@@ -11,7 +11,15 @@ import java.util.Random;
 /** World-space scene and character animation, independent of Minecraft and OpenGL. */
 public final class WorldLyricScene {
     private static final double TRANSLATION_SCALE = .72;
+    private static final double MAX_PULSE = .16;
+    private static final double SLIDE_DISTANCE = 9;
+    private static final double INACTIVE_ALPHA = 80.0 / 255;
+    private static final int PLACEMENT_ATTEMPTS = 12;
     public interface Metrics { double width(String text); }
+    public interface Space {
+        boolean isFree(double x, double y, double z, double yaw, double pitch,
+                       double halfWidth, double above, double below);
+    }
     private final Metrics metrics;
     private final Random random;
     private final List<Floating> fading = new ArrayList<Floating>();
@@ -33,22 +41,24 @@ public final class WorldLyricScene {
     }
 
     /** Build one immutable frame; both the glow mask and crisp text pass must consume this same frame. */
-    public Frame update(PlaybackState.Track track, double positionMs, boolean playing,
+    public Frame update(PlaybackState.Track track, PlaybackState state,
                         HudConfig.Module module, Camera camera, long nowNanos) {
         if (module == null || !module.enabled || camera == null) { reset(); return new Frame(0, Collections.<Text>emptyList()); }
         if (worldIdentity != camera.worldIdentity) { reset(); worldIdentity = camera.worldIdentity; }
         HudConfig.WorldLyrics settings = module.world;
         double dt = previousFrame == 0 ? .016 : clamp((nowNanos - previousFrame) / 1e9, 0, .1);
         previousFrame = nowNanos;
+        boolean playing = state.playing && !state.paused;
         if (track != null) {
             lastSeen = nowNanos;
+            double positionMs = state.positionMillis;
             double position = (Double.isNaN(positionMs) || Double.isInfinite(positionMs) ? 0 : positionMs) + settings.offset;
             boolean changed = track != current || timeline == null || splitLines != settings.splitLines;
             if (changed) {
                 timeline = new WorldLyricTimeline(track.lyrics, settings.splitLines);
                 splitLines = settings.splitLines; current = track; lastIndex = -1;
                 fadeActive(nowNanos);
-            } else if (Math.abs(position - songMillis) > 300) lastIndex = -1;
+            }
             songMillis = position;
             int index = timeline.indexAt((long) songMillis);
             if (!playing) {
@@ -57,7 +67,7 @@ public final class WorldLyricScene {
                 boolean resumed = wasPaused && index == lastIndex;
                 wasPaused = false; lastIndex = index; fadeActive(nowNanos);
                 if (index >= 0 && !timeline.lines.get(index).text.trim().isEmpty()) {
-                    active = spawn(timeline.lines.get(index), timeline.nextMs(index), settings, camera);
+                    active = spawn(timeline.lines.get(index), timeline.nextMs(index));
                     if (resumed) active.resumedAt = nowNanos;
                 }
             }
@@ -65,19 +75,29 @@ public final class WorldLyricScene {
             current = null; timeline = null; lastIndex = -1; fadeActive(nowNanos);
         }
         List<Text> visible = new ArrayList<Text>();
-        double scale = .03 * module.scale * settings.distance / 6.5;
+        // The same audio peak can be seen by many render frames. Its age determines the entire pulse.
+        double age = (nowNanos - state.onsetNanos) / 1e9;
+        double pulse = 0;
+        if (playing && track != null && state.onsetStrength > 0 && age >= 0 && age < .4
+                && !"Off".equals(settings.beatMode)) {
+            double envelope = age < .016 ? age / .016 : Math.exp(-((age - .016) / .085));
+            pulse = MAX_PULSE * settings.beatStrength * Math.min(1, state.onsetStrength) * envelope;
+        }
+        double scale = .03 * module.scale / 6.5;
+        if ("Scale".equals(settings.beatMode)) scale *= 1 + pulse;
         double k = 1 - Math.exp(-dt / .12);
         for (Iterator<Floating> it = fading.iterator(); it.hasNext();) {
             Floating line = it.next(); double t = Math.max(0, (nowNanos - line.fadeAt) / 1e9);
             double alpha = 1 - t / .4;
             if (alpha <= 0) { it.remove(); continue; }
-            visible.add(frame(line, module, settings, camera, scale, k, alpha, t * .4, nowNanos));
+            addVisible(visible, line, module, camera, scale, k, alpha, t * .4, nowNanos);
         }
         if (active != null) {
             double alpha = active.resumedAt == Long.MIN_VALUE ? 1 : clamp((nowNanos - active.resumedAt) / 3e8, 0, 1);
-            visible.add(frame(active, module, settings, camera, scale, k, alpha, 0, nowNanos));
+            addVisible(visible, active, module, camera, scale, k, alpha, 0, nowNanos);
         }
-        return new Frame((long) songMillis, visible);
+        double shake = "Shake".equals(settings.beatMode) ? pulse * 10 : 0;
+        return new Frame((long) songMillis, visible, shake * Math.cos(age * 71), shake * Math.sin(age * 97));
     }
 
     private void fadeActive(long now) {
@@ -85,29 +105,38 @@ public final class WorldLyricScene {
         active.fadeAt = now; fading.add(active); active = null;
     }
 
-    private Floating spawn(WorldLyricTimeline.Entry entry, long next, HudConfig.WorldLyrics settings, Camera camera) {
+    private Floating spawn(WorldLyricTimeline.Entry entry, long next) {
         List<String> lines = wrap(entry.text, 200);
         int chars = 0; for (String line : lines) chars += line.length();
         long lineDuration = Math.max(next - entry.startMs, 400);
         long reveal = Math.min(Math.max(chars * 55L, 250), (long) (lineDuration * .6));
-        Floating line = new Floating(lines, wrap(entry.translation, 230 / TRANSLATION_SCALE), entry.startMs, reveal,
-                WorldLyricTimeline.characterTimes(entry, next), random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1);
-        place(line, settings, camera);
-        return line;
+        return new Floating(lines, wrap(entry.translation, 230 / TRANSLATION_SCALE), entry.startMs, reveal,
+                WorldLyricTimeline.characterCues(entry, next, metrics::width), metrics, random);
     }
 
     private void place(Floating line, HudConfig.WorldLyrics settings, Camera camera) {
-        line.distance = settings.distance; line.offsetX = settings.offsetX; line.offsetY = settings.offsetY; line.spread = settings.spread;
-        line.yaw = camera.yaw + line.spreadYaw * settings.spread;
-        line.pitch = clamp(camera.pitch + line.spreadPitch * settings.spread * .35, -90, 90);
-        double yr = Math.toRadians(line.yaw), pr = Math.toRadians(line.pitch);
-        double viewYaw = Math.toRadians(camera.yaw), viewPitch = Math.toRadians(camera.pitch);
-        // Camera right and up remain well-defined even when looking straight up or down.
-        double rightX = -Math.cos(viewYaw), rightZ = -Math.sin(viewYaw);
-        double upX = -Math.sin(viewYaw) * Math.sin(viewPitch), upZ = Math.cos(viewYaw) * Math.sin(viewPitch);
-        line.x = camera.eyeX - Math.sin(yr) * Math.cos(pr) * settings.distance + rightX * settings.offsetX + upX * settings.offsetY;
-        line.y = camera.eyeY - Math.sin(pr) * settings.distance + Math.cos(viewPitch) * settings.offsetY;
-        line.z = camera.eyeZ + Math.cos(yr) * Math.cos(pr) * settings.distance + rightZ * settings.offsetX + upZ * settings.offsetY;
+        // Reuse the same samples for live slider edits. Camera motion alone never re-rolls a line.
+        double distance = settings.minDistance + line.distanceSample * (settings.maxDistance - settings.minDistance);
+        double x = settings.minOffsetX + line.xSample * (settings.maxOffsetX - settings.minOffsetX);
+        double y = settings.minOffsetY + line.ySample * (settings.maxOffsetY - settings.minOffsetY);
+        if (line.distance == distance && line.offsetX == x && line.offsetY == y && line.spread == settings.spread
+                && line.yawOnly == settings.yawOnly) return;
+        line.yawOnly = settings.yawOnly;
+        line.distance = distance; line.offsetX = x; line.offsetY = y; line.spread = settings.spread;
+
+        // Uniform solid angle inside the camera cone, including when looking straight up or down.
+        double cosAngle = 1 - line.coneSample * (1 - Math.cos(Math.toRadians(settings.spread)));
+        double radius = distance * Math.sqrt(1 - cosAngle * cosAngle);
+        double right = radius * Math.cos(line.azimuth) + x;
+        double up = radius * Math.sin(line.azimuth) + y;
+        double forward = distance * cosAngle;
+        line.yaw = camera.yaw;
+        line.pitch = settings.yawOnly ? 0 : camera.pitch;
+        double yaw = Math.toRadians(line.yaw), pitch = Math.toRadians(line.pitch);
+        double horizontal = forward * Math.cos(pitch) + up * Math.sin(pitch);
+        line.x = camera.eyeX - horizontal * Math.sin(yaw) - right * Math.cos(yaw);
+        line.y = camera.eyeY - forward * Math.sin(pitch) + up * Math.cos(pitch);
+        line.z = camera.eyeZ + horizontal * Math.cos(yaw) - right * Math.sin(yaw);
     }
 
     private List<String> wrap(String text, double maxWidth) {
@@ -126,13 +155,36 @@ public final class WorldLyricScene {
         result.removeIf(String::isEmpty); return result;
     }
 
+    private void addVisible(List<Text> visible, Floating line, HudConfig.Module module, Camera camera,
+                            double scale, double k, double alpha, double lift, long now) {
+        HudConfig.WorldLyrics settings = module.world;
+        if (settings.blockOcclusion && line.retryAt != 0) {
+            if (line != active || now < line.retryAt) return;
+            line.distance = Double.NaN; // Re-anchor to the current camera after waiting for space.
+        }
+        line.retryAt = 0;
+        for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
+            Text text = frame(line, module, settings, camera, scale, k, alpha, lift, now);
+            if (text != null) {
+                visible.add(text);
+                return;
+            }
+            // Fading text must never teleport to a new position.
+            if (line != active) return;
+            if (settings.spread == 0 && settings.minDistance == settings.maxDistance
+                    && settings.minOffsetX == settings.maxOffsetX && settings.minOffsetY == settings.maxOffsetY) break;
+            if (attempt + 1 < PLACEMENT_ATTEMPTS) line.resample(random);
+        }
+        line.retryAt = now + 200_000_000L;
+    }
+
     private Text frame(Floating line, HudConfig.Module module, HudConfig.WorldLyrics settings,
                        Camera camera, double scale, double k, double alpha, double lift, long now) {
-        if (line == active && (line.distance != settings.distance || line.offsetX != settings.offsetX
-                || line.offsetY != settings.offsetY || line.spread != settings.spread)) place(line, settings, camera);
-        if (settings.stayOnScreen) follow(line, camera, scale, k, module.translation);
+        if (line == active) place(line, settings, camera);
+        scale *= line.distance;
+        if (settings.stayOnScreen) follow(line, camera, scale, k, module.translation, settings.yawOnly);
         double rx = line.x - camera.x, ry = line.y - camera.y, rz = line.z - camera.z;
-        double len = Math.sqrt(rx * rx + ry * ry + rz * rz), minD = settings.distance * .6;
+        double len = Math.sqrt(rx * rx + ry * ry + rz * rz), minD = line.distance * .6;
         if (settings.keepAway && len >= .0001 && len <= minD) {
             double push = minD / len; rx *= push; ry *= push; rz *= push;
             line.x = camera.x + rx; line.y = camera.y + ry; line.z = camera.z + rz;
@@ -141,14 +193,39 @@ public final class WorldLyricScene {
         if (settings.facePlayer && len > .0001) {
             yaw = Math.toDegrees(Math.atan2(-rx, rz)); pitch = Math.toDegrees(Math.atan2(-ry, Math.sqrt(rx * rx + rz * rz)));
         }
+        // Apply after facing and following so the placement check and both render passes agree.
+        if (settings.yawOnly) pitch = 0;
+        if (settings.blockOcclusion && camera.space != null
+                && !fits(line, module, camera.space, yaw, pitch, lift)) return null;
         return new Text(line.x, line.y + lift, line.z, yaw, pitch, scale,
                 glyphs(line, (long) songMillis - line.startMs, alpha * module.opacity, module, now));
+    }
+
+    private boolean fits(Floating line, HudConfig.Module module, Space space, double yaw, double pitch, double lift) {
+        HudConfig.WorldLyrics settings = module.world;
+        // Reserve the entire line before the first glyph appears, including peak animation excursions.
+        double pulse = MAX_PULSE * settings.beatStrength;
+        double scale = .03 * module.scale * line.distance / 6.5;
+        if ("Scale".equals(settings.beatMode)) scale *= 1 + pulse;
+        double shake = "Shake".equals(settings.beatMode) ? pulse * 10 : 0;
+        double margin = 2 + (settings.wordPop ? 4 : 0) + (settings.wiggle ? 4 * settings.wiggleAmount : 0);
+        double width = line.halfWidth + margin;
+        double above = line.halfHeight + margin;
+        double below = above + (!settings.wordPop && "None".equals(module.scrollEffect) ? 5 : 0);
+        if ("SlideIn".equals(module.scrollEffect)) width += SLIDE_DISTANCE;
+        if (module.translation && !line.translation.isEmpty()) {
+            width = Math.max(width, line.translationHalfWidth + 2);
+            below = Math.max(below, line.halfHeight + line.translationHeight + 2);
+        }
+        return space.isFree(line.x, line.y + lift, line.z, yaw, pitch,
+                (width + shake) * scale, (above + shake) * scale, (below + shake) * scale);
     }
 
     private List<Glyph> glyphs(Floating floating, long elapsed, double alpha, HudConfig.Module module, long now) {
         HudConfig.WorldLyrics settings = module.world;
         List<String> lines = floating.lines; List<Glyph> result = new ArrayList<Glyph>();
-        boolean pop = settings.wordPop && floating.times.length > 0;
+        boolean pop = settings.wordPop && floating.cues.length > 0;
+        boolean effect = !"None".equals(module.scrollEffect) && floating.cues.length > 0;
         int total = 0; for (String line : lines) total += line.length(); total = Math.max(total, 1);
         int k = 0, n = 0, seed = lines.hashCode(); double y = -lines.size() * 11.0 / 2;
         long animationFrame = (long) (now / 1e9 * Math.max(1, (int) settings.wiggleFps));
@@ -156,23 +233,50 @@ public final class WorldLyricScene {
         for (String line : lines) {
             double x = -metrics.width(line) / 2;
             for (int i = 0; i < line.length(); i++) {
-                char c = line.charAt(i); double width = metrics.width(String.valueOf(c)), a = 0, sy = y, popScale = 1;
-                if (pop && !Character.isWhitespace(c)) {
-                    long at = floating.times[Math.min(n++, floating.times.length - 1)]; double t = (elapsed - at) / 160.0;
-                    if (t >= 0) { a = clamp(t * 3, 0, 1) * alpha; double back = clamp(1 - t, 0, 1); popScale += .55 * back * back; }
-                } else if (!pop) {
+                char c = line.charAt(i);
+                double width = metrics.width(String.valueOf(c));
+                if (Character.isWhitespace(c)) { x += width; k++; continue; }
+                double a = alpha, sx = x, sy = y, popScale = 1;
+                Sweep sweep = null;
+                if (effect || pop) {
+                    var cue = floating.cues[Math.min(n++, floating.cues.length - 1)];
+                    double since = elapsed - (effect ? cue.start() : cue.popAt());
+                    if (pop && since >= 0) {
+                        double back = Math.max(0, 1 - since / 160);
+                        popScale += .55 * back * back;
+                    }
+                    if (!effect) {
+                        a *= clamp(since * 3 / 160, 0, 1);
+                    } else {
+                        double progress = clamp(since / cue.duration(), 0, 1);
+                        String direction = settings.scrollDirection;
+                        if ("SlideIn".equals(module.scrollEffect)) {
+                            a *= Math.min(1, progress * 1.25);
+                            double travel = SLIDE_DISTANCE * Math.pow(1 - progress, 3);
+                            sx += "Left".equals(direction) ? travel : -travel;
+                        } else if (progress <= 0) {
+                            a *= INACTIVE_ALPHA;
+                        } else if (progress < 1) {
+                            sweep = highlight(cue, progress, direction, "FadeIn".equals(module.scrollEffect));
+                            if (sweep.startAlpha == sweep.endAlpha) {
+                                a *= sweep.startAlpha;
+                                sweep = null;
+                            }
+                        }
+                    }
+                } else {
                     double appear = k / (double) total * floating.revealMs;
                     double t = clamp((elapsed - appear) / 180, 0, 1); t = t * t * (3 - 2 * t);
                     a = t * alpha; sy += (1 - t) * 5;
                 }
-                if (a > .02 && !Character.isWhitespace(c)) {
+                if (a > .02) {
                     double amt = settings.wiggleAmount;
                     double rot = wiggle ? hash(k, animationFrame, 1, seed) * 9 * amt : 0;
                     double dx = wiggle ? hash(k, animationFrame, 2, seed) * .8 * amt : 0;
                     double dy = wiggle ? hash(k, animationFrame, 3, seed) * 1.6 * amt : 0;
                     double sc = (wiggle ? 1 + hash(k, animationFrame, 4, seed) * .12 * amt : 1) * popScale;
                     int color = settings.rainbow ? rainbow(k, total, now) : module.color;
-                    result.add(new Glyph(c, x, sy, width, a, rot, sc, dx, dy, 1, color));
+                    result.add(new Glyph(c, sx, sy, width, a, rot, sc, dx, dy, 1, color, sweep));
                 }
                 x += width; k++;
             }
@@ -180,6 +284,23 @@ public final class WorldLyricScene {
         }
         if (module.translation) addTranslation(result, floating, elapsed, alpha);
         return result;
+    }
+
+    private static Sweep highlight(WorldLyricTimeline.Cue cue, double progress, String direction, boolean fade) {
+        double from = cue.from(), to = cue.to();
+        if ("Left".equals(direction)) {
+            from = 1 - cue.to(); to = 1 - cue.from();
+        }
+        if (fade) {
+            double front = Math.min(1, progress * 1.25) * 2;
+            return new Sweep(direction, 0, fadeAlpha(front - from), fadeAlpha(front - to));
+        }
+        double cut = clamp((progress - from) / (to - from), 0, 1);
+        return new Sweep(direction, cut, cut > 0 ? 1 : INACTIVE_ALPHA, cut < 1 ? INACTIVE_ALPHA : 1);
+    }
+
+    private static double fadeAlpha(double t) {
+        return INACTIVE_ALPHA + (1 - INACTIVE_ALPHA) * clamp(t, 0, 1);
     }
 
     private void addTranslation(List<Glyph> result, Floating floating, long elapsed, double alpha) {
@@ -192,7 +313,7 @@ public final class WorldLyricScene {
             for (int i = 0; i < row.length(); i++) {
                 char c = row.charAt(i);
                 double width = metrics.width(String.valueOf(c)) * TRANSLATION_SCALE;
-                if (!Character.isWhitespace(c)) result.add(new Glyph(c, x, y, width, opacity, 0, 1, 0, 0, TRANSLATION_SCALE, 0xffffffff));
+                if (!Character.isWhitespace(c)) result.add(new Glyph(c, x, y, width, opacity, 0, 1, 0, 0, TRANSLATION_SCALE, 0xffffffff, null));
                 x += width;
             }
             y += 11 * TRANSLATION_SCALE;
@@ -205,27 +326,23 @@ public final class WorldLyricScene {
         return java.awt.Color.HSBtoRGB(hue, .55f, 1);
     }
 
-    private void follow(Floating line, Camera camera, double scale, double k, boolean translation) {
+    private void follow(Floating line, Camera camera, double scale, double k, boolean translation, boolean yawOnly) {
         double rx = line.x - camera.x, ry = line.y - camera.y, rz = line.z - camera.z;
         double len = Math.sqrt(rx * rx + ry * ry + rz * rz);
         if (len < .0001 || line.lines.isEmpty()) return;
         double verticalHalf = camera.verticalFov / 2;
         double horizontalHalf = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(verticalHalf)) * camera.aspect));
-        double widest = 0; for (String text : line.lines) widest = Math.max(widest, metrics.width(text));
-        double height = line.lines.size() * 11.0 / 2;
-        if (translation && !line.translation.isEmpty()) {
-            for (String text : line.translation) widest = Math.max(widest, metrics.width(text) * TRANSLATION_SCALE);
-            height += 2 + line.translation.size() * 11 * TRANSLATION_SCALE;
-        }
-        double halfWidth = Math.toDegrees(Math.atan2(widest * scale / 2, len));
+        double width = translation ? Math.max(line.halfWidth, line.translationHalfWidth) : line.halfWidth;
+        double height = line.halfHeight + (translation ? line.translationHeight : 0);
+        double halfWidth = Math.toDegrees(Math.atan2(width * scale, len));
         double halfHeight = Math.toDegrees(Math.atan2(height * scale, len));
         double hLimit = Math.max(0, horizontalHalf - halfWidth - 2), vLimit = Math.max(0, verticalHalf - halfHeight - 2);
         double yaw = Math.toDegrees(Math.atan2(-rx, rz)), pitch = Math.toDegrees(Math.asin(clamp(-ry / len, -1, 1)));
-        double dYaw = wrapDegrees(yaw - camera.yaw), dPitch = pitch - camera.pitch;
+        double dYaw = wrapDegrees(yaw - camera.yaw), dPitch = yawOnly ? 0 : pitch - camera.pitch;
         double tYaw = clamp(dYaw, -hLimit, hLimit), tPitch = clamp(dPitch, -vLimit, vLimit);
         if (tYaw == dYaw && tPitch == dPitch) return;
         double newYaw = camera.yaw + dYaw + (tYaw - dYaw) * k;
-        double newPitch = clamp(camera.pitch + dPitch + (tPitch - dPitch) * k, -89, 89);
+        double newPitch = yawOnly ? pitch : clamp(pitch + (tPitch - dPitch) * k, -89, 89);
         double yr = Math.toRadians(newYaw), pr = Math.toRadians(newPitch);
         line.x = camera.x - Math.sin(yr) * Math.cos(pr) * len;
         line.y = camera.y - Math.sin(pr) * len;
@@ -243,10 +360,16 @@ public final class WorldLyricScene {
     public static final class Camera {
         public double x, y, z, eyeX, eyeY, eyeZ, yaw, pitch, verticalFov = 70, aspect = 16.0 / 9;
         public Object worldIdentity;
+        public Space space;
     }
     public static final class Frame {
         public final long songMillis; public final List<Text> texts;
-        Frame(long songMillis, List<Text> texts) { this.songMillis = songMillis; this.texts = Collections.unmodifiableList(texts); }
+        public final double shakeX, shakeY;
+        Frame(long songMillis, List<Text> texts) { this(songMillis, texts, 0, 0); }
+        Frame(long songMillis, List<Text> texts, double shakeX, double shakeY) {
+            this.songMillis = songMillis; this.texts = Collections.unmodifiableList(texts);
+            this.shakeX = shakeX; this.shakeY = shakeY;
+        }
     }
     public static final class Text {
         public final double x, y, z, yaw, pitch, scale; public final List<Glyph> glyphs;
@@ -255,25 +378,40 @@ public final class WorldLyricScene {
             this.glyphs = Collections.unmodifiableList(glyphs);
         }
     }
+    /** A positive cut splits the quad. A zero cut interpolates alpha between opposite edges. */
+    public record Sweep(String direction, double cut, double startAlpha, double endAlpha) {}
     public static final class Glyph {
         public final char character; public final double x, y, width, alpha, rotation, scale, dx, dy;
         public final double fontScale;
         public final int color;
+        public final Sweep sweep;
         Glyph(char character, double x, double y, double width, double alpha, double rotation, double scale, double dx, double dy,
-              double fontScale, int color) {
+              double fontScale, int color, Sweep sweep) {
             this.character = character; this.x = x; this.y = y; this.width = width; this.alpha = alpha;
             this.rotation = rotation; this.scale = scale; this.dx = dx; this.dy = dy;
-            this.fontScale = fontScale; this.color = color;
+            this.fontScale = fontScale; this.color = color; this.sweep = sweep;
         }
     }
     private static final class Floating {
-        final List<String> lines, translation; final long startMs, revealMs; final long[] times;
-        final double spreadYaw, spreadPitch;
+        final List<String> lines, translation; final long startMs, revealMs; final WorldLyricTimeline.Cue[] cues;
+        final double halfWidth, halfHeight, translationHalfWidth, translationHeight;
+        double distanceSample, xSample, ySample, coneSample, azimuth;
+        boolean yawOnly;
         double distance, offsetX, offsetY, spread;
-        double x, y, z, yaw, pitch; long fadeAt, resumedAt = Long.MIN_VALUE;
-        Floating(List<String> lines, List<String> translation, long startMs, long revealMs, long[] times, double spreadYaw, double spreadPitch) {
-            this.lines = lines; this.startMs = startMs; this.revealMs = revealMs; this.times = times;
-            this.translation = translation; this.spreadYaw = spreadYaw; this.spreadPitch = spreadPitch;
+        double x, y, z, yaw, pitch; long fadeAt, retryAt, resumedAt = Long.MIN_VALUE;
+        Floating(List<String> lines, List<String> translation, long startMs, long revealMs, WorldLyricTimeline.Cue[] cues, Metrics metrics, Random random) {
+            this.lines = lines; this.startMs = startMs; this.revealMs = revealMs; this.cues = cues;
+            this.translation = translation;
+            halfWidth = lines.stream().mapToDouble(metrics::width).max().orElse(0) / 2;
+            halfHeight = lines.size() * 11.0 / 2;
+            translationHalfWidth = translation.stream().mapToDouble(metrics::width).max().orElse(0) * TRANSLATION_SCALE / 2;
+            translationHeight = translation.isEmpty() ? 0 : 2 + translation.size() * 11 * TRANSLATION_SCALE;
+            resample(random);
+        }
+        void resample(Random random) {
+            distance = Double.NaN;
+            distanceSample = random.nextDouble(); xSample = random.nextDouble(); ySample = random.nextDouble();
+            coneSample = random.nextDouble(); azimuth = random.nextDouble() * Math.PI * 2;
         }
     }
 }

@@ -11,6 +11,24 @@ public final class PlaybackState {
     public double positionMillis, durationMillis, volume = 1, downloadProgress;
     public String downloadSpeed = "";
     public float[] spectrum = new float[0];
+    // Monotonic timestamps are only meaningful inside the player's JVM.
+    public transient long onsetNanos;
+    public transient double onsetStrength;
+
+    /** Continuous bass response for the desktop lyric background. */
+    public static float lowFrequencyEnergy(float[] bands) {
+        if (bands == null || bands.length == 0) return 0;
+        int count = Math.min(12, bands.length);
+        double weights = 0, weighted = 0, squares = 0;
+        for (int i = 0; i < count; i++) {
+            double value = Float.isFinite(bands[i]) ? Math.max(0, Math.min(2, bands[i])) : 0;
+            double weight = Math.exp(-i * .2);
+            weights += weight;
+            weighted += value * weight;
+            squares += value * value;
+        }
+        return (float) (.7 * weighted / weights + .3 * Math.sqrt(squares / count));
+    }
 
     /** Keep transient audio values out of JSON and render math, on both sides of IPC. */
     public PlaybackState normalize() {

@@ -16,21 +16,19 @@ public class MixinBiome implements IMinecraft {
     private void hasPrecipitation(CallbackInfoReturnable<Boolean> cir) {
         WorldTweaks module = instance.getModuleManager().getModule(WorldTweaks.class);
         
-        if (module.isNativeBehaviorActive()) {
-            if (module.weather.is("Rain") || module.weather.is("Snow")) {
-                cir.setReturnValue(true);
-            }
+        if (module.isNativeBehaviorActive() && (module.musicWeather() != null
+                || module.weather.is("Rain") || module.weather.is("Snow"))) {
+            cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "isCold", at = @At("HEAD"), cancellable = true)
     private void isCold(BlockPos pos, int seaLevel, CallbackInfoReturnable<Boolean> cir) {
         WorldTweaks module = instance.getModuleManager().getModule(WorldTweaks.class);
-        
-        if (module.isNativeBehaviorActive()) {
-            if (module.weather.is("Snow")) {
-                cir.setReturnValue(true);
-            }
-        }
+        if (!module.isNativeBehaviorActive()) return;
+
+        String musicWeather = module.musicWeather();
+        if (musicWeather != null) cir.setReturnValue(musicWeather.equals("Snow"));
+        else if (module.weather.is("Snow")) cir.setReturnValue(true);
     }
 }

@@ -18022,7 +18022,7 @@
     "signature": "public final class HudBlurRenderer implements AutoCloseable",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 18
+    "line": 19
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18030,7 +18030,7 @@
     "signature": "public record Region(float x, float y, float width, float height)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 77
+    "line": 69
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18038,7 +18038,7 @@
     "signature": "public void invalidate()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 79
+    "line": 71
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18046,7 +18046,7 @@
     "signature": "public void capture(int width, int height, float guiWidth)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 84
+    "line": 76
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18054,7 +18054,7 @@
     "signature": "public void capture(int width, int height, float guiWidth, List<Region> regions)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 88
+    "line": 80
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18062,7 +18062,7 @@
     "signature": "public void capture(int width, int height, float guiWidth, List<Region> regions, float blurSigma)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 92
+    "line": 84
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18070,7 +18070,7 @@
     "signature": "public void panel(float x, float y, float w, float h, float radius, float guiWidth, float guiHeight)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 119
+    "line": 108
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18078,7 +18078,7 @@
     "signature": "public void panel(float x, float y, float w, float h, float radius, float guiWidth, float guiHeight, float opacity)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 123
+    "line": 112
   },
   {
     "owner": "cn.omix.util.opai.render.HudBlurRenderer",
@@ -18086,7 +18086,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/render/HudBlurRenderer.java",
-    "line": 282
+    "line": 217
   },
   {
     "owner": "cn.omix.util.opai.render.HudGlassStyle",
@@ -21088,6 +21088,69 @@
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/ColorUtil.java",
     "line": 59
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "GlFullscreenPass",
+    "signature": "cn.omix.util.render.GlFullscreenPass",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java"
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "AutoCloseable",
+    "signature": "public final class GlFullscreenPass implements AutoCloseable",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 16
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "program",
+    "signature": "public static int program(String fragment)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 26
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "configure",
+    "signature": "public void configure(int vao)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 61
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "enableBlend",
+    "signature": "public void enableBlend(int src, int dst, int srcAlpha, int dstAlpha)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 76
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "drawFramebuffer",
+    "signature": "public int drawFramebuffer()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 115
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "GlFullscreenPass",
+    "signature": "public GlFullscreenPass()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 117
+  },
+  {
+    "owner": "cn.omix.util.render.GlFullscreenPass",
+    "name": "close",
+    "signature": "public void close()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/GlFullscreenPass.java",
+    "line": 129
   },
   {
     "owner": "cn.omix.util.render.GlTextureState",
