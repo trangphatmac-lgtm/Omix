@@ -28,6 +28,7 @@ import cn.omix.util.world.ScaffoldMutex;
 import cn.omix.util.world.TellyRotationState;
 import injection.accessor.ClientPlayerEntityAccessor;
 import lombok.Getter;
+import net.minecraft.block.AbstractChestBlock;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -505,6 +506,7 @@ public class Scaffold extends Module {
 
     private void place(BlockPos pos, Direction facing, Vec3d hitVec) {
         if (mc.player == null || mc.world == null || mc.interactionManager == null) return;
+        if (!canUseSupport(mc.world.getBlockState(pos))) return;
 
         BlockPos placedPos = pos.offset(facing);
         if (keepYState.isActive() && !keepYState.allowsPlacementY(placedPos.getY())) {
@@ -582,6 +584,11 @@ public class Scaffold extends Module {
         return null;
     }
 
+    private static boolean canUseSupport(BlockState state) {
+        return !state.isReplaceable() && state.getFluidState().isEmpty()
+                && !(state.getBlock() instanceof AbstractChestBlock<?>);
+    }
+
     private SupportCandidate findSupport(BlockPos placePos, Vec3d eye, double reachSq) {
         if (!mc.world.getBlockState(placePos).isAir()) return null;
 
@@ -590,8 +597,7 @@ public class Scaffold extends Module {
             if (!isDownwards() && direction == Direction.UP) continue;
 
             BlockPos neighborPos = placePos.offset(direction);
-            BlockState neighborState = mc.world.getBlockState(neighborPos);
-            if (neighborState.isReplaceable() || !neighborState.getFluidState().isEmpty()) continue;
+            if (!canUseSupport(mc.world.getBlockState(neighborPos))) continue;
 
             Direction facing = direction.getOpposite();
             Vec3d hitVec = new Vec3d(

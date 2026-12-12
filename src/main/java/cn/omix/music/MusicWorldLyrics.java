@@ -12,6 +12,7 @@ import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
 import com.mojang.blaze3d.textures.FilterMode;
 import org.joml.Matrix4f;
 import tritium.minecraft.protocol.HudConfig;
@@ -45,23 +46,12 @@ final class MusicWorldLyrics implements AutoCloseable {
     }
 
     void render(Render3DEvent event, PlaybackState.Track track, PlaybackState state, HudConfig.Module config) {
-        var camera = client.gameRenderer.getCamera();
         if (client.world == null || client.player == null) return;
         if (smooth != config.world.smoothFont) {
             smooth = config.world.smoothFont;
             scene.reset();
         }
-        var view = new WorldLyricScene.Camera();
-        var origin = camera.getCameraPos();
-        var eye = client.player.getCameraPosVec(event.getTickDelta());
-        view.x = origin.x;
-        view.y = origin.y;
-        view.z = origin.z;
-        view.eyeX = eye.x;
-        view.eyeY = eye.y;
-        view.eyeZ = eye.z;
-        view.yaw = camera.getYaw();
-        view.pitch = camera.getPitch();
+        var view = lyricCamera(client.gameRenderer.getCamera().getCameraPos(), event.getModelViewMatrix());
         Matrix4f projection = event.getProjectionMatrix();
         view.verticalFov = Math.toDegrees(2 * Math.atan(1 / Math.abs(projection.m11())));
         view.aspect = Math.abs(projection.m11() / projection.m00());
@@ -95,6 +85,21 @@ final class MusicWorldLyrics implements AutoCloseable {
         } finally {
             matrices.pop();
         }
+    }
+
+    static WorldLyricScene.Camera lyricCamera(Vec3d origin, Matrix4f modelView) {
+        var view = new WorldLyricScene.Camera();
+        view.x = view.eyeX = origin.x;
+        view.y = view.eyeY = origin.y;
+        view.z = view.eyeZ = origin.z;
+
+        // The rendered forward vector is the negated third row. At vertical pitch, use camera right for yaw.
+        double horizontal = Math.hypot(modelView.m02(), modelView.m22());
+        view.yaw = Math.toDegrees(horizontal < 1e-6
+                ? Math.atan2(-modelView.m20(), -modelView.m00())
+                : Math.atan2(modelView.m02(), -modelView.m22()));
+        view.pitch = Math.toDegrees(Math.atan2(modelView.m12(), horizontal));
+        return view;
     }
 
     private void drawGlyph(WorldLyricScene.Glyph glyph, HudConfig.WorldLyrics options, Matrix4f matrix,
