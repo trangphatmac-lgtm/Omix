@@ -63,7 +63,12 @@ final class MusicWorldLyrics implements AutoCloseable {
             smooth = config.world.smoothFont;
             scene.reset();
         }
-        var view = lyricCamera(client.gameRenderer.getCamera().getCameraPos(), event.getModelViewMatrix());
+        var camera = client.gameRenderer.getCamera();
+        var view = lyricCamera(camera.getCameraPos(), event.getModelViewMatrix());
+        // The third-person camera orbits vertically with pitch. Keep the render origin separate from eye height.
+        if (config.world.yawOnly && camera.isThirdPerson() && camera.getFocusedEntity() != null) {
+            view.eyeY = camera.getFocusedEntity().getCameraPosVec(camera.getLastTickProgress()).y;
+        }
         Matrix4f projection = event.getProjectionMatrix();
         view.verticalFov = Math.toDegrees(2 * Math.atan(1 / Math.abs(projection.m11())));
         view.aspect = Math.abs(projection.m11() / projection.m00());
@@ -80,7 +85,8 @@ final class MusicWorldLyrics implements AutoCloseable {
         if (frame.texts.stream().allMatch(text -> text.glyphs.isEmpty())) return;
         // Scene measurement populates the atlas. Upload it before either pass can flush a text layer.
         if (smooth) font.flush();
-        if (showGlow && !glowFailed && event.getConsumers() instanceof VertexConsumerProvider.Immediate consumers) {
+        if (showGlow && !glowFailed && event.getConsumers() instanceof VertexConsumerProvider.Immediate consumers
+                && frame.texts.stream().anyMatch(text -> text.glyphs.stream().anyMatch(glyph -> glyph.glowAlpha > .02))) {
             consumers.draw();
             try {
                 drawGlow(event, frame, view, options, consumers);
@@ -90,7 +96,7 @@ final class MusicWorldLyrics implements AutoCloseable {
                 Client.logger.warn("World lyric glow disabled until the effect is toggled or the world changes", failure);
             }
         }
-        drawText(event, frame, view, options.blockOcclusion, true);
+        drawText(event, frame, view, options.blockOcclusion, false);
     }
 
     record BlockSpace(WorldView world) implements WorldLyricScene.Space {
@@ -171,7 +177,7 @@ final class MusicWorldLyrics implements AutoCloseable {
         try {
             RenderSystem.outputColorTextureOverride = mask.getColorAttachmentView();
             RenderSystem.outputDepthTextureOverride = mask.getDepthAttachmentView();
-            drawText(event, frame, view, options.blockOcclusion, false);
+            drawText(event, frame, view, options.blockOcclusion, true);
             consumers.draw();
         } finally {
             RenderSystem.outputColorTextureOverride = previousColor;
@@ -181,7 +187,7 @@ final class MusicWorldLyrics implements AutoCloseable {
     }
 
     private void drawText(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
-                          boolean occluded, boolean shadow) {
+                          boolean occluded, boolean glowMask) {
         MatrixStack matrices = event.getMatrixStack();
         var layer = occluded ? TextRenderer.TextLayerType.NORMAL : TextRenderer.TextLayerType.SEE_THROUGH;
         for (var text : frame.texts) {
@@ -193,6 +199,7 @@ final class MusicWorldLyrics implements AutoCloseable {
                 matrices.scale((float) -text.scale, (float) -text.scale, (float) text.scale);
                 matrices.translate(frame.shakeX, frame.shakeY, 0);
                 for (var glyph : text.glyphs) {
+                    if (glowMask && glyph.glowAlpha <= .02) continue;
                     matrices.push();
                     try {
                         double cx = glyph.x + glyph.width / 2;
@@ -202,7 +209,7 @@ final class MusicWorldLyrics implements AutoCloseable {
                         matrices.scale((float) glyph.scale, (float) glyph.scale, 1);
                         matrices.translate(glyph.x - cx, glyph.y - cy, 0);
                         matrices.scale((float) glyph.fontScale, (float) glyph.fontScale, 1);
-                        drawGlyph(glyph, layer, shadow, matrices.peek().getPositionMatrix(), event.getConsumers());
+                        drawGlyph(glyph, layer, glowMask, matrices.peek().getPositionMatrix(), event.getConsumers());
                     } finally {
                         matrices.pop();
                     }
@@ -228,11 +235,14 @@ final class MusicWorldLyrics implements AutoCloseable {
         return view;
     }
 
-    private void drawGlyph(WorldLyricScene.Glyph glyph, TextRenderer.TextLayerType layer, boolean shadow,
+    private void drawGlyph(WorldLyricScene.Glyph glyph, TextRenderer.TextLayerType layer, boolean glowMask,
                            Matrix4f matrix, VertexConsumerProvider consumers) {
         if (glyph.alpha < .02 || Character.isWhitespace(glyph.character)) return;
-        if (glyph.sweep != null) consumers = MusicLyricSweep.wrap(consumers, glyph.sweep);
-        int color = color(glyph.color, glyph.alpha);
+        if (glyph.sweep != null) {
+            consumers = MusicLyricSweep.wrap(consumers, glowMask ? glyph.sweep : glyph.sweep.withTextBase());
+        }
+        int color = color(glyph.color, glowMask ? glyph.glowAlpha : glyph.alpha);
+        boolean shadow = !glowMask;
         if (smooth) {
             if (shadow) font.draw(glyph.character, .6f, 8.2f, color(0, glyph.alpha * .45), matrix, consumers, layer);
             font.draw(glyph.character, 0, 7.6f, color, matrix, consumers, layer);

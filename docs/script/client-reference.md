@@ -1474,7 +1474,7 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Max Offset Y | 相机竖直方向的最大偏移（格，正值向上）。 | 数值；默认 0.5；-20.0–20.0；步长 0.1 |
 | Spread | 每句在视线周围随机散布的最大夹角（度）。设为 0 后仅应用距离和偏移。 | 数值；默认 30.0；0.0–60.0；步长 1.0 |
 | Block Occlusion | 在设定范围内为歌词、翻译和动画选择不与方块重叠的空位，找不到空位时暂缓显示并重试。方块仍可遮挡文字，只有可见部分产生泛光。 | 布尔；默认 false |
-| Glow | 为 3D 歌词启用外发光泛光效果。 | 布尔；默认 true |
+| Glow | 逐词动画开启时，泛光跟随原文的高亮或滑入进度，底字和翻译行不单独发光。Scroll Effect 为 None 时保留原文和翻译的泛光。 | 布尔；默认 true |
 | Glow Color | 泛光颜色模式：跟随文字色（Text）或预设 Pink、Blue、Gold。 | 模式；默认 Text；可选 Text / Pink / Blue / Gold；显示条件：Glow 开启 |
 | Glow Strength | 调整屏幕泛光亮度，设为 0 时关闭泛光。不会改变方块光照。 | 数值；默认 0.3；0.0–3.0；步长 0.05；显示条件：Glow 开启 |
 | Glow Radius | 泛光扩散半径。 | 数值；默认 0.5；0.0–1.0；步长 0.05；显示条件：Glow 开启 |
@@ -1491,7 +1491,7 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Word Pop | 启用逐字弹出缩放动画。 | 布尔；默认 true |
 | Translation | 在 3D 歌词中显示翻译行。 | 布尔；默认 true |
 | Face Player | 使歌词平面始终朝向玩家视角。 | 布尔；默认 true |
-| Yaw Only | 歌词始终竖直，生成和跟随只受视角左右转动影响。抬头或低头时，歌词可能移出画面。 | 布尔；默认 false |
+| Yaw Only | 歌词始终竖直，高度固定在生成时的眼高加上 Offset Y。散布、跟随和保持距离只在水平方向生效。 | 布尔；默认 false |
 | Keep Away | 玩家靠近时保持安全距离避免穿模。 | 布尔；默认 true |
 | Stay On Screen | 尽量将歌词保持在当前视野范围内。 | 布尔；默认 false |
 | Split Lines | 自动将长歌词拆分为更易阅读的短句。 | 布尔；默认 true |

@@ -49,5 +49,18 @@ final class MusicWorldLyricsTest {
         assertEquals(0, upright.pitch, 1e-5);
         assertEquals(origin.y + 1, upright.y, 1e-5);
         assertEquals(Math.sqrt(104), Math.hypot(upright.x - origin.x, upright.z - origin.z), 1e-5);
+
+        config.world.spread = 30;
+        config.world.minOffsetX = config.world.maxOffsetX = 0;
+        camera.y = camera.eyeY + 3;
+        var spread = scene.update(track, state, config, camera, 32_000_001).texts.getFirst();
+        assertEquals(origin.y + 1, spread.y, 1e-5);
+        assertEquals(10, Math.hypot(spread.x - origin.x, spread.z - origin.z), 1e-5);
+
+        camera.x = spread.x + 1;
+        camera.z = spread.z;
+        var pushed = scene.update(track, state, config, camera, 48_000_001).texts.getFirst();
+        assertEquals(origin.y + 1, pushed.y, 1e-5);
+        assertEquals(6, Math.hypot(pushed.x - camera.x, pushed.z - camera.z), 1e-5);
     }
 }

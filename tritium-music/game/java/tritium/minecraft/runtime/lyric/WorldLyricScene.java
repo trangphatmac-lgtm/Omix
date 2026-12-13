@@ -90,7 +90,7 @@ public final class WorldLyricScene {
             Floating line = it.next(); double t = Math.max(0, (nowNanos - line.fadeAt) / 1e9);
             double alpha = 1 - t / .4;
             if (alpha <= 0) { it.remove(); continue; }
-            addVisible(visible, line, module, camera, scale, k, alpha, t * .4, nowNanos);
+            addVisible(visible, line, module, camera, scale, k, alpha, settings.yawOnly ? 0 : t * .4, nowNanos);
         }
         if (active != null) {
             double alpha = active.resumedAt == Long.MIN_VALUE ? 1 : clamp((nowNanos - active.resumedAt) / 3e8, 0, 1);
@@ -124,12 +124,22 @@ public final class WorldLyricScene {
         line.yawOnly = settings.yawOnly;
         line.distance = distance; line.offsetX = x; line.offsetY = y; line.spread = settings.spread;
 
-        // Uniform solid angle inside the camera cone, including when looking straight up or down.
-        double cosAngle = 1 - line.coneSample * (1 - Math.cos(Math.toRadians(settings.spread)));
-        double radius = distance * Math.sqrt(1 - cosAngle * cosAngle);
-        double right = radius * Math.cos(line.azimuth) + x;
-        double up = radius * Math.sin(line.azimuth) + y;
-        double forward = distance * cosAngle;
+        double spread = Math.toRadians(settings.spread);
+        double right, up, forward;
+        if (settings.yawOnly) {
+            // Sample a horizontal arc so only Offset Y changes the line's height.
+            double angle = (2 * line.coneSample - 1) * spread;
+            right = distance * Math.sin(angle) + x;
+            up = y;
+            forward = distance * Math.cos(angle);
+        } else {
+            // Uniform solid angle inside the camera cone.
+            double cosAngle = 1 - line.coneSample * (1 - Math.cos(spread));
+            double radius = distance * Math.sqrt(1 - cosAngle * cosAngle);
+            right = radius * Math.cos(line.azimuth) + x;
+            up = radius * Math.sin(line.azimuth) + y;
+            forward = distance * cosAngle;
+        }
         line.yaw = camera.yaw;
         line.pitch = settings.yawOnly ? 0 : camera.pitch;
         double yaw = Math.toRadians(line.yaw), pitch = Math.toRadians(line.pitch);
@@ -183,11 +193,13 @@ public final class WorldLyricScene {
         if (line == active) place(line, settings, camera);
         scale *= line.distance;
         if (settings.stayOnScreen) follow(line, camera, scale, k, module.translation, settings.yawOnly);
-        double rx = line.x - camera.x, ry = line.y - camera.y, rz = line.z - camera.z;
+        double rx = line.x - camera.x, ry = settings.yawOnly ? 0 : line.y - camera.y, rz = line.z - camera.z;
         double len = Math.sqrt(rx * rx + ry * ry + rz * rz), minD = line.distance * .6;
         if (settings.keepAway && len >= .0001 && len <= minD) {
             double push = minD / len; rx *= push; ry *= push; rz *= push;
-            line.x = camera.x + rx; line.y = camera.y + ry; line.z = camera.z + rz;
+            line.x = camera.x + rx;
+            if (!settings.yawOnly) line.y = camera.y + ry;
+            line.z = camera.z + rz;
         }
         double yaw = line.yaw, pitch = line.pitch;
         if (settings.facePlayer && len > .0001) {
@@ -236,7 +248,7 @@ public final class WorldLyricScene {
                 char c = line.charAt(i);
                 double width = metrics.width(String.valueOf(c));
                 if (Character.isWhitespace(c)) { x += width; k++; continue; }
-                double a = alpha, sx = x, sy = y, popScale = 1;
+                double a = alpha, sx = x, sy = y, popScale = 1, highlight = 1;
                 Sweep sweep = null;
                 if (effect || pop) {
                     var cue = floating.cues[Math.min(n++, floating.cues.length - 1)];
@@ -255,11 +267,11 @@ public final class WorldLyricScene {
                             double travel = SLIDE_DISTANCE * Math.pow(1 - progress, 3);
                             sx += "Left".equals(direction) ? travel : -travel;
                         } else if (progress <= 0) {
-                            a *= INACTIVE_ALPHA;
+                            highlight = 0;
                         } else if (progress < 1) {
                             sweep = highlight(cue, progress, direction, "FadeIn".equals(module.scrollEffect));
                             if (sweep.startAlpha == sweep.endAlpha) {
-                                a *= sweep.startAlpha;
+                                highlight = sweep.startAlpha;
                                 sweep = null;
                             }
                         }
@@ -276,13 +288,14 @@ public final class WorldLyricScene {
                     double dy = wiggle ? hash(k, animationFrame, 3, seed) * 1.6 * amt : 0;
                     double sc = (wiggle ? 1 + hash(k, animationFrame, 4, seed) * .12 * amt : 1) * popScale;
                     int color = settings.rainbow ? rainbow(k, total, now) : module.color;
-                    result.add(new Glyph(c, sx, sy, width, a, rot, sc, dx, dy, 1, color, sweep));
+                    result.add(new Glyph(c, sx, sy, width, a * textAlpha(highlight), a * highlight,
+                            rot, sc, dx, dy, 1, color, sweep));
                 }
                 x += width; k++;
             }
             y += 11;
         }
-        if (module.translation) addTranslation(result, floating, elapsed, alpha);
+        if (module.translation) addTranslation(result, floating, elapsed, alpha, !effect);
         return result;
     }
 
@@ -293,17 +306,18 @@ public final class WorldLyricScene {
         }
         if (fade) {
             double front = Math.min(1, progress * 1.25) * 2;
-            return new Sweep(direction, 0, fadeAlpha(front - from), fadeAlpha(front - to));
+            return new Sweep(direction, 0, clamp(front - from, 0, 1), clamp(front - to, 0, 1));
         }
         double cut = clamp((progress - from) / (to - from), 0, 1);
-        return new Sweep(direction, cut, cut > 0 ? 1 : INACTIVE_ALPHA, cut < 1 ? INACTIVE_ALPHA : 1);
+        return new Sweep(direction, cut, cut > 0 ? 1 : 0, cut < 1 ? 0 : 1);
     }
 
-    private static double fadeAlpha(double t) {
-        return INACTIVE_ALPHA + (1 - INACTIVE_ALPHA) * clamp(t, 0, 1);
+    // Only the foreground has a dim base. Bloom uses the raw 0..1 singing progress.
+    private static double textAlpha(double highlight) {
+        return INACTIVE_ALPHA + (1 - INACTIVE_ALPHA) * highlight;
     }
 
-    private void addTranslation(List<Glyph> result, Floating floating, long elapsed, double alpha) {
+    private void addTranslation(List<Glyph> result, Floating floating, long elapsed, double alpha, boolean glow) {
         double appear = clamp(elapsed / 400.0, 0, 1);
         double opacity = alpha * appear * appear * (3 - 2 * appear) * .75;
         if (opacity <= .02) return;
@@ -313,7 +327,9 @@ public final class WorldLyricScene {
             for (int i = 0; i < row.length(); i++) {
                 char c = row.charAt(i);
                 double width = metrics.width(String.valueOf(c)) * TRANSLATION_SCALE;
-                if (!Character.isWhitespace(c)) result.add(new Glyph(c, x, y, width, opacity, 0, 1, 0, 0, TRANSLATION_SCALE, 0xffffffff, null));
+                // The translation has no word timing. A full glowing row would light up unsung words.
+                if (!Character.isWhitespace(c)) result.add(new Glyph(c, x, y, width, opacity, glow ? opacity : 0,
+                        0, 1, 0, 0, TRANSLATION_SCALE, 0xffffffff, null));
                 x += width;
             }
             y += 11 * TRANSLATION_SCALE;
@@ -327,7 +343,7 @@ public final class WorldLyricScene {
     }
 
     private void follow(Floating line, Camera camera, double scale, double k, boolean translation, boolean yawOnly) {
-        double rx = line.x - camera.x, ry = line.y - camera.y, rz = line.z - camera.z;
+        double rx = line.x - camera.x, ry = yawOnly ? 0 : line.y - camera.y, rz = line.z - camera.z;
         double len = Math.sqrt(rx * rx + ry * ry + rz * rz);
         if (len < .0001 || line.lines.isEmpty()) return;
         double verticalHalf = camera.verticalFov / 2;
@@ -345,7 +361,7 @@ public final class WorldLyricScene {
         double newPitch = yawOnly ? pitch : clamp(pitch + (tPitch - dPitch) * k, -89, 89);
         double yr = Math.toRadians(newYaw), pr = Math.toRadians(newPitch);
         line.x = camera.x - Math.sin(yr) * Math.cos(pr) * len;
-        line.y = camera.y - Math.sin(pr) * len;
+        if (!yawOnly) line.y = camera.y - Math.sin(pr) * len;
         line.z = camera.z + Math.cos(yr) * Math.cos(pr) * len;
         line.yaw += wrapDegrees(newYaw - yaw); line.pitch = clamp(line.pitch + newPitch - pitch, -90, 90);
     }
@@ -379,15 +395,19 @@ public final class WorldLyricScene {
         }
     }
     /** A positive cut splits the quad. A zero cut interpolates alpha between opposite edges. */
-    public record Sweep(String direction, double cut, double startAlpha, double endAlpha) {}
+    public record Sweep(String direction, double cut, double startAlpha, double endAlpha) {
+        public Sweep withTextBase() {
+            return new Sweep(direction, cut, textAlpha(startAlpha), textAlpha(endAlpha));
+        }
+    }
     public static final class Glyph {
-        public final char character; public final double x, y, width, alpha, rotation, scale, dx, dy;
+        public final char character; public final double x, y, width, alpha, glowAlpha, rotation, scale, dx, dy;
         public final double fontScale;
         public final int color;
         public final Sweep sweep;
-        Glyph(char character, double x, double y, double width, double alpha, double rotation, double scale, double dx, double dy,
+        Glyph(char character, double x, double y, double width, double alpha, double glowAlpha, double rotation, double scale, double dx, double dy,
               double fontScale, int color, Sweep sweep) {
-            this.character = character; this.x = x; this.y = y; this.width = width; this.alpha = alpha;
+            this.character = character; this.x = x; this.y = y; this.width = width; this.alpha = alpha; this.glowAlpha = glowAlpha;
             this.rotation = rotation; this.scale = scale; this.dx = dx; this.dy = dy;
             this.fontScale = fontScale; this.color = color; this.sweep = sweep;
         }

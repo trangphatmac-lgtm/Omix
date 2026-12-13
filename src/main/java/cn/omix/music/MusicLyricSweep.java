@@ -48,7 +48,7 @@ final class MusicLyricSweep implements VertexConsumer {
             float cut = (float) sweep.cut();
             if (cut > 0) {
                 strip(0, cut, start, start, u, v);
-                strip(cut, 1, end, end, u, v);
+                if ((end >>> 24) != 0) strip(cut, 1, end, end, u, v);
             } else {
                 strip(0, 1, start, end, u, v);
             }
