@@ -25,6 +25,8 @@ public final class WorldLyrics extends Module {
     private final ModeValue glowColor = new ModeValue("Glow Color", "Text", () -> glow.getValue(), "Text", "Pink", "Blue", "Gold");
     private final NumberValue glowStrength = new NumberValue("Glow Strength", 0.3F, 0.0F, 3.0F, 0.05F, () -> glow.getValue());
     private final NumberValue glowRadius = new NumberValue("Glow Radius", 0.5F, 0.0F, 1.0F, 0.05F, () -> glow.getValue());
+    private final BoolValue dynamicLighting = new BoolValue("Dynamic Lighting", true, () -> glow.getValue());
+    private final NumberValue lightRadius = new NumberValue("Light Radius", 6.0F, 2.0F, 10.0F, 0.5F, () -> glow.getValue() && dynamicLighting.getValue());
     private final BoolValue smoothFont = new BoolValue("Smooth Font", true);
     private final BoolValue rainbow = new BoolValue("Rainbow", false);
     private final ColorValue textColor = new ColorValue("Text Color", new Color(247, 225, 215));
@@ -69,6 +71,8 @@ public final class WorldLyrics extends Module {
         module.world.glowColor = glowColor.getValue();
         module.world.glowStrength = glowStrength.getValue();
         module.world.glowRadius = glowRadius.getValue();
+        module.world.dynamicLighting = dynamicLighting.getValue();
+        module.world.lightRadius = lightRadius.getValue();
         module.world.smoothFont = smoothFont.getValue();
         module.world.rainbow = rainbow.getValue();
         module.world.beatMode = beatMode.getValue();

@@ -19,6 +19,7 @@
     "MixinTranslationMessageHandler",
     "MixinChatInputSuggestor",
     "MixinChatScreen",
+    "MixinChunkBlockLightProvider",
     "MixinChunkOcclusionDataBuilder",
     "MixinClientCommonNetworkHandler",
     "MixinClientConnection",

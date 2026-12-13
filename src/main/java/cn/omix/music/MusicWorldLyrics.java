@@ -47,6 +47,7 @@ final class MusicWorldLyrics implements AutoCloseable {
     private final SmoothFont font;
     private final WorldLyricScene scene;
     private final MusicWorldLyricsGlow glow = new MusicWorldLyricsGlow();
+    private final MusicLyricLights lights = new MusicLyricLights();
     private SimpleFramebuffer mask;
     private boolean glowFailed;
     private boolean smooth = true;
@@ -58,7 +59,10 @@ final class MusicWorldLyrics implements AutoCloseable {
     }
 
     void render(Render3DEvent event, PlaybackState.Track track, PlaybackState state, HudConfig.Module config) {
-        if (client.world == null || client.player == null) return;
+        if (client.world == null || client.player == null) {
+            reset();
+            return;
+        }
         if (smooth != config.world.smoothFont) {
             smooth = config.world.smoothFont;
             scene.reset();
@@ -77,6 +81,7 @@ final class MusicWorldLyrics implements AutoCloseable {
         var frame = scene.update(track, state, config, view, System.nanoTime());
 
         var options = config.world;
+        lights.render(client.world, event, frame, view, options);
         boolean showGlow = options.glow && options.glowStrength > 0;
         if (!showGlow) {
             glowFailed = false;
@@ -264,7 +269,7 @@ final class MusicWorldLyrics implements AutoCloseable {
         }
     }
 
-    void reset() { scene.reset(); glowFailed = false; releaseGlow(); }
+    void reset() { scene.reset(); lights.close(); glowFailed = false; releaseGlow(); }
     @Override public void close() { reset(); font.close(); }
 
     private static final class SmoothFont implements AutoCloseable {

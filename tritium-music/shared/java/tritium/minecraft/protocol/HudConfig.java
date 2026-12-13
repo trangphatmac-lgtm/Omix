@@ -109,6 +109,8 @@ public final class HudConfig {
         public boolean glow = true;
         public String glowColor = "Text";
         public double glowStrength = .3, glowRadius = .5;
+        public boolean dynamicLighting = true;
+        public double lightRadius = 6;
         public boolean smoothFont = true;
         public boolean wiggle = true;
         public double wiggleFps = 8, wiggleAmount = .8;
@@ -133,6 +135,7 @@ public final class HudConfig {
             beatStrength = finite(beatStrength, 1, 0, 3);
             glowStrength = finite(glowStrength, .3, 0, 3);
             glowRadius = finite(glowRadius, .5, 0, 1);
+            lightRadius = finite(lightRadius, 6, 2, 10);
             wiggleFps = Math.rint(finite(wiggleFps, 8, 4, 24));
             wiggleAmount = finite(wiggleAmount, .8, 0, 2);
             spread = finite(spread, 30, 0, 60);

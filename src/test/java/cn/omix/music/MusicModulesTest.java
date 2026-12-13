@@ -174,7 +174,7 @@ final class MusicModulesTest {
         assertEquals("WorldLyrics", module.getName());
         assertEquals(Category.Render, module.getCategory());
         Map<String, Value> values = valuesOf(module);
-        assertEquals(31, values.size());
+        assertEquals(33, values.size());
 
         HudConfig.Module initial = module.toHudModule();
         assertEquals("worldLyrics", initial.id);
@@ -201,6 +201,8 @@ final class MusicModulesTest {
         ((ModeValue) values.get("Beat Mode")).setValue("Off");
         assertFalse(values.get("Beat Strength").isVisible());
         assertTrue(initial.world.glow);
+        assertTrue(initial.world.dynamicLighting);
+        assertEquals(6, initial.world.lightRadius, 1e-4);
         assertEquals("Text", initial.world.glowColor);
         assertEquals(0.3, initial.world.glowStrength, 1e-4);
         assertEquals(0.5, initial.world.glowRadius, 1e-4);
@@ -220,7 +222,12 @@ final class MusicModulesTest {
         assertTrue(values.get("Glow Color").isVisible());
         assertTrue(values.get("Glow Strength").isVisible());
         assertTrue(values.get("Glow Radius").isVisible());
+        assertTrue(values.get("Light Radius").isVisible());
+        ((NumberValue) values.get("Light Radius")).setValue(8.5F);
+        ((BoolValue) values.get("Dynamic Lighting")).setValue(false);
+        assertFalse(values.get("Light Radius").isVisible());
         ((BoolValue) values.get("Glow")).setValue(false);
+        assertFalse(values.get("Dynamic Lighting").isVisible());
         assertFalse(values.get("Glow Color").isVisible());
         assertFalse(values.get("Glow Strength").isVisible());
         assertFalse(values.get("Glow Radius").isVisible());
@@ -270,6 +277,8 @@ final class MusicModulesTest {
         assertEquals("Shake", updated.world.beatMode);
         assertEquals(1.5, updated.world.beatStrength, 1e-4);
         assertFalse(updated.world.glow);
+        assertFalse(updated.world.dynamicLighting);
+        assertEquals(8.5, updated.world.lightRadius, 1e-4);
         assertEquals("Pink", updated.world.glowColor);
         assertEquals(1.45, updated.world.glowStrength, 1e-3);
         assertEquals(0.85, updated.world.glowRadius, 1e-3);
