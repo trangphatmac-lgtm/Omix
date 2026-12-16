@@ -109,6 +109,38 @@ public final class WorldLyricTimeline {
         if (builder.length() > 0) out.add(builder.toString()); builder.setLength(0);
     }
 
+    /** Simultaneous phrases, unlike split(), which creates new timed entries. */
+    static List<String> phrases(String text) {
+        List<String> result = new ArrayList<>();
+        int start = 0, words = 0;
+        boolean inWord = false;
+        for (int i = 0; i < text.length();) {
+            int cp = text.codePointAt(i);
+            boolean asian = switch (Character.UnicodeScript.of(cp)) {
+                case HAN, HIRAGANA, KATAKANA, HANGUL -> true;
+                default -> false;
+            };
+            if (Character.isWhitespace(cp)) {
+                inWord = false;
+            } else if (asian || !inWord && Character.isLetterOrDigit(cp)) {
+                // Keep punctuation with the preceding word and never split contractions.
+                int end = i;
+                while (end > start && Character.isWhitespace(text.charAt(end - 1))) end--;
+                boolean pause = end > start && ",.!?;，。！？；、".indexOf(text.charAt(end - 1)) >= 0;
+                if (words >= (asian ? 4 : 3) || asian && words >= 2 && (pause || end < i)) {
+                    result.add(text.substring(start, end));
+                    start = i;
+                    words = 0;
+                }
+                words++;
+                inWord = !asian;
+            }
+            i += Character.charCount(cp);
+        }
+        result.add(text.substring(start).strip());
+        return result;
+    }
+
     private static List<Entry> split(List<Entry> input) {
         List<Entry> result = new ArrayList<Entry>();
         for (int i = 0; i < input.size(); i++) {

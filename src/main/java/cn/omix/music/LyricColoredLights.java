@@ -57,7 +57,7 @@ final class LyricColoredLights implements AutoCloseable {
                 // Modulate the existing texture. Bright surfaces need much less extra exposure than shadows.
                 vec3 base = texelFetch(sceneColor, pixel, 0).rgb;
                 float luma = dot(base, vec3(0.2126, 0.7152, 0.0722));
-                float exposure = 12.0 * strength / (1.0 + strength);
+                float exposure = 20.0 * strength / (1.0 + strength);
                 vec3 incident = (sum / total) * (peak * exposure / (1.0 + 36.0 * luma * luma));
                 vec3 reflected = base * incident;
                 // Roll off highlights without clipping the individual channels to white.

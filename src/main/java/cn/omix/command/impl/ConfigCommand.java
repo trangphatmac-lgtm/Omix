@@ -14,7 +14,7 @@ import java.util.List;
 public final class ConfigCommand extends Command {
 
     public ConfigCommand() {
-        super(".cfg <load/save/list> [name] [--crypto 0|1|2]", "config", "cfg", "c");
+        super(".cfg <load/save/list/folder> [name] [--crypto 0|1|2]", "config", "cfg", "c");
     }
 
     @Override
@@ -28,10 +28,13 @@ public final class ConfigCommand extends Command {
         final String action = switch (inputAction) {
             case "l" -> arguments.length >= 3 ? "load" : "list";
             case "s" -> "save";
+            case "f" -> "folder";
             default -> inputAction;
         };
 
         switch (action) {
+            case "folder" -> net.minecraft.util.Util.getOperatingSystem().open(Config.getDirectory());
+
             case "list" -> {
                 Util.log(Formatting.BLUE + "Available configs:");
                 for (final Config config : Client.instance.getConfigManager().getConfigs()) {
@@ -104,10 +107,13 @@ public final class ConfigCommand extends Command {
         if (arguments.length == 2) {
             completions.add("l");
             completions.add("s");
+            completions.add("f");
             completions.add("load");
             completions.add("save");
             completions.add("list");
-        } else if (arguments.length == 3) {
+            completions.add("folder");
+        } else if (arguments.length == 3 && (isSaveAction(arguments[1])
+                || arguments[1].equalsIgnoreCase("load") || arguments[1].equalsIgnoreCase("l"))) {
             for (final Config config : Client.instance.getConfigManager().getConfigs()) {
                 completions.add(config.getName());
             }

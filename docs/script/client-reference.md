@@ -156,13 +156,14 @@ AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过�
 | none | 清除该模块快捷键。 |
 | list / l | 列出已绑定键位的模块，不再跟模块或键名。 |
 
-## .cfg <load/save/list> [name] [--crypto 0/1/2]
+## .cfg <load/save/list/folder> [name] [--crypto 0/1/2]
 
 别名 `.config`、`.c`。加载或保存模块配置；配置载入会改变模块及设置。
 
 | 选项 | 简介 |
 | --- | --- |
 | list | 列出可用配置，不需要名称。 |
+| folder | 打开配置文件夹，可用 `.config folder` 或 `.c f`。 |
 | load name | 加载指定配置；`l name` 为缩写。 |
 | save [name] | 保存当前状态；省略 name 时保存当前配置；`s` 为缩写。 |
 | l | 单独使用表示列出配置，带 name 则表示加载。 |
@@ -1458,12 +1459,14 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 
 ## WorldLyrics
 
-在 Minecraft 世界中显示 Tritium Music 歌词。每句独立随机定位，支持方块遮挡、泛光和随鼓点等瞬态缩放或抖动。将一组最小值和最大值设为相同数值即可固定该参数。
+在 Minecraft 世界中显示 Tritium Music 歌词，支持方块遮挡、泛光和随节拍缩放或抖动。将一组最小值和最大值设为相同数值即可固定该参数。
 
 源码：`src/main/java/cn/omix/module/impl/render/WorldLyrics.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
+| Mode | Single 每次显示一句。Multi 将同一行的短句随机散布在视野中，避免相互重叠。换行时旧词轻微变暗后恢复，部分留在原处，新词同时逐字显现。空间不足时优先显示新词，位置固定在同一点时合并显示整行。 | 模式；默认 Single；可选 Single / Multi |
+| Blink Count | 换行时将旧歌词和译文轻微调暗一次（Once）或两次（Twice）。次数不改变新歌词出现的时间。 | 模式；默认 Twice；可选 Once / Twice；显示条件：Mode = Multi |
 | Lyric Offset | 歌词时间偏移（毫秒，正值提前）。 | 数值；默认 0.0；-2000.0–2000.0；步长 50.0 |
 | Font Size | 3D 歌词字号倍率。 | 数值；默认 1.0；0.5–3.0；步长 0.05 |
 | Min Distance | 叠加偏移前，歌词与相机的最小距离（格）。 | 数值；默认 8.0；3.0–40.0；步长 0.5 |
@@ -1472,7 +1475,7 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Max Offset X | 相机水平方向的最大偏移（格，正值向右）。 | 数值；默认 1.0；-20.0–20.0；步长 0.1 |
 | Min Offset Y | 相机竖直方向的最小偏移（格，正值向上）。 | 数值；默认 -0.5；-20.0–20.0；步长 0.1 |
 | Max Offset Y | 相机竖直方向的最大偏移（格，正值向上）。 | 数值；默认 0.5；-20.0–20.0；步长 0.1 |
-| Spread | 每句在视线周围随机散布的最大夹角（度）。设为 0 后仅应用距离和偏移。 | 数值；默认 30.0；0.0–60.0；步长 1.0 |
+| Spread | 歌词偏离视线的最大夹角（度）。Multi 主要沿水平方向散布。设为 0 后仅应用距离和偏移。 | 数值；默认 30.0；0.0–60.0；步长 1.0 |
 | Block Occlusion | 在设定范围内为歌词、翻译和动画选择不与方块重叠的空位，找不到空位时暂缓显示并重试。方块仍可遮挡文字，只有可见部分产生泛光。 | 布尔；默认 false |
 | Glow | 逐词动画开启时，泛光跟随原文的高亮或滑入进度，底字和翻译行不单独发光。Scroll Effect 为 None 时保留原文和翻译的泛光。 | 布尔；默认 true |
 | Glow Color | 字边泛光和无光影时的环境补光颜色，可跟随文字色（Text）或选择 Pink、Blue、Gold。启用光影包时，方块光照的颜色由光影包决定。 | 模式；默认 Text；可选 Text / Pink / Blue / Gold；显示条件：Glow 开启 |
@@ -1491,12 +1494,12 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Wiggle FPS | 手绘抖动更新帧率。 | 数值；默认 8.0；4.0–24.0；步长 1.0；显示条件：Wiggle 开启 |
 | Wiggle Amount | 手绘抖动位移幅度。 | 数值；默认 0.8；0.0–2.0；步长 0.05；显示条件：Wiggle 开启 |
 | Word Pop | 启用逐字弹出缩放动画。 | 布尔；默认 true |
-| Translation | 在 3D 歌词中显示翻译行。 | 布尔；默认 true |
+| Translation | 显示翻译行。Multi 将整行译文放在第一个短句下方。 | 布尔；默认 true |
 | Face Player | 使歌词平面始终朝向玩家视角。 | 布尔；默认 true |
 | Yaw Only | 歌词始终竖直，高度固定在生成时的眼高加上 Offset Y。散布、跟随和保持距离只在水平方向生效。 | 布尔；默认 false |
 | Keep Away | 玩家靠近时保持安全距离避免穿模。 | 布尔；默认 true |
 | Stay On Screen | 尽量将歌词保持在当前视野范围内。 | 布尔；默认 false |
-| Split Lines | 自动将长歌词拆分为更易阅读的短句。 | 布尔；默认 true |
+| Split Lines | 自动将长歌词拆分为更易阅读的短句。 | 布尔；默认 true；显示条件：Mode = Single |
 
 ## DamageTint
 

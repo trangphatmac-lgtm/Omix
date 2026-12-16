@@ -11,6 +11,8 @@ import tritium.minecraft.protocol.HudConfig;
 import java.awt.Color;
 
 public final class WorldLyrics extends Module {
+    private final ModeValue mode = new ModeValue("Mode", "Single", "Single", "Multi");
+    private final ModeValue blinkCount = new ModeValue("Blink Count", "Twice", () -> mode.is("Multi"), "Once", "Twice");
     private final NumberValue offset = new NumberValue("Lyric Offset", 0.0F, -2000.0F, 2000.0F, 50.0F);
     private final NumberValue fontSize = new NumberValue("Font Size", 1.0F, 0.5F, 3.0F, 0.05F);
     private final NumberValue minDistance = new NumberValue("Min Distance", 8.0F, 3.0F, 40.0F, 0.5F);
@@ -44,7 +46,7 @@ public final class WorldLyrics extends Module {
     private final BoolValue yawOnly = new BoolValue("Yaw Only", false);
     private final BoolValue keepAway = new BoolValue("Keep Away", true);
     private final BoolValue stayOnScreen = new BoolValue("Stay On Screen", false);
-    private final BoolValue splitLines = new BoolValue("Split Lines", true);
+    private final BoolValue splitLines = new BoolValue("Split Lines", true, () -> mode.is("Single"));
 
     public WorldLyrics() {
         super("WorldLyrics", Category.Render);
@@ -57,6 +59,8 @@ public final class WorldLyrics extends Module {
         module.color = 0xFF000000 | (textColor.getValue().getRGB() & 0xFFFFFF);
         module.translation = translation.getValue();
         module.scrollEffect = scrollEffect.getValue();
+        module.world.mode = mode.getValue();
+        module.world.blinkCount = blinkCount.is("Once") ? 1 : 2;
         module.world.scrollDirection = scrollDirection.getValue();
         module.world.offset = offset.getValue();
         module.world.minDistance = minDistance.getValue();

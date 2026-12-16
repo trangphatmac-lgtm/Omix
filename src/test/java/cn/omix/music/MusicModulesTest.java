@@ -174,10 +174,14 @@ final class MusicModulesTest {
         assertEquals("WorldLyrics", module.getName());
         assertEquals(Category.Render, module.getCategory());
         Map<String, Value> values = valuesOf(module);
-        assertEquals(33, values.size());
+        assertEquals(35, values.size());
 
         HudConfig.Module initial = module.toHudModule();
         assertEquals("worldLyrics", initial.id);
+        assertEquals("Single", initial.world.mode);
+        assertEquals(2, initial.world.blinkCount);
+        assertFalse(values.get("Blink Count").isVisible());
+        assertTrue(values.get("Split Lines").isVisible());
         assertEquals(0xfff7e1d7, initial.color);
         assertEquals(1.0, initial.scale, 1e-4);
         assertTrue(initial.translation);
@@ -263,8 +267,14 @@ final class MusicModulesTest {
         ((BoolValue) values.get("Stay On Screen")).setValue(true);
         ((NumberValue) values.get("Spread")).setValue(45.0F);
         ((BoolValue) values.get("Split Lines")).setValue(false);
+        ((ModeValue) values.get("Mode")).setValue("Multi");
+        assertTrue(values.get("Blink Count").isVisible());
+        ((ModeValue) values.get("Blink Count")).setValue("Once");
+        assertFalse(values.get("Split Lines").isVisible());
 
         HudConfig.Module updated = module.toHudModule();
+        assertEquals("Multi", updated.world.mode);
+        assertEquals(1, updated.world.blinkCount);
         assertEquals(-450.0, updated.world.offset, 1e-4);
         assertEquals(2.25, updated.scale, 1e-4);
         assertEquals(9.0, updated.world.minDistance, 1e-4);

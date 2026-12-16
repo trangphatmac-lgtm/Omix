@@ -63,13 +63,14 @@ AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过�
 | none | 清除该模块快捷键。 |
 | list / l | 列出已绑定键位的模块，不再跟模块或键名。 |
 
-## .cfg <load/save/list> [name] [--crypto 0/1/2]
+## .cfg <load/save/list/folder> [name] [--crypto 0/1/2]
 
 别名 `.config`、`.c`。加载或保存模块配置；配置载入会改变模块及设置。
 
 | 选项 | 简介 |
 | --- | --- |
 | list | 列出可用配置，不需要名称。 |
+| folder | 打开配置文件夹，可用 `.config folder` 或 `.c f`。 |
 | load name | 加载指定配置；`l name` 为缩写。 |
 | save [name] | 保存当前状态；省略 name 时保存当前配置；`s` 为缩写。 |
 | l | 单独使用表示列出配置，带 name 则表示加载。 |

@@ -97,6 +97,8 @@ public final class HudConfig {
 
     /** Gale-style world effects; position is generated in the game, never edited as a HUD rectangle. */
     public static final class WorldLyrics {
+        public String mode = "Single";
+        public int blinkCount = 2;
         public double offset;
         public double minDistance = 8, maxDistance = 12;
         /** Camera-relative offsets in blocks. Positive values move right and up. */
@@ -120,6 +122,8 @@ public final class HudConfig {
         public boolean splitLines = true;
 
         public void normalize() {
+            if (!"Multi".equals(mode)) mode = "Single";
+            if (blinkCount != 1) blinkCount = 2;
             offset = finite(offset, 0, -2000, 2000);
             minDistance = finite(minDistance, 8, 3, 40);
             maxDistance = finite(maxDistance, 12, 3, 40);
