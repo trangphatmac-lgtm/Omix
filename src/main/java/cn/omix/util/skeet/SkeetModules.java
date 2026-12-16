@@ -20,7 +20,7 @@ public final class SkeetModules {
 
     public static List<Value> visibleValues(Module module) {
         return module.getValues().stream().filter(Value::isVisible).filter(value -> value instanceof BoolValue
-                || value instanceof NumberValue || value instanceof ModeValue || value instanceof MultiBoolValue
+                || value instanceof SliderValue || value instanceof ModeValue || value instanceof MultiBoolValue
                 || value instanceof TextValue || value instanceof KeyValue || value instanceof ColorValue).toList();
     }
 

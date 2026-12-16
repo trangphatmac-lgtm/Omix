@@ -1,23 +1,16 @@
 package cn.omix.module.value.impl;
 
-import cn.omix.module.value.Value;
 import lombok.Getter;
 import net.minecraft.util.math.MathHelper;
 
 import java.util.function.Supplier;
 
 @Getter
-public final class NumberValue extends Value {
-    private final float min;
-    private final float max;
-    private final float inc;
+public final class NumberValue extends SliderValue {
     private float value;
 
     public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible) {
-        super(name, visible);
-        this.min = min;
-        this.max = max;
-        this.inc = inc;
+        super(name, min, max, inc, visible);
         this.value = MathHelper.clamp(value, min, max);
     }
 
@@ -37,15 +30,21 @@ public final class NumberValue extends Value {
         this(name, (float) value, (float) min, (float) max, 1.0F);
     }
 
+    @Override
+    public float getUpper() { return getValue(); }
+
+    @Override
+    public Thumb pickThumb(double fraction) { return this::setValue; }
+
     public Float getValue() {
-        return MathHelper.clamp(this.value, this.min, this.max);
+        return MathHelper.clamp(this.value, getMin(), getMax());
     }
 
     public void setValue(float value) {
-        this.value = MathHelper.clamp(value, this.min, this.max);
+        this.value = MathHelper.clamp(value, getMin(), getMax());
     }
 
     public void setValue(double value) {
-        this.value = MathHelper.clamp((float) value, this.min, this.max);
+        this.value = MathHelper.clamp((float) value, getMin(), getMax());
     }
 }

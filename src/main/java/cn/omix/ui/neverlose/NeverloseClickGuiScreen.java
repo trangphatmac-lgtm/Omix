@@ -8,6 +8,8 @@ import cn.omix.util.opai.bridge.Feature;
 import cn.omix.util.opai.bridge.FeatureManager;
 import cn.omix.util.opai.bridge.BooleanSetting;
 import cn.omix.util.opai.bridge.ChoiceSetting;
+import cn.omix.module.value.impl.RangeValue;
+import cn.omix.module.value.impl.SliderValue;
 import cn.omix.util.opai.bridge.NumberSetting;
 import cn.omix.util.opai.bridge.Setting;
 import cn.omix.util.opai.render.NanoGui;
@@ -62,6 +64,7 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
    private float windowGrabX, windowGrabY, scrollbarGrab;
    private boolean draggingWindow, draggingScrollbar, closing, detached = true;
    private Target draggingSlider;
+   private SliderValue.Thumb sliderThumb;
    private Feature binding;
    private Popup popup;
    private Screen destination;
@@ -171,7 +174,8 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
                addRowTarget(r, section, state, module, setting, Action.BOOLEAN);
             } else if (setting instanceof NumberSetting value) {
                float fraction = value.m219() <= value.m218() ? 0 : (float)((value.m220() - value.m218()) / (value.m219() - value.m218()));
-               rows.add(row(Kind.NUMBER, r, setting.getDisplayName(), BigDecimal.valueOf(value.m220()).stripTrailingZeros().toPlainString(),
+               rows.add(row(Kind.NUMBER, r, setting.getDisplayName(), value.value instanceof RangeValue range
+                  ? range.display() : BigDecimal.valueOf(value.m220()).stripTrailingZeros().toPlainString(),
                   setting, fraction, 24, time));
                addRowTarget(r, section, state, module, setting, Action.NUMBER);
             } else if (setting instanceof ChoiceSetting choices) {
@@ -205,6 +209,9 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
          hovered || draggingSlider != null && draggingSlider.setting == key ? 1 : 0, time);
       Double pulse = pulses.get(key);
       if (pulse != null) feedback = Math.max(feedback, (float)Math.exp(-18 * (time - pulse)));
+      if (key instanceof NumberSetting number && number.value instanceof RangeValue range) {
+         return new Row(kind, r, label, value, target, feedback, hovered, range.lowerFraction());
+      }
       return new Row(kind, r, label, value, Math.clamp(progress, 0, 1), feedback, hovered);
    }
 
@@ -368,7 +375,15 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
             case BIND -> { if (button == 0 || button == 2) binding = target.module; }
             case ENABLED -> { if (button == 0) target.module.toggle(); }
             case BOOLEAN -> { if (button == 0) { BooleanSetting value = (BooleanSetting)target.setting; value.m217(!value.m215()); } }
-            case NUMBER -> { if (button == 0 && control(target.bounds).contains(mouseX, mouseY)) { draggingSlider = target; updateSlider(); } }
+            case NUMBER -> {
+               boolean range = target.setting.value instanceof RangeValue;
+               Rect numberTrack = slider(target.bounds, range);
+               if (button == 0 && control(target.bounds).contains(mouseX, mouseY)) {
+                  draggingSlider = target;
+                  sliderThumb = ((NumberSetting) target.setting).pickThumb(fraction(mouseX, numberTrack));
+                  updateSlider();
+               }
+            }
             case CHOICE -> { if (button == 0) openPopup(target.setting, control(target.bounds)); }
             case LOAD -> { if (button == 0) { pulses.put("load:" + target.name, now()); load(target.name); } }
             case STORE -> { if (button == 0) { pulses.put("store:" + target.name, now()); save(target.name); } }
@@ -408,7 +423,8 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
    private void updateSlider() {
       if (draggingSlider == null || !draggingSlider.setting.isVisible()) { draggingSlider = null; return; }
       NumberSetting setting = (NumberSetting)draggingSlider.setting;
-      setting.m223(setting.m218() + fraction(mouseX, slider(draggingSlider.bounds)) * (setting.m219() - setting.m218()));
+      Rect track = slider(draggingSlider.bounds, setting.value instanceof RangeValue);
+      sliderThumb.move((float)(setting.m218() + fraction(mouseX, track) * (setting.m219() - setting.m218())));
    }
 
    private void updateScrollbar() {

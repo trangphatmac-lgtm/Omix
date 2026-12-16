@@ -25,6 +25,7 @@ public final class SigmaSettingsPanel {
     private final Map<BoolValue, SigmaAnimation> checks = new IdentityHashMap<>();
     private float x, y, width, height, scroll, contentHeight;
     private Row dragging, dropdown;
+    private SliderValue.Thumb sliderThumb;
     private int dragPart;
     private KeyValue binding;
     private boolean moduleBinding;
@@ -134,12 +135,14 @@ public final class SigmaSettingsPanel {
             SigmaShape.rounded(context, right - 24, cy + 6, 24, 24, 10, SigmaColors.alpha(0xffc0c0c0, .43f * (1 - p) * alpha));
             SigmaShape.rounded(context, right - 24, cy + 6, 24, 24, 10, SigmaColors.alpha(BLUE, p * alpha));
             SigmaDraw.image(context, "component/check.png", right - 24, cy + 6, 24, 24, SigmaColors.alpha(SigmaColors.WHITE, p * alpha));
-        } else if (value instanceof NumberValue number) {
-            float p = (number.getValue() - number.getMin()) / Math.max(.0001f, number.getMax() - number.getMin());
+        } else if (value instanceof SliderValue number) {
+            float start = number.lowerFraction(), p = number.upperFraction();
             SigmaShape.rounded(context, right - 126, cy + 23, 126, 3, 1.5f, SigmaColors.alpha(SigmaColors.BLACK, .12f * alpha));
-            SigmaShape.rounded(context, right - 126, cy + 23, 126 * p, 3, 1.5f, SigmaColors.alpha(BLUE, alpha));
+            SigmaShape.rounded(context, right - 126 + 126 * start, cy + 23, 126 * (p - start), 3, 1.5f, SigmaColors.alpha(BLUE, alpha));
             SigmaShape.rounded(context, right - 132 + p * 126, cy + 18, 12, 12, 6, SigmaColors.alpha(BLUE, alpha));
-            SigmaResources.light(14).drawString(context, format(number.getValue()), right - 126, cy + 1, SigmaColors.alpha(SigmaColors.BLACK, .7f * alpha));
+            if (number instanceof RangeValue) SigmaShape.rounded(context, right - 132 + start * 126, cy + 18, 12, 12, 6, SigmaColors.alpha(BLUE, alpha));
+            String display = number instanceof RangeValue range ? range.display() : format(number.getUpper());
+            SigmaResources.light(14).drawString(context, display, right - 126, cy + 1, SigmaColors.alpha(SigmaColors.BLACK, .7f * alpha));
         } else if (value instanceof ModeValue mode) {
             box(context, right - 123, cy + 5, 123, 27, alpha);
             clippedText(context, mode.getValue(), right - 114, cy + 8, 92, alpha);
@@ -211,7 +214,11 @@ public final class SigmaSettingsPanel {
             float right = x + width - 30;
             if (row.value instanceof BoolValue bool) { bool.setValue(!bool.getValue()); SigmaSounds.play("click"); }
             else if (row.value instanceof ModeValue && mx >= right - 123) { dropdown = row; dropdownScroll = 0; }
-            else if (row.value instanceof NumberValue && mx >= right - 132) { dragging = row; dragLocal(mx, my); }
+            else if (row.value instanceof SliderValue slider && mx >= right - 132) {
+                sliderThumb = slider.pickThumb((mx - right + 126) / 126);
+                dragging = row;
+                dragLocal(mx, my);
+            }
             else if (row.value instanceof KeyValue key && mx >= right - 123) binding = key;
             else if (row.value instanceof TextValue text && mx >= right - 114) { focused = text; var input = textInputs.get(text); input.focus(true); input.selectAll(); }
             else if (row.value instanceof ColorValue) {
@@ -229,9 +236,9 @@ public final class SigmaSettingsPanel {
     private boolean dragLocal(float mx, float my) {
         if (dragging == null || !dragging.value.isVisible()) return false;
         float right = x + width - 30;
-        if (dragging.value instanceof NumberValue n) {
+        if (dragging.value instanceof SliderValue n) {
             float raw = n.getMin() + Math.clamp((mx - right + 126) / 126, 0, 1) * (n.getMax() - n.getMin());
-            n.setValue(n.getInc() > 0 ? n.getMin() + Math.round((raw - n.getMin()) / n.getInc()) * n.getInc() : raw);
+            sliderThumb.move(n.getInc() > 0 ? n.getMin() + Math.round((raw - n.getMin()) / n.getInc()) * n.getInc() : raw);
         } else if (dragging.value instanceof ColorValue color) {
             if (dragPart == 0) color.setHSB(color.getHue(), Math.clamp((mx - right + 140) / 140, 0, 1), 1 - Math.clamp((my - dragging.y - 10) / 64, 0, 1));
             else color.setHSB(Math.clamp((mx - right + 136) / 95, 0, 1), color.getSaturation(), color.getBrightness());

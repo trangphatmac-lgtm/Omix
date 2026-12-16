@@ -3,6 +3,7 @@ package cn.omix.config.impl;
 import cn.omix.Client;
 import cn.omix.config.Config;
 import cn.omix.config.ConfigStorageMode;
+import cn.omix.config.RangeConfig;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.exploits.Disabler;
@@ -102,7 +103,7 @@ public final class ModuleConfig extends Config {
             if (jsonObject.has("_opaiHud")) cn.omix.util.opai.layout.HudLayouts.INSTANCE.load(jsonObject.getAsJsonObject("_opaiHud"));
             if (jsonObject.has("_opaiClickGui")) cn.omix.util.opai.layout.ClickGuiLayouts.load(jsonObject.getAsJsonObject("_opaiClickGui"));
             for (Module module : instance.getModuleManager().getModuleMap().values())
-                if (jsonObject.has(configKey(module))) deserializeModule(module, jsonObject.getAsJsonObject(configKey(module)));
+                applyRetained(module);
         } catch (RuntimeException error) { throw new java.io.IOException("Invalid configuration: " + error.getMessage(), error); }
     }
 
@@ -191,6 +192,7 @@ public final class ModuleConfig extends Config {
             }
             switch (value) {
                 case BoolValue bool -> valuesObject.addProperty(bool.getName(), bool.getValue());
+                case RangeValue range -> valuesObject.add(range.getName(), RangeConfig.encode(range));
                 case NumberValue num -> valuesObject.addProperty(num.getName(), num.getValue());
                 case ModeValue mode -> valuesObject.addProperty(mode.getName(), mode.getValue());
                 case TextValue text -> {
@@ -253,17 +255,14 @@ public final class ModuleConfig extends Config {
 
         if (moduleObject.has("values")) {
             final JsonObject valuesObject = moduleObject.getAsJsonObject("values");
+            for (Value value : module.getValues()) {
+                if (value instanceof RangeValue range) RangeConfig.migrate(valuesObject, range);
+            }
             if (module instanceof WorldLyrics) {
                 var direction = valuesObject.get("Scroll Direction");
                 if (direction != null && direction.isJsonPrimitive()
                         && ("Up".equals(direction.getAsString()) || "Down".equals(direction.getAsString()))) {
                     valuesObject.addProperty("Scroll Direction", "Right");
-                }
-                // A fixed position in older profiles is a range with equal endpoints.
-                for (String name : new String[]{"Distance", "Offset X", "Offset Y"}) {
-                    if (!valuesObject.has(name)) continue;
-                    if (!valuesObject.has("Min " + name)) valuesObject.add("Min " + name, valuesObject.get(name));
-                    if (!valuesObject.has("Max " + name)) valuesObject.add("Max " + name, valuesObject.get(name));
                 }
             }
             for (Map.Entry<String, JsonElement> entry : valuesObject.entrySet()) {
@@ -320,6 +319,7 @@ public final class ModuleConfig extends Config {
     private void deserializeValue(Value value, JsonElement element) {
         switch (value) {
             case BoolValue bool -> bool.setValue(element.getAsBoolean());
+            case RangeValue range -> RangeConfig.apply(range, element);
             case NumberValue num -> num.setValue(element.getAsFloat());
             case ModeValue mode -> mode.setValue(element.getAsString());
             case TextValue text -> text.setValue(

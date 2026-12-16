@@ -51,7 +51,7 @@ public final class ModuleButton implements IMinecraft {
 
             Component component = null;
             if (value instanceof BoolValue bool) component = new BoolComponent(this, bool);
-            else if (value instanceof NumberValue num) component = new NumberComponent(this, num);
+            else if (value instanceof SliderValue num) component = new NumberComponent(this, num);
             else if (value instanceof ModeValue mode) component = new ModeComponent(this, mode);
             else if (value instanceof MultiBoolValue multi) component = new MultiBoolComponent(this, multi);
             else if (value instanceof ColorValue color) component = new ColorComponent(this, color);

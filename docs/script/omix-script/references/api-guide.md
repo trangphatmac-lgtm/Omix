@@ -14,7 +14,7 @@
 | commands.register(usage,action,aliases...) | 本地命令，参数不含命令名，completion、卸载；commands.run/complete 接入现有命令 |
 | tools.register(id,description,parameters,callback) | 自定义 AI 工具，ToolHandle，JSON schema 校验、主线程执行、热重载；见 custom-tools.md |
 | ui.hud(id,name,draw) | 拖动 HUD，模块开关，size、position，坐标持久化；聊天界面拖动 |
-| feature.setting(Value) | BoolValue、NumberValue、ModeValue、TextValue、KeyValue、ColorValue、MultiBoolValue，复用原生条件显示 |
+| feature.setting(Value) | BoolValue、NumberValue、RangeValue、ModeValue、TextValue、KeyValue、ColorValue、MultiBoolValue，复用原生条件显示 |
 | feature.on(Event.class,priority,callback) | 功能启用时的同步监听；同事件按数值从小到大，默认 10 |
 | events.on / observe | 代次监听；observe 的快照函数在源线程执行，observer 在客户端线程执行 |
 | tasks.client / afterTicks / async | 主线程、按 tick 延迟、后台 Callable；卸载取消/拒绝迟到操作 |

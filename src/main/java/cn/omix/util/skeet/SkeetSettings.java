@@ -25,6 +25,7 @@ public final class SkeetSettings {
     private final Map<TextValue, SkeetTextField> texts = new IdentityHashMap<>();
     private Rect clip, window;
     private Value popup, dragging;
+    private SliderValue.Thumb sliderThumb;
     private KeyValue binding;
     private TextValue focused;
     private float popupScroll;
@@ -35,7 +36,7 @@ public final class SkeetSettings {
 
     public static float height(Value value) {
         if (value instanceof BoolValue || value instanceof ColorValue || value instanceof KeyValue) return 12;
-        if (value instanceof NumberValue) return 24;
+        if (value instanceof SliderValue) return 24;
         return 28;
     }
 
@@ -59,7 +60,7 @@ public final class SkeetSettings {
 
     private static Rect field(Row row) {
         Rect r = row.bounds();
-        if (row.value() instanceof NumberValue) return new Rect(r.x() + 10, r.y() + 12, r.width() - 20, 6);
+        if (row.value() instanceof SliderValue) return new Rect(r.x() + 10, r.y() + 12, r.width() - 20, 6);
         if (row.value() instanceof ColorValue) return new Rect(r.x() + r.width() - 23, r.y() + 2, 20, 8);
         if (row.value() instanceof KeyValue) return new Rect(r.x() + r.width() - 65, r.y(), 62, 12);
         return new Rect(r.x() + 10, r.y() + 12, r.width() - 20, 13);
@@ -75,11 +76,17 @@ public final class SkeetSettings {
         }
         float labelWidth = value instanceof KeyValue ? r.width() - 71 : value instanceof ColorValue ? r.width() - 30 : r.width() - 14;
         draw.clipped(c, value.getName(), new Rect(r.x() + 10, r.y(), labelWidth, 12), TEXT);
-        if (value instanceof NumberValue n) {
+        if (value instanceof SliderValue n) {
             draw.field(c, f, hovered);
-            float fraction = n.getMax() <= n.getMin() ? 0 : (n.getValue() - n.getMin()) / (n.getMax() - n.getMin());
-            draw.gradient(c, f.x() + .5f, f.y() + .5f, (f.width() - 1) * fraction, f.height() - 1, ACCENT, 0x648628, false);
-            String number = format(n.getValue());
+            float start = f.x() + .5f + (f.width() - 1) * n.lowerFraction();
+            float end = f.x() + .5f + (f.width() - 1) * n.upperFraction();
+            draw.gradient(c, start, f.y() + .5f, end - start, f.height() - 1, ACCENT, 0x648628, false);
+            if (n instanceof RangeValue) {
+                draw.rect(c, start - 1, f.y(), 2, f.height(), TEXT);
+                draw.rect(c, end - 1, f.y(), 2, f.height(), TEXT);
+            }
+            float fraction = n instanceof RangeValue ? (n.lowerFraction() + n.upperFraction()) / 2 : n.upperFraction();
+            String number = n instanceof RangeValue range ? range.display() : format(n.getUpper());
             float tx = Math.clamp(f.x() + fraction * f.width() - draw.font().getStringWidth(number) / 2,
                     f.x(), Math.max(f.x(), f.x() + f.width() - draw.font().getStringWidth(number)));
             draw.text(c, number, tx, f.y() + 3, TEXT);
@@ -201,7 +208,8 @@ public final class SkeetSettings {
             if (!row.bounds().contains(mx, my)) continue;
             Value value = row.value(); Rect f = field(row);
             if (value instanceof BoolValue bool) bool.toggle();
-            else if (value instanceof NumberValue && new Rect(f.x(), f.y() - 2, f.width(), 13).contains(mx, my)) {
+            else if (value instanceof SliderValue slider && new Rect(f.x(), f.y() - 2, f.width(), 13).contains(mx, my)) {
+                sliderThumb = slider.pickThumb((mx - f.x()) / f.width());
                 dragging = value; drag(mx, my);
             } else if (f.contains(mx, my)) {
                 if (value instanceof KeyValue key) binding = key;
@@ -217,9 +225,9 @@ public final class SkeetSettings {
 
     public boolean drag(float mx, float my) {
         if (!available(dragging)) { dragging = null; return false; }
-        if (dragging instanceof NumberValue n) {
+        if (dragging instanceof SliderValue n) {
             Rect r = field(find(dragging));
-            n.setValue(sliderValue((mx - r.x()) / r.width(), n.getMin(), n.getMax(), n.getInc()));
+            sliderThumb.move(sliderValue((mx - r.x()) / r.width(), n.getMin(), n.getMax(), n.getInc()));
         } else if (dragging instanceof ColorValue color && popup == dragging) {
             Rect r = hueDrag ? hueBox(popupBounds()) : saturationBox(popupBounds());
             if (hueDrag) color.setHSB(Math.clamp((my - r.y()) / r.height(), 0, 1), color.getSaturation(), color.getBrightness());

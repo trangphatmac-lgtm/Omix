@@ -1,5 +1,6 @@
 package cn.omix.util.script;
 
+import cn.omix.config.RangeConfig;
 import cn.omix.module.value.Value;
 import cn.omix.module.value.impl.*;
 import com.google.gson.*;
@@ -16,6 +17,7 @@ public final class ScriptModuleSettings {
     public static JsonElement read(Value value) {
         return switch (value) {
             case BoolValue v -> new JsonPrimitive(v.getValue());
+            case RangeValue v -> RangeConfig.encode(v);
             case NumberValue v -> new JsonPrimitive(v.getValue());
             case ModeValue v -> new JsonPrimitive(v.getValue());
             case TextValue v -> new JsonPrimitive(v.getValue());
@@ -28,7 +30,7 @@ public final class ScriptModuleSettings {
     public static JsonObject describe(Value value) {
         var result = new JsonObject(); result.addProperty("name", value.getName());
         result.addProperty("type", value.getClass().getSimpleName()); result.addProperty("visible", value.isVisible());
-        if (value instanceof NumberValue number) {
+        if (value instanceof SliderValue number) {
             result.addProperty("min", number.getMin()); result.addProperty("max", number.getMax()); result.addProperty("step", number.getInc());
         }
         if (value instanceof ModeValue mode) { var modes = new JsonArray(); for (String choice : mode.getModes()) modes.add(choice); result.add("options", modes); }
@@ -40,6 +42,18 @@ public final class ScriptModuleSettings {
         JsonElement input = json(supplied);
         switch (value) {
             case BoolValue v -> { require(input, "boolean"); v.setValue(input.getAsBoolean()); }
+            case RangeValue v -> {
+                if (!input.isJsonObject()) throw new IllegalArgumentException("Expected a range with min and max");
+                var pair = input.getAsJsonObject();
+                if (!pair.keySet().equals(Set.of("min", "max"))) throw new IllegalArgumentException("Expected min and max");
+                for (var endpoint : pair.entrySet()) {
+                    require(endpoint.getValue(), "number");
+                    float x = endpoint.getValue().getAsFloat();
+                    if (!Float.isFinite(x) || x < v.getMin() || x > v.getMax())
+                        throw new IllegalArgumentException("Endpoint outside " + v.getMin() + " to " + v.getMax());
+                }
+                RangeConfig.apply(v, input);
+            }
             case NumberValue v -> {
                 require(input, "number"); double number = input.getAsDouble();
                 float stored = (float) number;
@@ -91,11 +105,13 @@ public final class ScriptModuleSettings {
         if (value instanceof Map<?, ?> map) {
             var result = new JsonObject();
             for (var entry : map.entrySet()) {
-                if (!(entry.getKey() instanceof String key) || !(entry.getValue() instanceof Boolean bool)) throw new IllegalArgumentException("Option map requires string keys and boolean values");
-                result.addProperty(key, bool);
+                if (!(entry.getKey() instanceof String key)) throw new IllegalArgumentException("Expected string keys");
+                if (entry.getValue() instanceof Boolean bool) result.addProperty(key, bool);
+                else if (entry.getValue() instanceof Number number) result.addProperty(key, number);
+                else throw new IllegalArgumentException("Expected boolean options or numeric endpoints");
             }
             return result;
         }
-        throw new IllegalArgumentException("Expected boolean, number, string, Color, boolean option map or JSON value");
+        throw new IllegalArgumentException("Expected boolean, number, string, Color, option map, range or JSON value");
     }
 }

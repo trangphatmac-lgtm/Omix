@@ -441,15 +441,37 @@
 - `cn.omix.module.value.impl.MultiBoolValue` — `public boolean isEnabled(String name)`
 - `cn.omix.module.value.impl.MultiBoolValue` — `public void setValue(String name, boolean state)`
 - `cn.omix.module.value.impl.NumberValue` — `cn.omix.module.value.impl.NumberValue`
-- `cn.omix.module.value.impl.NumberValue` — `public final class NumberValue extends Value`
+- `cn.omix.module.value.impl.NumberValue` — `public final class NumberValue extends SliderValue`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max, float inc)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, double value, double min, double max, double inc)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, double value, double min, double max)`
+- `cn.omix.module.value.impl.NumberValue` — `public float getUpper()`
+- `cn.omix.module.value.impl.NumberValue` — `public Thumb pickThumb(double fraction)`
 - `cn.omix.module.value.impl.NumberValue` — `public Float getValue()`
 - `cn.omix.module.value.impl.NumberValue` — `public void setValue(float value)`
 - `cn.omix.module.value.impl.NumberValue` — `public void setValue(double value)`
+- `cn.omix.module.value.impl.RangeValue` — `cn.omix.module.value.impl.RangeValue`
+- `cn.omix.module.value.impl.RangeValue` — `public final class RangeValue extends SliderValue`
+- `cn.omix.module.value.impl.RangeValue` — `public RangeValue(String name, double lower, double upper, double min, double max, double inc)`
+- `cn.omix.module.value.impl.RangeValue` — `public RangeValue(String name, double lower, double upper, double min, double max, double inc, Supplier<Boolean> visible)`
+- `cn.omix.module.value.impl.RangeValue` — `public RangeValue migrateFrom(String name)`
+- `cn.omix.module.value.impl.RangeValue` — `public float getLower()`
+- `cn.omix.module.value.impl.RangeValue` — `public float getUpper()`
+- `cn.omix.module.value.impl.RangeValue` — `public void setValue(double first, double second)`
+- `cn.omix.module.value.impl.RangeValue` — `public void setLower(double value)`
+- `cn.omix.module.value.impl.RangeValue` — `public void setUpper(double value)`
+- `cn.omix.module.value.impl.RangeValue` — `public Thumb pickThumb(double fraction)`
+- `cn.omix.module.value.impl.RangeValue` — `public String display()`
+- `cn.omix.module.value.impl.SliderValue` — `cn.omix.module.value.impl.SliderValue`
+- `cn.omix.module.value.impl.SliderValue` — `public abstract sealed class SliderValue extends Value permits NumberValue, RangeValue`
+- `cn.omix.module.value.impl.SliderValue` — `public float getLower()`
+- `cn.omix.module.value.impl.SliderValue` — `public abstract float getUpper()`
+- `cn.omix.module.value.impl.SliderValue` — `public float lowerFraction()`
+- `cn.omix.module.value.impl.SliderValue` — `public float upperFraction()`
+- `cn.omix.module.value.impl.SliderValue` — `public interface Thumb`
+- `cn.omix.module.value.impl.SliderValue` — `public abstract Thumb pickThumb(double fraction)`
 - `cn.omix.module.value.impl.TextValue` — `cn.omix.module.value.impl.TextValue`
 - `cn.omix.module.value.impl.TextValue` — `public final class TextValue extends Value`
 - `cn.omix.module.value.impl.TextValue` — `public TextValue(String name, String value, Supplier<Boolean> visible)`
@@ -1866,13 +1888,15 @@
 - `cn.omix.util.opai.bridge.MultiSelectSetting` — `public void setLegacyBooleanPrefix(String prefix)`
 - `cn.omix.util.opai.bridge.NumberSetting` — `cn.omix.util.opai.bridge.NumberSetting`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public class NumberSetting extends Setting`
-- `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(NumberValue v)`
-- `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(String n,Feature o,double initial,double min,double max,double step)`
+- `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(NumberValue value)`
+- `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(SliderValue value)`
+- `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(String name, Feature owner, double initial, double min, double max, double step)`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m220()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m218()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m219()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m222()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public void m223(double next)`
+- `cn.omix.util.opai.bridge.NumberSetting` — `public SliderValue.Thumb pickThumb(double fraction)`
 - `cn.omix.util.opai.bridge.Setting` — `cn.omix.util.opai.bridge.Setting`
 - `cn.omix.util.opai.bridge.Setting` — `public abstract class Setting`
 - `cn.omix.util.opai.bridge.Setting` — `public Value value`
@@ -2229,6 +2253,7 @@
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Rect navigation(int index)`
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Rect control(Rect row)`
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Rect slider(Rect row)`
+- `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Rect slider(Rect row, boolean range)`
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Rect binding(Rect section)`
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public record Packed(List<Rect> sections, float height)`
 - `cn.omix.util.opai.neverlose.NeverloseLayout` — `public static Packed pack(List<Float> heights, float scroll)`
@@ -2250,7 +2275,8 @@
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public static final String REGULAR_FONT`
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public enum Kind`
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Editor(String value, int cursor, int selection, boolean focused)`
-- `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered)`
+- `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered, float lower)`
+- `cn.omix.util.opai.neverlose.NeverloseRenderer.Row` — `public Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered)`
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Section(Rect bounds, String title, String binding, float reveal, List<Row> rows)`
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Config(Rect bounds, String name, String detail, boolean active, boolean confirmingDelete)`
 - `cn.omix.util.opai.neverlose.NeverloseRenderer` — `public record Option(String label, boolean selected, boolean highlighted)`
@@ -2778,6 +2804,7 @@
 - `cn.omix.util.setsuna.SetsunaDraw` — `public void ring(DrawContext c, float x, float y, float radius, int color)`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public void panel(DrawContext c, Rect r, float radius, int edge)`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public void slider(DrawContext c, Rect r, float progress, int color)`
+- `cn.omix.util.setsuna.SetsunaDraw` — `public void slider(DrawContext c, Rect r, float start, float progress, boolean range, int color)`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public void scrollbar(DrawContext c, Rect r, float content, float scroll, int color)`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public static void scissor(DrawContext c, Rect r)`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public static int alpha(int argb, float opacity)`

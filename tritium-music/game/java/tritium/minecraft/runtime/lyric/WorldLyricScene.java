@@ -18,7 +18,7 @@ public final class WorldLyricScene {
     private static final int PLACEMENT_ATTEMPTS = 12;
     private static final int MULTI_ATTEMPTS = 32;
     private static final int BLINK_MS = 220;
-    private static final double DIM_DEPTH = .50;
+    private static final double DIM_DEPTH = .30;
     public interface Metrics { double width(String text); }
     public interface Space {
         boolean isFree(double x, double y, double z, double yaw, double pitch,

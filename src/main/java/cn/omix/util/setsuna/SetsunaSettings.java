@@ -27,6 +27,7 @@ public final class SetsunaSettings {
     private final Set<MultiBoolValue> expanded = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<BoolValue, Float> toggles = new IdentityHashMap<>();
     private Value dragging, editing;
+    private SliderValue.Thumb sliderThumb;
     private KeyValue binding;
     private SetsunaTextField editor;
     private Color originalColor, lastEditedColor;
@@ -35,11 +36,11 @@ public final class SetsunaSettings {
 
     public static float height(Value value) {
         if (value instanceof ColorValue) return 85;
-        if (value instanceof NumberValue || value instanceof ModeValue || value instanceof TextValue) return 44;
+        if (value instanceof SliderValue || value instanceof ModeValue || value instanceof TextValue) return 44;
         return 31;
     }
     public static boolean supported(Value value) {
-        return value instanceof BoolValue || value instanceof NumberValue || value instanceof ModeValue
+        return value instanceof BoolValue || value instanceof SliderValue || value instanceof ModeValue
                 || value instanceof TextValue || value instanceof ColorValue || value instanceof KeyValue || value instanceof MultiBoolValue;
     }
     private List<Value> visible(List<Value> values) { return values.stream().filter(Value::isVisible).filter(SetsunaSettings::supported).toList(); }
@@ -71,7 +72,7 @@ public final class SetsunaSettings {
         if (!available(dragging)) dragging = null;
         else {
             Row row = find(dragging);
-            Rect track = dragging instanceof NumberValue ? numberTrack(row.bounds()) : colorTrack(row.bounds(), colorChannel);
+            Rect track = dragging instanceof SliderValue ? numberTrack(row.bounds()) : colorTrack(row.bounds(), colorChannel);
             trackX = track.x(); trackWidth = track.width();
         }
         if (!available(binding)) binding = null;
@@ -99,17 +100,18 @@ public final class SetsunaSettings {
             Value value = row.value(); Rect r = row.bounds();
             boolean hovered = r.contains(mx, my) && clip.contains(mx, my);
             draw.rounded(c, new Rect(r.x() + 7, r.y() + 2, r.width() - 14, r.height() - 4), 5, hovered ? draw.hover() : draw.inner());
-            float reserve = value instanceof BoolValue ? 60 : value instanceof ColorValue ? 118
-                    : value instanceof KeyValue || value instanceof NumberValue ? 82 : value instanceof MultiBoolValue ? 64 : 26;
+            float reserve = value instanceof BoolValue ? 60 : value instanceof ColorValue || value instanceof RangeValue ? 118
+                    : value instanceof KeyValue || value instanceof SliderValue ? 82 : value instanceof MultiBoolValue ? 64 : 26;
             draw.label(c, value.getName(), new Rect(r.x() + 13, r.y(), r.width() - reserve, 27), draw.dim(), 8, false);
             if (value instanceof BoolValue bool) {
                 float progress = animate(toggles.getOrDefault(bool, bool.getValue() ? 1f : 0f), bool.getValue() ? 1 : 0, 14, delta);
                 toggles.put(bool, progress);
                 draw.rounded(c, new Rect(r.right() - 40, r.y() + 10, 27, 12), 6, SetsunaDraw.mix(draw.track(), draw.accent, progress));
                 draw.circle(c, r.right() - 34 + progress * 15, r.y() + 16, 4, draw.text());
-            } else if (value instanceof NumberValue number) {
-                draw.right(c, format(number.getValue()), new Rect(r.right() - 65, r.y(), 52, 23), draw.accent, 8);
-                draw.slider(c, numberTrack(r), fraction(number), draw.accent);
+            } else if (value instanceof SliderValue number) {
+                String label = number instanceof RangeValue range ? range.display() : format(number.getUpper());
+                draw.right(c, label, new Rect(r.right() - reserve + 17, r.y(), reserve - 30, 23), draw.accent, 8);
+                draw.slider(c, numberTrack(r), number.lowerFraction(), number.upperFraction(), number instanceof RangeValue, draw.accent);
             } else if (value instanceof ModeValue mode) {
                 Rect f = field(r);
                 draw.rounded(c, f, 4, draw.track());
@@ -151,7 +153,6 @@ public final class SetsunaSettings {
     private static Rect colorField(Rect r) { return new Rect(r.right() - 91, r.y() + 7, 57, 16); }
     private static Rect numberTrack(Rect r) { return new Rect(r.x() + 13, r.y() + 26, r.width() - 26, 12); }
     private static Rect colorTrack(Rect r, int channel) { return new Rect(r.x() + 28, r.y() + 34 + channel * 18, r.width() - 76, 12); }
-    private static float fraction(NumberValue n) { return n.getMax() <= n.getMin() ? 0 : (n.getValue() - n.getMin()) / (n.getMax() - n.getMin()); }
     public static String format(float value) { return java.math.BigDecimal.valueOf(Double.parseDouble(Float.toString(value))).stripTrailingZeros().toPlainString(); }
     private static String hex(ColorValue value) { return String.format(Locale.ROOT, "#%06X", value.getValue().getRGB() & 0xffffff); }
 
@@ -174,7 +175,7 @@ public final class SetsunaSettings {
                 else if (button == 1) key.setValue(0);
             } else if (value instanceof TextValue text && button == 0) {
                 editing = text; editor = new SetsunaTextField(text.getValue(), text.isSensitive());
-            } else if (value instanceof NumberValue && button == 0) beginDrag(value, numberTrack(r), mx, 0);
+            } else if (value instanceof SliderValue && button == 0) beginDrag(value, numberTrack(r), mx, 0);
             else if (value instanceof ColorValue color && button == 0) {
                 if (colorField(r).contains(mx, my)) {
                     editing = color; originalColor = lastEditedColor = color.getValue(); editor = new SetsunaTextField(hex(color), false);
@@ -190,15 +191,17 @@ public final class SetsunaSettings {
         return true;
     }
     private void beginDrag(Value value, Rect track, float mx, int channel) {
-        dragging = value; trackX = track.x(); trackWidth = track.width(); colorChannel = channel; drag(mx);
+        dragging = value; trackX = track.x(); trackWidth = track.width(); colorChannel = channel;
+        if (value instanceof SliderValue slider) sliderThumb = slider.pickThumb((mx - trackX) / Math.max(1, trackWidth));
+        drag(mx);
     }
     public boolean drag(float mx) {
         if (!available(dragging)) { dragging = null; return false; }
         float fraction = Math.clamp((mx - trackX) / Math.max(1, trackWidth), 0, 1);
-        if (dragging instanceof NumberValue n) {
+        if (dragging instanceof SliderValue n) {
             float value = lerp(n.getMin(), n.getMax(), fraction);
             if (n.getInc() > 0) value = n.getMin() + Math.round((value - n.getMin()) / n.getInc()) * n.getInc();
-            n.setValue(fraction == 1 ? n.getMax() : value);
+            sliderThumb.move(fraction == 1 ? n.getMax() : value);
         } else if (dragging instanceof ColorValue color) {
             int shift = 16 - colorChannel * 8;
             int rgb = color.getValue().getRGB() & ~(255 << shift) | Math.round(fraction * 255) << shift;

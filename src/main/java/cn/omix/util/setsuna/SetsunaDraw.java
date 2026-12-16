@@ -102,9 +102,13 @@ public final class SetsunaDraw {
         rounded(c, r, radius, panel());
     }
     public void slider(DrawContext c, Rect r, float progress, int color) {
+        slider(c, r, 0, progress, false, color);
+    }
+    public void slider(DrawContext c, Rect r, float start, float progress, boolean range, int color) {
         float p = Math.clamp(progress, 0, 1), cy = r.y() + r.height() / 2;
         rounded(c, new Rect(r.x(), cy - 1, r.width(), 2), 1, track());
-        rounded(c, new Rect(r.x(), cy - 1, r.width() * p, 2), 1, color);
+        rounded(c, new Rect(r.x() + r.width() * start, cy - 1, r.width() * (p - start), 2), 1, color);
+        if (range) rounded(c, new Rect(r.x() + r.width() * start - 3, cy - 4, 6, 8), 3, color);
         rounded(c, new Rect(r.x() + r.width() * p - 3, cy - 4, 6, 8), 3, color);
     }
     public void scrollbar(DrawContext c, Rect r, float content, float scroll, int color) {

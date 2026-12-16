@@ -189,6 +189,13 @@ def render(module, review):
                 "默认 " + literal(a[1]),
                 "选项在运行时加载，保留已保存的选择" if v["dynamic"] else "可选 " + " / ".join(literal(x) for x in a[2:] if x.startswith('"')),
             ]
+        elif kind == "RangeValue":
+            meta = [
+                "区间",
+                "默认 " + literal(a[1]) + " 至 " + literal(a[2]),
+                literal(a[3]) + " 至 " + literal(a[4]),
+                "步长 " + literal(a[5]),
+            ]
         elif kind == "NumberValue":
             meta = [
                 "数值",

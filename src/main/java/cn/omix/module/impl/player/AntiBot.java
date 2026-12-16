@@ -12,6 +12,7 @@ import cn.omix.module.impl.combat.TPAura;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
 import cn.omix.util.Util;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -80,22 +81,10 @@ public class AntiBot extends Module {
     public final BoolValue invalidGround = new BoolValue("InvalidGround", true, basic::getValue);
     public final BoolValue swing = new BoolValue("Swing", false, basic::getValue);
     public final BoolValue health = new BoolValue("Health", false, basic::getValue);
-    public final NumberValue minHealth = new NumberValue(
-            "MinHealth",
-            0.0F,
-            0.0F,
-            100.0F,
-            0.5F,
+    public final RangeValue healthRange = new RangeValue(
+            "Health Range", 0.0F, 20.0F, 0.0F, 100.0F, 0.5F,
             () -> basic.getValue() && health.getValue()
-    );
-    public final NumberValue maxHealth = new NumberValue(
-            "MaxHealth",
-            20.0F,
-            0.0F,
-            100.0F,
-            0.5F,
-            () -> basic.getValue() && health.getValue()
-    );
+    ).migrateFrom("Health");
     public final BoolValue derp = new BoolValue("Derp", true, basic::getValue);
     public final BoolValue wasInvisible = new BoolValue("WasInvisible", false, basic::getValue);
     public final BoolValue armor = new BoolValue("Armor", false, basic::getValue);
@@ -465,7 +454,7 @@ public class AntiBot extends Module {
         if (air.getValue() && !touchedAir.contains(id)) return true;
         if (spawnInCombat.getValue() && spawnedInCombat.contains(id)) return true;
         if (swing.getValue() && !swung.contains(id)) return true;
-        if (health.getValue() && (player.getHealth() > maxHealth.getValue() || player.getHealth() < minHealth.getValue())) {
+        if (health.getValue() && (player.getHealth() > healthRange.getUpper() || player.getHealth() < healthRange.getLower())) {
             return true;
         }
         if (entityID.getValue() && (id >= 1000000000 || id <= -1)) return true;

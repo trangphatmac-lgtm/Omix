@@ -25,8 +25,7 @@
 | InvalidGround | 过滤落地数据包中 Y 坐标异常变化的假人（累计达到 10 次触发）。 | 布尔；默认 true；显示条件：Basic 开启 |
 | Swing | 过滤从未挥动过主手的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
 | Health | 过滤生命值超出指定范围的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |
-| MinHealth | Health 检测允许的最低生命值。 | 数值；默认 0.0；0.0–100.0；步长 0.5；显示条件：Basic 开启 且 Health 开启 |
-| MaxHealth | Health 检测允许的最高生命值。 | 数值；默认 20.0；0.0–100.0；步长 0.5；显示条件：Basic 开启 且 Health 开启 |
+| Health Range | Health 检测允许的生命值范围，包含两端。 | 区间；默认 0.0 至 20.0；0.0 至 100.0；步长 0.5；显示条件：Basic 开启 且 Health 开启 |
 | Derp | 过滤俯仰角超出 [-90, 90] 合法范围的玩家实体。 | 布尔；默认 true；显示条件：Basic 开启 |
 | WasInvisible | 过滤曾经在实体更新中处于隐身状态的玩家。 | 布尔；默认 false；显示条件：Basic 开启 |
 | Armor | 过滤全身未穿戴任何盔甲的玩家实体。 | 布尔；默认 false；显示条件：Basic 开启 |

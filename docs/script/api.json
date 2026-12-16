@@ -3391,11 +3391,11 @@
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
-    "name": "Value",
-    "signature": "public final class NumberValue extends Value",
+    "name": "SliderValue",
+    "signature": "public final class NumberValue extends SliderValue",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 10
+    "line": 9
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3403,7 +3403,7 @@
     "signature": "public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 16
+    "line": 12
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3411,7 +3411,7 @@
     "signature": "public NumberValue(String name, float value, float min, float max, float inc)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 24
+    "line": 17
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3419,7 +3419,7 @@
     "signature": "public NumberValue(String name, float value, float min, float max)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 28
+    "line": 21
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3427,7 +3427,7 @@
     "signature": "public NumberValue(String name, double value, double min, double max, double inc)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 32
+    "line": 25
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3435,7 +3435,23 @@
     "signature": "public NumberValue(String name, double value, double min, double max)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 36
+    "line": 29
+  },
+  {
+    "owner": "cn.omix.module.value.impl.NumberValue",
+    "name": "getUpper",
+    "signature": "public float getUpper()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
+    "line": 34
+  },
+  {
+    "owner": "cn.omix.module.value.impl.NumberValue",
+    "name": "pickThumb",
+    "signature": "public Thumb pickThumb(double fraction)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
+    "line": 37
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3443,7 +3459,7 @@
     "signature": "public Float getValue()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 40
+    "line": 39
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3451,7 +3467,7 @@
     "signature": "public void setValue(float value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 44
+    "line": 43
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3459,7 +3475,165 @@
     "signature": "public void setValue(double value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 48
+    "line": 47
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "RangeValue",
+    "signature": "cn.omix.module.value.impl.RangeValue",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java"
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "SliderValue",
+    "signature": "public final class RangeValue extends SliderValue",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 9
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "RangeValue",
+    "signature": "public RangeValue(String name, double lower, double upper, double min, double max, double inc)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 18
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "RangeValue",
+    "signature": "public RangeValue(String name, double lower, double upper, double min, double max, double inc, Supplier<Boolean> visible)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 22
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "migrateFrom",
+    "signature": "public RangeValue migrateFrom(String name)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 36
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "getLower",
+    "signature": "public float getLower()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 41
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "getUpper",
+    "signature": "public float getUpper()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 42
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "setValue",
+    "signature": "public void setValue(double first, double second)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 44
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "setLower",
+    "signature": "public void setLower(double value)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 51
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "setUpper",
+    "signature": "public void setUpper(double value)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 52
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "pickThumb",
+    "signature": "public Thumb pickThumb(double fraction)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 55
+  },
+  {
+    "owner": "cn.omix.module.value.impl.RangeValue",
+    "name": "display",
+    "signature": "public String display()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/RangeValue.java",
+    "line": 72
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "SliderValue",
+    "signature": "cn.omix.module.value.impl.SliderValue",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java"
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "RangeValue",
+    "signature": "public abstract sealed class SliderValue extends Value permits NumberValue, RangeValue",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 10
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "getLower",
+    "signature": "public float getLower()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 22
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "getUpper",
+    "signature": "public abstract float getUpper()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 23
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "lowerFraction",
+    "signature": "public float lowerFraction()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "upperFraction",
+    "signature": "public float upperFraction()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 26
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "Thumb",
+    "signature": "public interface Thumb",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 33
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "pickThumb",
+    "signature": "public abstract Thumb pickThumb(double fraction)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 37
   },
   {
     "owner": "cn.omix.module.value.impl.TextValue",
@@ -14646,23 +14820,31 @@
     "signature": "public class NumberSetting extends Setting",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 3
+    "line": 7
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
     "name": "NumberSetting",
-    "signature": "public NumberSetting(NumberValue v)",
+    "signature": "public NumberSetting(NumberValue value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 4
+    "line": 8
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
     "name": "NumberSetting",
-    "signature": "public NumberSetting(String n,Feature o,double initial,double min,double max,double step)",
+    "signature": "public NumberSetting(SliderValue value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 5
+    "line": 9
+  },
+  {
+    "owner": "cn.omix.util.opai.bridge.NumberSetting",
+    "name": "NumberSetting",
+    "signature": "public NumberSetting(String name, Feature owner, double initial, double min, double max, double step)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
+    "line": 11
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14670,7 +14852,7 @@
     "signature": "public double m220()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 6
+    "line": 16
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14678,7 +14860,7 @@
     "signature": "public double m218()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 7
+    "line": 17
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14686,7 +14868,7 @@
     "signature": "public double m219()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 8
+    "line": 18
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14694,7 +14876,7 @@
     "signature": "public double m222()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 9
+    "line": 19
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14702,7 +14884,15 @@
     "signature": "public void m223(double next)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 10
+    "line": 21
+  },
+  {
+    "owner": "cn.omix.util.opai.bridge.NumberSetting",
+    "name": "pickThumb",
+    "signature": "public SliderValue.Thumb pickThumb(double fraction)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
+    "line": 29
   },
   {
     "owner": "cn.omix.util.opai.bridge.Setting",
@@ -17528,11 +17718,19 @@
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
+    "name": "slider",
+    "signature": "public static Rect slider(Rect row, boolean range)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
+    "line": 66
+  },
+  {
+    "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
     "name": "binding",
     "signature": "public static Rect binding(Rect section)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 66
+    "line": 69
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17540,7 +17738,7 @@
     "signature": "public record Packed(List<Rect> sections, float height)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 68
+    "line": 71
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17548,7 +17746,7 @@
     "signature": "public static Packed pack(List<Float> heights, float scroll)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 70
+    "line": 73
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17556,7 +17754,7 @@
     "signature": "public static Packed pack(List<Float> heights, List<Integer> columns, float scroll)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 80
+    "line": 83
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17564,7 +17762,7 @@
     "signature": "public static Rect dropdown(Rect anchor, int count)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 94
+    "line": 97
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17572,7 +17770,7 @@
     "signature": "public static float fraction(double x, Rect track)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 102
+    "line": 105
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17580,7 +17778,7 @@
     "signature": "public static Rect thumb(float scroll, float maximum)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 106
+    "line": 109
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17588,7 +17786,7 @@
     "signature": "public static Rect thumb(float scroll, float maximum, Rect track)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 110
+    "line": 113
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17596,7 +17794,7 @@
     "signature": "public static int mouseButton(int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 115
+    "line": 118
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout",
@@ -17604,7 +17802,7 @@
     "signature": "public static final class Motion",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 119
+    "line": 122
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout.Motion",
@@ -17612,7 +17810,7 @@
     "signature": "public Motion(float value, double rate)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 125
+    "line": 128
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout.Motion",
@@ -17620,7 +17818,7 @@
     "signature": "public float to(float target, double now)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 126
+    "line": 129
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout.Motion",
@@ -17628,7 +17826,7 @@
     "signature": "public void snap(float value, double now)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 139
+    "line": 142
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout.Motion",
@@ -17636,7 +17834,7 @@
     "signature": "public float value()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 140
+    "line": 143
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseLayout.Motion",
@@ -17644,7 +17842,7 @@
     "signature": "public double velocity()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseLayout.java",
-    "line": 141
+    "line": 144
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17696,10 +17894,18 @@
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
     "name": "Row",
-    "signature": "public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered)",
+    "signature": "public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered, float lower)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
     "line": 21
+  },
+  {
+    "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer.Row",
+    "name": "Row",
+    "signature": "public Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
+    "line": 22
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17707,7 +17913,7 @@
     "signature": "public record Section(Rect bounds, String title, String binding, float reveal, List<Row> rows)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 22
+    "line": 26
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17715,7 +17921,7 @@
     "signature": "public record Config(Rect bounds, String name, String detail, boolean active, boolean confirmingDelete)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 23
+    "line": 27
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17723,7 +17929,7 @@
     "signature": "public record Option(String label, boolean selected, boolean highlighted)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 24
+    "line": 28
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17731,7 +17937,7 @@
     "signature": "public record Dropdown(Rect bounds, float reveal, float scroll, List<Option> options)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 25
+    "line": 29
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17739,7 +17945,7 @@
     "signature": "public record Frame(Viewport viewport, float opacity, float openingScale, int navigation, float selectionY, String username, String version, Editor search, String preset, List<Section> sections, List<Config> configs, Editor configName, Dropdown dropdown, float scroll, float maximumScroll, float pageReveal, String status, boolean error, float mouseX, float mouseY, Map<String, Float> buttonFeedback)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 26
+    "line": 30
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17747,7 +17953,7 @@
     "signature": "public static float textWidth(long vg, int font, String text, float size)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 33
+    "line": 37
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17755,7 +17961,7 @@
     "signature": "public static float editorOffset(long vg, int font, Editor editor, Rect box, float padding)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 38
+    "line": 42
   },
   {
     "owner": "cn.omix.util.opai.neverlose.NeverloseRenderer",
@@ -17763,7 +17969,7 @@
     "signature": "public static void paint(long vg, int regular, int medium, int bold, Frame frame)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/neverlose/NeverloseRenderer.java",
-    "line": 43
+    "line": 47
   },
   {
     "owner": "cn.omix.util.opai.render.ColorUtility",
@@ -21865,11 +22071,19 @@
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw",
+    "name": "slider",
+    "signature": "public void slider(DrawContext c, Rect r, float start, float progress, boolean range, int color)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
+    "line": 107
+  },
+  {
+    "owner": "cn.omix.util.setsuna.SetsunaDraw",
     "name": "scrollbar",
     "signature": "public void scrollbar(DrawContext c, Rect r, float content, float scroll, int color)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 110
+    "line": 114
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw",
@@ -21877,7 +22091,7 @@
     "signature": "public static void scissor(DrawContext c, Rect r)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 117
+    "line": 121
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw",
@@ -21885,7 +22099,7 @@
     "signature": "public static int alpha(int argb, float opacity)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 120
+    "line": 124
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw",
@@ -21893,7 +22107,7 @@
     "signature": "public static int mix(int a, int b, float t)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 121
+    "line": 125
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw.Shape",
@@ -21901,7 +22115,7 @@
     "signature": "public RenderPipeline pipeline()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 139
+    "line": 143
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw.Shape",
@@ -21909,7 +22123,7 @@
     "signature": "public TextureSetup textureSetup()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 140
+    "line": 144
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaDraw.Shape",
@@ -21917,7 +22131,7 @@
     "signature": "public void setupVertices(VertexConsumer v)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaDraw.java",
-    "line": 150
+    "line": 154
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaLayout",
@@ -22123,7 +22337,7 @@
     "signature": "public static float height(Value value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 36
+    "line": 37
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22131,7 +22345,7 @@
     "signature": "public static boolean supported(Value value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 41
+    "line": 42
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22139,7 +22353,7 @@
     "signature": "public float contentHeight(List<Value> values)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 46
+    "line": 47
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22147,7 +22361,7 @@
     "signature": "public void layout(List<Value> values, Rect clip, float scroll)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 55
+    "line": 56
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22155,7 +22369,7 @@
     "signature": "public String hint()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 89
+    "line": 90
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22163,7 +22377,7 @@
     "signature": "public void draw(DrawContext c, SetsunaDraw draw, float mx, float my, float delta)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 95
+    "line": 96
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22171,7 +22385,7 @@
     "signature": "public static String format(float value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 155
+    "line": 156
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22179,7 +22393,7 @@
     "signature": "public boolean click(float mx, float my, int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 158
+    "line": 159
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22187,7 +22401,7 @@
     "signature": "public boolean captureMouse(int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 187
+    "line": 188
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22195,7 +22409,7 @@
     "signature": "public boolean drag(float mx)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 195
+    "line": 198
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22203,7 +22417,7 @@
     "signature": "public void release()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 209
+    "line": 212
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22211,7 +22425,7 @@
     "signature": "public void reset()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 210
+    "line": 213
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22219,7 +22433,7 @@
     "signature": "public void blur()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 211
+    "line": 214
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22227,7 +22441,7 @@
     "signature": "public boolean key(KeyInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 212
+    "line": 215
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -22235,7 +22449,7 @@
     "signature": "public boolean type(CharInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 227
+    "line": 230
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaTextField",
@@ -23832,7 +24046,7 @@
     "signature": "public SigmaSettingsPanel(Module module)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 36
+    "line": 37
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23840,7 +24054,7 @@
     "signature": "public Module module()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 37
+    "line": 38
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23848,7 +24062,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 38
+    "line": 39
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23856,7 +24070,7 @@
     "signature": "public boolean closed()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 39
+    "line": 40
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23864,7 +24078,7 @@
     "signature": "public float progress()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 40
+    "line": 41
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23872,7 +24086,7 @@
     "signature": "public void draw(DrawContext context, float mouseX, float mouseY, float alpha)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 42
+    "line": 43
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23880,7 +24094,7 @@
     "signature": "public static String format(float value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 190
+    "line": 193
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23888,7 +24102,7 @@
     "signature": "public static boolean inside(double mx, double my, float x, float y, float w, float h)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 191
+    "line": 194
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23896,7 +24110,7 @@
     "signature": "public boolean click(float mx, float my, int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 194
+    "line": 197
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23904,7 +24118,7 @@
     "signature": "public boolean drag(float mx, float my)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 226
+    "line": 233
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23912,7 +24126,7 @@
     "signature": "public void release()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 241
+    "line": 248
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23920,7 +24134,7 @@
     "signature": "public void scroll(double amount)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 242
+    "line": 249
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23928,7 +24142,7 @@
     "signature": "public boolean key(KeyInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 246
+    "line": 253
   },
   {
     "owner": "cn.omix.util.sigma.SigmaSettingsPanel",
@@ -23936,7 +24150,7 @@
     "signature": "public boolean type(CharInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/sigma/SigmaSettingsPanel.java",
-    "line": 259
+    "line": 266
   },
   {
     "owner": "cn.omix.util.sigma.SigmaShape",
@@ -24913,7 +25127,7 @@
     "signature": "public String message()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 34
+    "line": 35
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24921,7 +25135,7 @@
     "signature": "public static float height(Value value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 36
+    "line": 37
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24929,7 +25143,7 @@
     "signature": "public void layout(List<Row> rows, Rect clip, Rect window)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 42
+    "line": 43
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24937,7 +25151,7 @@
     "signature": "public void drawRow(DrawContext c, SkeetDraw draw, Row row, float mx, float my)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 68
+    "line": 69
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24945,7 +25159,7 @@
     "signature": "public void drawOverlay(DrawContext c, SkeetDraw draw, float mx, float my)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 127
+    "line": 134
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24953,7 +25167,7 @@
     "signature": "public boolean overlayClick(float mx, float my, int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 166
+    "line": 173
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24961,7 +25175,7 @@
     "signature": "public boolean click(float mx, float my, int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 197
+    "line": 204
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24969,7 +25183,7 @@
     "signature": "public boolean drag(float mx, float my)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 218
+    "line": 226
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24977,7 +25191,7 @@
     "signature": "public void release()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 230
+    "line": 238
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24985,7 +25199,7 @@
     "signature": "public boolean scrollPopup(double amount)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 231
+    "line": 239
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -24993,7 +25207,7 @@
     "signature": "public boolean key(KeyInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 236
+    "line": 244
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -25001,7 +25215,7 @@
     "signature": "public boolean type(CharInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 250
+    "line": 258
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -25009,7 +25223,7 @@
     "signature": "public void blur()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 258
+    "line": 266
   },
   {
     "owner": "cn.omix.util.skeet.SkeetSettings",
@@ -25017,7 +25231,7 @@
     "signature": "public void reset()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/skeet/SkeetSettings.java",
-    "line": 259
+    "line": 267
   },
   {
     "owner": "cn.omix.util.skeet.SkeetTextBuffer",

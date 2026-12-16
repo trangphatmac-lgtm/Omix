@@ -1,5 +1,6 @@
 <script lang="ts">
     import {onMount} from "svelte";
+    import RangeSlider from "./RangeSlider.svelte";
     import omixLogo from "./assets/omix.png";
     import {loadNavigation, saveNavigation, type ClickGuiNavigation} from "./clickGuiNavigation";
 
@@ -19,9 +20,9 @@
 
     interface Setting {
         name: string;
-        type: "boolean" | "number" | "mode" | "multi" | "color" | "text" | "key" | "unsupported";
+        type: "boolean" | "number" | "range" | "mode" | "multi" | "color" | "text" | "key" | "unsupported";
         visible: boolean;
-        value?: boolean | number | string;
+        value?: boolean | number | string | {min: number; max: number};
         min?: number;
         max?: number;
         step?: number;
@@ -451,7 +452,7 @@
                         }
                         return {
                             ...setting,
-                            value: packet.value as boolean | number | string,
+                            value: packet.value as Setting["value"],
                             ...(setting.type === "key" && typeof packet.value === "number"
                                 ? {keyName: keyLabel(packet.value)}
                                 : {})
@@ -742,8 +743,7 @@
                     settings: [
                         {name: "Target Mode", type: "mode", visible: true, value: "Single", options: ["Single", "Switch"]},
                         {name: "Priority", type: "mode", visible: true, value: "Distance", options: ["Distance", "Health", "Fov", "Armor"]},
-                        {name: "Max CPS", type: "number", visible: true, value: 14, min: 1, max: 20, step: 1},
-                        {name: "Min CPS", type: "number", visible: true, value: 8, min: 1, max: 20, step: 1},
+                        {name: "CPS", type: "range", visible: true, value: {min: 7, max: 10}, min: 1, max: 20, step: 1},
                         {name: "Range", type: "number", visible: true, value: 3.8, min: 3, max: 8, step: .1},
                         {name: "Ray Cast", type: "boolean", visible: true, value: true}
                     ]
@@ -1096,6 +1096,16 @@
                                                 />
                                                 <span class="switch-track"></span>
                                             </label>
+                                        {:else if setting.type === "range" && typeof setting.value === "object"}
+                                            <div class="setting-row slider-row">
+                                                <RangeSlider name={setting.name} value={setting.value}
+                                                    min={Number(setting.min)} max={Number(setting.max)} step={Number(setting.step)}
+                                                    disabled={Boolean(pendingAction)} commit={pair => setSetting(setting, pair)} />
+                                                <div class="range-bounds">
+                                                    <span>{formatNumber(setting.min, setting.step)}</span>
+                                                    <span>{formatNumber(setting.max, setting.step)}</span>
+                                                </div>
+                                            </div>
                                         {:else if setting.type === "number"}
                                             <div class="setting-row slider-row">
                                                 <div class="setting-label-line">
@@ -1922,6 +1932,7 @@
     }
 
     .setting-copy strong,
+    .slider-row :global(.setting-label-line strong),
     .setting-label-line strong {
         font-size: 12.5px;
         font-weight: 570;
@@ -1986,14 +1997,15 @@
         padding-bottom: 13px;
     }
 
-    .setting-label-line {
+    .setting-label-line,
+    .slider-row :global(.setting-label-line) {
         display: flex;
         margin-bottom: 10px;
         align-items: center;
         justify-content: space-between;
     }
 
-    .slider-row output {
+    .slider-row :global(output) {
         min-width: 40px;
         padding: 3px 7px;
         border: 1px solid var(--line);

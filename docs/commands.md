@@ -187,7 +187,7 @@ AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过�
 
 输出可点击的本地 WebUI 地址；没有参数。
 
-## .<module> [setting] [value]
+## .<module> [setting] [value] [max]
 
 每个已注册模块都提供一个设置命令入口，例如 `.aura range 3.2`。模块名和设置名匹配会忽略非字母数字字符和大小写；补全把名称空格变成连字符。命令无引号解析，配置项中的空格请用连字符替代。
 
@@ -204,5 +204,7 @@ AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过�
 | Mode value | 设置表中列出的模式，允许多词模式值；忽略非字母数字字符及大小写匹配。 |
 | Number 无 value | 查询当前数值及范围。 |
 | Number value | 设置范围内的有限数值，按步长取整并限制在边界；越界输入报错。 |
+| Range 无参数 | 查询当前区间。 |
+| Range min max | 同时设置区间两端，例如 `.worldlyrics offset-x -1.5 2`。下限不能超过上限，两端相同可固定数值。 |
 
 Text、Color、Key 和 MultiBool 父组不支持此命令直接赋值。模块启动键用 `.bind`，其他文本、颜色或操作键在 WebUI 中编辑。通过 `run_client_command` 可使用除 `.ai`、`.chat` 外的已注册客户端命令与模块命令。

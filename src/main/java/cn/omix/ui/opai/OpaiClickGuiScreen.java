@@ -6,6 +6,8 @@ import cn.omix.util.opai.bridge.Feature;
 import cn.omix.util.opai.bridge.FeatureManager;
 import cn.omix.util.opai.bridge.BooleanSetting;
 import cn.omix.util.opai.bridge.ChoiceSetting;
+import cn.omix.module.value.impl.RangeValue;
+import cn.omix.module.value.impl.SliderValue;
 import cn.omix.util.opai.bridge.NumberSetting;
 import cn.omix.util.opai.bridge.Setting;
 import cn.omix.util.opai.render.NanoGui;
@@ -66,6 +68,7 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
    private OpaiColumn draggedScrollbar;
    private float scrollbarGrab;
    private NumberSetting draggingSlider;
+   private SliderValue.Thumb sliderThumb;
    private OpaiRow sliderRow;
    private OpaiColumn sliderColumn;
    private OpaiRow bindingRow;
@@ -394,8 +397,9 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
          }
          case NUMBER -> {
             NumberSetting number = (NumberSetting)setting;
-            String value = formatNumber(number);
-            float valueWidth = Math.min(labelW * 0.45f, canvas.textWidth(value, 8.5f));
+            RangeValue interval = number.value instanceof RangeValue v ? v : null;
+            String value = interval == null ? formatNumber(number) : interval.display();
+            float valueWidth = Math.min(labelW * (interval == null ? .45f : .62f), canvas.textWidth(value, 8.5f));
             canvas.text(displayName(setting.getDisplayName()), x + TEXT_PAD, y + 6.5f,
                8.5f, labelW - valueWidth - 4, this.palette.text());
             canvas.text(value, x + this.colW - TEXT_PAD - valueWidth, y + 6.5f, 8.5f, valueWidth, this.palette.text());
@@ -405,14 +409,14 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
             float fraction = range <= 0 ? 0 : (float)Math.clamp((number.m220() - number.m218()) / range, 0, 1);
             OpaiMotion slider = this.sliderAnims.computeIfAbsent(number, ignored -> new OpaiMotion(fraction, 35));
             if (this.draggingSlider == number) slider.snap(fraction, OpaiMotion.now());
-            float displayed = slider.approach(fraction, OpaiMotion.now());
+            float displayed = interval == null ? slider.approach(fraction, OpaiMotion.now()) : fraction;
+            float start = interval == null ? 0 : interval.lowerFraction();
             canvas.rounded(x + TEXT_PAD, trackY - 1.25f, trackW, 2.5f, 1.25f, this.palette.track());
-            canvas.rounded(x + TEXT_PAD, trackY - 1.25f, trackW * displayed, 2.5f, 1.25f, this.palette.accent());
+            canvas.rounded(x + TEXT_PAD + trackW * start, trackY - 1.25f, trackW * (displayed - start), 2.5f, 1.25f, this.palette.accent());
             float knobX = x + TEXT_PAD + trackW * displayed;
             float pulse = this.feedback(number).press(OpaiMotion.now());
-            if (pulse > 0) canvas.rounded(knobX - 7, trackY - 7, 14, 14, 7, applyAlpha(this.palette.accent(), .25f * pulse));
-            canvas.rounded(knobX - 4.5f, trackY - 3.5f, 9, 9, 4.5f, 0x33000000);
-            canvas.rounded(knobX - 4, trackY - 4, 8, 8, 4, this.palette.accent());
+            if (interval != null) drawKnob(canvas, x + TEXT_PAD + trackW * start, trackY, pulse);
+            drawKnob(canvas, knobX, trackY, pulse);
          }
          case MODE -> {
             ChoiceSetting choices = (ChoiceSetting)setting;
@@ -462,6 +466,12 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
 
    private int choiceField(ChoiceSetting choices) {
       return choices.multiple() ? 0xFF2A2A2D : this.palette.field();
+   }
+
+   private void drawKnob(Canvas canvas, float knobX, float trackY, float pulse) {
+      if (pulse > 0) canvas.rounded(knobX - 7, trackY - 7, 14, 14, 7, applyAlpha(this.palette.accent(), .25f * pulse));
+      canvas.rounded(knobX - 4.5f, trackY - 3.5f, 9, 9, 4.5f, 0x33000000);
+      canvas.rounded(knobX - 4, trackY - 4, 8, 8, 4, this.palette.accent());
    }
 
    private void drawToggle(Canvas canvas, float x, float y, BooleanSetting bool) {
@@ -660,6 +670,7 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
                      4, this.colW - TEXT_PAD * 2, 8, OpaiMotion.now());
                   this.clearDrag();
                   this.draggingSlider = (NumberSetting)setting;
+                  this.sliderThumb = draggingSlider.pickThumb(sliderFraction(mouseX, column.x, colW));
                   this.sliderRow = row;
                   this.sliderColumn = column;
                   column.scrollTarget = column.scroll;
@@ -690,8 +701,7 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
 
    private void updateSlider() {
       double fraction = sliderFraction(this.mouseX, this.sliderColumn.x, this.colW);
-      this.draggingSlider.m223(this.draggingSlider.m218()
-         + fraction * (this.draggingSlider.m219() - this.draggingSlider.m218()));
+      sliderThumb.move((float)(draggingSlider.m218() + fraction * (draggingSlider.m219() - draggingSlider.m218())));
    }
 
    private void updateScrollbar() {

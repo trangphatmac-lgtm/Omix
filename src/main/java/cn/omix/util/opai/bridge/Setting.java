@@ -20,7 +20,7 @@ public abstract class Setting {
  }
  public static Setting wrap(Value value){
   if(value instanceof BoolValue v)return new BooleanSetting(v);
-  if(value instanceof NumberValue v)return new NumberSetting(v);
+  if(value instanceof SliderValue v)return new NumberSetting(v);
   if(value instanceof ModeValue v)return new ModeSetting(v);
   if(value instanceof MultiBoolValue v)return new MultiSelectSetting(v);
   return null;

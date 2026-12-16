@@ -12,7 +12,8 @@ import cn.omix.module.value.impl.ColorValue;
 import cn.omix.module.value.impl.KeyValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.MultiBoolValue;
-import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
+import cn.omix.module.value.impl.SliderValue;
 import cn.omix.module.value.impl.TextValue;
 import cn.omix.ui.panel.PanelNvg.Icon;
 import cn.omix.ui.panel.PanelStateStore.View;
@@ -147,7 +148,8 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
     private String pendingDeleteConfig = null;
 
     private DragKind dragKind = DragKind.NONE;
-    private NumberValue draggingSlider = null;
+    private SliderValue draggingSlider = null;
+    private SliderValue.Thumb sliderThumb;
     private float draggingSliderX, draggingSliderW;
 
     // Toast notification
@@ -764,7 +766,7 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
     private float drawSettingRow(float x, float y, float w, Module module, Value value) {
         return switch (value) {
             case BoolValue bool -> drawBoolSetting(x, y, w, bool);
-            case NumberValue num -> drawNumberSetting(x, y, w, num);
+            case SliderValue num -> drawNumberSetting(x, y, w, num);
             case ModeValue mode -> drawModeSetting(x, y, w, mode);
             case MultiBoolValue multi -> drawMultiSetting(x, y, w, multi);
             case ColorValue color -> drawColorSetting(x, y, w, color);
@@ -811,14 +813,14 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         return h;
     }
 
-    private float drawNumberSetting(float x, float y, float w, NumberValue num) {
+    private float drawNumberSetting(float x, float y, float w, SliderValue num) {
         PanelTheme t = theme();
         float h = 76f;
         boolean hov = hover(x, y, w, h);
         boolean dragging = dragKind == DragKind.SLIDER && draggingSlider == num;
         drawSettingBox(x, y, w, h, hov || dragging);
 
-        String valStr = formatNumber(num.getValue(), num.getInc());
+        String valStr = num instanceof RangeValue range ? range.display() : formatNumber(num.getUpper(), num.getInc());
         float badgeW = Math.max(40f, PanelNvg.textWidth(PanelNvg.bold(), valStr, 10f) + 14f);
         float badgeH = 20f;
         float badgeX = x + w - 14f - badgeW;
@@ -837,20 +839,19 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         float trackCy = y + 46f;
         float min = num.getMin();
         float max = num.getMax();
-        float targetRatio = max > min ? clamp((num.getValue() - min) / (max - min), 0f, 1f) : 0f;
-        float ratio = dragging ? targetRatio : anim("num:" + System.identityHashCode(num), targetRatio, 24f);
+        float targetRatio = num.upperFraction();
+        float ratio = dragging || num instanceof RangeValue ? targetRatio : anim("num:" + System.identityHashCode(num), targetRatio, 24f);
 
         PanelNvg.roundedRect(trackX, trackCy - 1.5f, trackW, 3f, 1.5f, t.lineStrong);
-        float fillW = Math.max(0f, trackW * ratio);
+        float startX = trackX + trackW * num.lowerFraction();
+        float fillW = trackW * (ratio - num.lowerFraction());
         if (fillW > 0.5f) {
-            PanelNvg.roundedRect(trackX, trackCy - 1.5f, fillW, 3f, 1.5f, PanelTheme.ACCENT);
+            PanelNvg.roundedRect(startX, trackCy - 1.5f, fillW, 3f, 1.5f, PanelTheme.ACCENT);
         }
 
         // Thumb (13px diameter with solid border + glow)
-        float thumbX = trackX + fillW;
-        PanelNvg.circle(thumbX, trackCy, 9f, PanelTheme.accentAlpha(dragging ? 0.28f : 0.16f));
-        PanelNvg.circle(thumbX, trackCy, 6.5f, t.surfaceSolid);
-        PanelNvg.circle(thumbX, trackCy, 4.8f, PanelTheme.ACCENT);
+        if (num instanceof RangeValue) drawSliderThumb(startX, trackCy, dragging);
+        drawSliderThumb(startX + fillW, trackCy, dragging);
 
         // Bounds labels
         PanelNvg.text(PanelNvg.regular(), formatNumber(min, num.getInc()), trackX, y + 63f, 9.5f, t.muted);
@@ -860,11 +861,19 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
             closePopovers();
             dragKind = DragKind.SLIDER;
             draggingSlider = num;
+            sliderThumb = num.pickThumb((mouseX - trackX) / Math.max(1f, trackW));
             draggingSliderX = trackX;
             draggingSliderW = trackW;
             applySliderPosition(num, mouseX, trackX, trackW);
         }, null);
         return h;
+    }
+
+    private void drawSliderThumb(float thumbX, float trackCy, boolean dragging) {
+        PanelTheme t = theme();
+        PanelNvg.circle(thumbX, trackCy, 9f, PanelTheme.accentAlpha(dragging ? 0.28f : 0.16f));
+        PanelNvg.circle(thumbX, trackCy, 6.5f, t.surfaceSolid);
+        PanelNvg.circle(thumbX, trackCy, 4.8f, PanelTheme.ACCENT);
     }
 
     private float drawModeSetting(float x, float y, float w, ModeValue mode) {
@@ -2191,11 +2200,11 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         persistToStore();
     }
 
-    private void applySliderPosition(NumberValue num, float pointerX, float trackX, float trackW) {
+    private void applySliderPosition(SliderValue num, float pointerX, float trackX, float trackW) {
         float ratio = clamp((pointerX - trackX) / Math.max(1f, trackW), 0f, 1f);
         float raw = num.getMin() + ratio * (num.getMax() - num.getMin());
         float quantized = quantizeNumber(raw, num.getMin(), num.getMax(), num.getInc());
-        num.setValue(quantized);
+        sliderThumb.move(quantized);
     }
 
     private void applyColorSb(ColorValue cv, float pointerX, float pointerY) {
@@ -2295,7 +2304,7 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         List<Value> result = new ArrayList<>();
         for (Value v : module.getValues()) {
             if (!v.isVisible()) continue;
-            if (v instanceof BoolValue || v instanceof NumberValue || v instanceof ModeValue
+            if (v instanceof BoolValue || v instanceof SliderValue || v instanceof ModeValue
                     || v instanceof MultiBoolValue || v instanceof ColorValue
                     || v instanceof TextValue || v instanceof KeyValue) {
                 result.add(v);

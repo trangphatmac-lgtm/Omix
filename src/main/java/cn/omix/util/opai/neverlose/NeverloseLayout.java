@@ -62,7 +62,10 @@ public final class NeverloseLayout {
 
    public static Rect navigation(int index) { return new Rect(10, NAV_Y[index], SIDEBAR - 20, 29); }
    public static Rect control(Rect row) { return new Rect(row.right() - 126, row.y + (ROW - 20) / 2, 126, 20); }
-   public static Rect slider(Rect row) { return new Rect(row.right() - 126, row.y + ROW / 2 - 6, 88, 12); }
+   public static Rect slider(Rect row) { return slider(row, false); }
+   public static Rect slider(Rect row, boolean range) {
+      return new Rect(row.right() - 126, row.y + ROW / 2 - 6, range ? 57 : 88, 12);
+   }
    public static Rect binding(Rect section) { return new Rect(section.right() - 67, section.y + 3, 48, 18); }
 
    public record Packed(List<Rect> sections, float height) { }

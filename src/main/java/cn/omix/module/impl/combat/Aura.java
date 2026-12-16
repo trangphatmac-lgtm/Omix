@@ -18,6 +18,7 @@ import cn.omix.module.impl.world.AntiCheat;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
 import cn.omix.util.combat.MeleeDamagePredictor;
 import cn.omix.util.combat.MaceSmashTiming;
 import cn.omix.util.misc.MathUtil;
@@ -51,8 +52,7 @@ public class Aura extends Module {
     private final NumberValue switchDelay = new NumberValue("Switch Delay", 200, 0, 1000, 50, () -> targetMode.is("Switch"));
     private final ModeValue priority = new ModeValue("Priority", "Distance", "Distance", "Health", "Fov", "LivingTime", "Armor", "Smart");
     private final ModeValue attackMode = new ModeValue("Combat Mode", "1.8", "1.8", "1.9+");
-    private final NumberValue maxCps = new NumberValue("Max CPS", 10, 1, 20, 1, () -> attackMode.is("1.8"));
-    private final NumberValue minCps = new NumberValue("Min CPS", 7, 1, 20, 1, () -> attackMode.is("1.8"));
+    private final RangeValue cps = new RangeValue("CPS", 7, 10, 1, 20, 1, () -> attackMode.is("1.8")).migrateFrom("CPS");
     private final BoolValue noSwing = new BoolValue("No swing", false);
     private final BoolValue keepSwing = new BoolValue("Keep Swing", false, () -> attackMode.is("1.9+"));
     private final BoolValue cooldownBypass = new BoolValue("Cooldown Bypass", false, () -> attackMode.is("1.9+"));
@@ -412,8 +412,8 @@ public class Aura extends Module {
     }
 
     private long getCps() {
-        long min = minCps.getValue().longValue();
-        long max = maxCps.getValue().longValue();
+        long min = (long) cps.getLower();
+        long max = (long) cps.getUpper();
         Velocity velocity = getModule(Velocity.class);
 
         if (velocity.isAttacking()) {

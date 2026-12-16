@@ -69,6 +69,7 @@ double range = modules.getSlider("Aura", "Range");
 | --- | --- | --- |
 | BoolValue | boolean | 或严格 JSON boolean；不把字符串 "true" 自动转换 |
 | NumberValue | Number | 必须有限，按原生 float 精度检查 min/max；步长是 UI 元数据，不强制重新量化 |
+| RangeValue | `Map<String,Number>` 或 JsonObject | 一次传入 `min` 和 `max`，例如 `Map.of("min", 8, "max", 12)`。两端须在允许范围内，按步长取整并自动排序。 |
 | ModeValue | String | 必须是现有选项，忽略大小写并使用规范名称 |
 | TextValue | String | 直接读取会获得实际文本；settings 元数据不包含文本值 |
 | KeyValue | 32 位整数 | 使用客户端现有按键编码；不会把小数截断成整数 |

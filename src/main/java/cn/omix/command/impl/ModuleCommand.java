@@ -7,6 +7,8 @@ import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.MultiBoolValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
+import cn.omix.module.value.impl.SliderValue;
 import cn.omix.util.Util;
 import cn.omix.util.misc.KeyUtil;
 
@@ -37,6 +39,7 @@ public final class ModuleCommand {
         switch (setting) {
             case BoolValue bool -> setBool(module, bool, arguments);
             case ModeValue mode -> setMode(module, mode, arguments);
+            case RangeValue range -> setRange(module, range, arguments);
             case NumberValue number -> setNumber(module, number, arguments);
             default -> Util.logToChat("&cThis setting type cannot be changed from chat.");
         }
@@ -61,12 +64,15 @@ public final class ModuleCommand {
                     .toList();
         }
 
+        if (arguments.length == 4 && findSetting(module, arguments[1]) instanceof RangeValue range) {
+            return List.of(formatNumber(range.getMax()));
+        }
         if (arguments.length == 3) {
             Value setting = findSetting(module, arguments[1]);
             return switch (setting) {
                 case BoolValue ignored -> List.of("true", "false");
                 case ModeValue mode -> Arrays.stream(mode.getModes()).map(ModuleCommand::commandName).toList();
-                case NumberValue number -> List.of(formatNumber(number.getMin()), formatNumber(number.getMax()));
+                case SliderValue number -> List.of(formatNumber(number.getMin()), formatNumber(number.getMax()));
                 case null, default -> List.of();
             };
         }
@@ -83,7 +89,7 @@ public final class ModuleCommand {
 
         List<Value> settings = getSettings(module, true);
         if (settings.isEmpty()) {
-            Util.logRaw("&8» &7No configurable NumberValue, BoolValue, or ModeValue settings.");
+            Util.logRaw("&8» &7No settings available from chat.");
             return;
         }
 
@@ -91,6 +97,7 @@ public final class ModuleCommand {
             String value = switch (setting) {
                 case BoolValue bool -> bool.getValue() ? "&atrue" : "&cfalse";
                 case ModeValue mode -> "&9" + mode.getValue();
+                case RangeValue range -> "&b" + range.display();
                 case NumberValue number -> "&b" + formatNumber(number.getValue());
                 default -> "";
             };
@@ -146,6 +153,23 @@ public final class ModuleCommand {
                 + setting.getValue() + " &7(&f" + String.join("&7, &f", setting.getModes()) + "&7)");
     }
 
+    private void setRange(Module module, RangeValue range, String[] arguments) {
+        if (arguments.length != 2) {
+            try {
+                if (arguments.length != 4) throw new NumberFormatException();
+                float min = Float.parseFloat(arguments[2]);
+                float max = Float.parseFloat(arguments[3]);
+                if (!(range.getMin() <= min && min <= max && max <= range.getMax())) throw new NumberFormatException();
+                range.setValue(min, max);
+            } catch (NumberFormatException error) {
+                Util.logToChat("&cExpected <min> <max> between " + formatNumber(range.getMin())
+                        + " and " + formatNumber(range.getMax()) + ".");
+                return;
+            }
+        }
+        Util.logToChat(module.getName() + ": " + range.getName() + " is &b" + range.display() + ".");
+    }
+
     private void setNumber(Module module, NumberValue setting, String[] arguments) {
         if (arguments.length == 2) {
             Util.logToChat(module.getName() + ": " + setting.getName() + " is &b"
@@ -199,7 +223,7 @@ public final class ModuleCommand {
             if (visibleOnly && !value.isVisible()) {
                 continue;
             }
-            if (value instanceof BoolValue || value instanceof ModeValue || value instanceof NumberValue) {
+            if (value instanceof BoolValue || value instanceof ModeValue || value instanceof SliderValue) {
                 settings.add(value);
             } else if (value instanceof MultiBoolValue multi) {
                 for (BoolValue bool : multi.getValues()) {

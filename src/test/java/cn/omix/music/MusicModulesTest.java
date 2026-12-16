@@ -12,6 +12,7 @@ import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ColorValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
 import org.junit.jupiter.api.Test;
 import tritium.minecraft.protocol.HudConfig;
 
@@ -174,7 +175,7 @@ final class MusicModulesTest {
         assertEquals("WorldLyrics", module.getName());
         assertEquals(Category.Render, module.getCategory());
         Map<String, Value> values = valuesOf(module);
-        assertEquals(35, values.size());
+        assertEquals(32, values.size());
 
         HudConfig.Module initial = module.toHudModule();
         assertEquals("worldLyrics", initial.id);
@@ -244,10 +245,9 @@ final class MusicModulesTest {
 
         ((NumberValue) values.get("Lyric Offset")).setValue(-450.0F);
         ((NumberValue) values.get("Font Size")).setValue(2.25F);
-        ((NumberValue) values.get("Min Distance")).setValue(18.5F);
-        ((NumberValue) values.get("Max Distance")).setValue(9.0F);
-        ((NumberValue) values.get("Min Offset X")).setValue(-3.5F);
-        ((NumberValue) values.get("Max Offset Y")).setValue(4.2F);
+        ((RangeValue) values.get("Distance")).setValue(18.5F, 9.0F);
+        ((RangeValue) values.get("Offset X")).setLower(-3.5F);
+        ((RangeValue) values.get("Offset Y")).setUpper(4.2F);
         ((BoolValue) values.get("Block Occlusion")).setValue(true);
         ((ModeValue) values.get("Beat Mode")).setValue("Shake");
         ((NumberValue) values.get("Beat Strength")).setValue(1.5F);

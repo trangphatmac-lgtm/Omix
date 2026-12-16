@@ -1,6 +1,7 @@
 package cn.omix.util.script;
 
 import cn.omix.module.Module;
+import cn.omix.config.RangeConfig;
 import cn.omix.module.value.Value;
 import cn.omix.module.value.impl.*;
 import cn.omix.ui.hud.Drag;
@@ -17,6 +18,7 @@ public final class ScriptState {
         for (Value value : module.getValues()) {
             switch (value) {
                 case BoolValue v -> values.addProperty(v.getName(), v.getValue());
+                case RangeValue v -> values.add(v.getName(), RangeConfig.encode(v));
                 case NumberValue v -> values.addProperty(v.getName(), v.getValue());
                 case ModeValue v -> values.addProperty(v.getName(), v.getValue());
                 case KeyValue v -> values.addProperty(v.getName(), v.getValue());
@@ -37,10 +39,12 @@ public final class ScriptState {
         // Modes first so visibility and selected behavior are established before activation.
         List<Value> ordered = new ArrayList<>(module.getValues()); ordered.sort(Comparator.comparing(value -> !(value instanceof ModeValue)));
         for (Value value : ordered) {
+            if (value instanceof RangeValue range) RangeConfig.migrate(values, range);
             JsonElement element = values.get(value.getName()); if (element == null) continue;
             try {
                 switch (value) {
                     case BoolValue v -> v.setValue(element.getAsBoolean());
+                    case RangeValue v -> RangeConfig.apply(v, element);
                     case NumberValue v -> v.setValue(element.getAsDouble());
                     case ModeValue v -> v.setValue(element.getAsString());
                     case KeyValue v -> v.setValue(element.getAsInt());
@@ -49,7 +53,7 @@ public final class ScriptState {
                     case MultiBoolValue v -> { for (var child : v.getValues()) if (element.getAsJsonObject().has(child.getName())) child.setValue(element.getAsJsonObject().get(child.getName()).getAsBoolean()); }
                     default -> {}
                 }
-            } catch (IllegalStateException | NumberFormatException ignored) { /* An incompatible setting keeps its new default. */ }
+            } catch (IllegalStateException | IllegalArgumentException ignored) { /* An incompatible setting keeps its new default. */ }
         }
         if (module instanceof Drag drag && state.has("percentX")) { drag.percentX = state.get("percentX").getAsFloat(); drag.percentY = state.get("percentY").getAsFloat(); }
         module.setEnabled(!module.isHoldToUse() && state.get("enabled").getAsBoolean());

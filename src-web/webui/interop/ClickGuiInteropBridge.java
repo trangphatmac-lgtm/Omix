@@ -3,6 +3,7 @@ package im.webui.interop;
 import cn.omix.Client;
 import cn.omix.config.Config;
 import cn.omix.config.ConfigManager;
+import cn.omix.config.RangeConfig;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.value.Value;
@@ -12,6 +13,7 @@ import cn.omix.module.value.impl.KeyValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.MultiBoolValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
 import cn.omix.module.value.impl.TextValue;
 import cn.omix.util.misc.KeyUtil;
 import com.google.gson.JsonArray;
@@ -186,6 +188,13 @@ public final class ClickGuiInteropBridge {
                 result.addProperty("type", "boolean");
                 result.addProperty("value", bool.getValue());
             }
+            case RangeValue range -> {
+                result.addProperty("type", "range");
+                result.add("value", RangeConfig.encode(range));
+                result.addProperty("min", range.getMin());
+                result.addProperty("max", range.getMax());
+                result.addProperty("step", range.getInc());
+            }
             case NumberValue number -> {
                 result.addProperty("type", "number");
                 result.addProperty("value", number.getValue());
@@ -242,6 +251,7 @@ public final class ClickGuiInteropBridge {
         JsonElement next = body.get("value");
         switch (value) {
             case BoolValue bool -> bool.setValue(next.getAsBoolean());
+            case RangeValue range -> RangeConfig.apply(range, next);
             case NumberValue number -> number.setValue(next.getAsFloat());
             case ModeValue mode -> mode.setValue(next.getAsString());
             case MultiBoolValue multi -> {

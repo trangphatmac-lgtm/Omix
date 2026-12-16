@@ -10,6 +10,7 @@ import cn.omix.module.Module;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
 import cn.omix.util.combat.ReachServerRange;
 import cn.omix.util.combat.ReachTeleportState;
 import cn.omix.util.player.MovementUtil;
@@ -28,8 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class Reach extends Module {
     private final ModeValue mode = new ModeValue("Mode", "Normal", "Normal", "Grim");
     private final BoolValue showServerPosition = new BoolValue("ShowServerPosition", true, () -> mode.is("Grim"));
-    private final NumberValue minRange = new NumberValue("Min Range", 3.0, 3.0, 6.0, 0.05);
-    private final NumberValue maxRange = new NumberValue("Max Range", 3.0, 3.0, 6.0, 0.05);
+    private final RangeValue range = new RangeValue("Range", 3.0, 3.0, 3.0, 6.0, 0.05).migrateFrom("Range");
     private final NumberValue chance = new NumberValue("Chance", 100, 0, 100, 1);
     private final BoolValue onlyMoving = new BoolValue("Only Moving", false);
     private final BoolValue onlySprint = new BoolValue("Only Sprint", false);
@@ -145,8 +145,8 @@ public final class Reach extends Module {
                 || chanceRoll * 100.0 >= chance.getValue()) {
             return vanillaRange;
         }
-        double lower = Math.min(minRange.getValue(), maxRange.getValue());
-        double upper = Math.max(minRange.getValue(), maxRange.getValue());
+        double lower = range.getLower();
+        double upper = range.getUpper();
         return Math.max(vanillaRange, lower + (upper - lower) * rangeRoll);
     }
 

@@ -18,7 +18,11 @@ public final class NeverloseRenderer {
 
    public enum Kind { ENABLED, BOOLEAN, NUMBER, CHOICE }
    public record Editor(String value, int cursor, int selection, boolean focused) { }
-   public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered) { }
+   public record Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered, float lower) {
+      public Row(Kind kind, Rect bounds, String label, String value, float progress, float feedback, boolean hovered) {
+         this(kind, bounds, label, value, progress, feedback, hovered, -1);
+      }
+   }
    public record Section(Rect bounds, String title, String binding, float reveal, List<Row> rows) { }
    public record Config(Rect bounds, String name, String detail, boolean active, boolean confirmingDelete) { }
    public record Option(String label, boolean selected, boolean highlighted) { }
@@ -283,13 +287,16 @@ public final class NeverloseRenderer {
                circle(x + 6 + p * 16, y, 5.5f, blend(0xFF586168, ACCENT, p));
             }
             case NUMBER -> {
-               Rect track = slider(r);
+               boolean range = row.lower >= 0;
+               Rect track = slider(r, range);
+               float start = track.x() + track.width() * Math.max(0, row.lower);
                float y = r.y() + ROW / 2, knob = track.x() + track.width() * row.progress;
                rounded(new Rect(track.x(), y - 1, track.width(), 2), 1, 0xFF333A40);
-               rounded(new Rect(track.x(), y - 1, Math.max(0, knob - track.x()), 2), 1, 0xFF286090);
+               rounded(new Rect(start, y - 1, Math.max(0, knob - start), 2), 1, 0xFF286090);
+               if (range) circle(start, y, 5.4f + row.feedback * .8f, ACCENT);
                circle(knob, y, 8, ((int)(row.feedback * 28) << 24) | (ACCENT & 0xFFFFFF));
                circle(knob, y, 5.4f + row.feedback * .8f, ACCENT);
-               Rect number = new Rect(track.right() + 7, r.y() + 5, 31, ROW - 10);
+               Rect number = new Rect(track.right() + 7, r.y() + 5, r.right() - track.right() - 7, ROW - 10);
                rounded(number, 1, 0xFF0E1113);
                float width = textWidth(vg, regular, row.value, 10);
                text(row.value, number.x() + Math.max(3, (number.width() - width) / 2), y, 10, regular, TEXT, number.width() - 3);

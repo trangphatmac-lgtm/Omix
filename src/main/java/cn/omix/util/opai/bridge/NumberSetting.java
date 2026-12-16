@@ -1,11 +1,32 @@
 package cn.omix.util.opai.bridge;
+
 import cn.omix.module.value.impl.NumberValue;
+import cn.omix.module.value.impl.RangeValue;
+import cn.omix.module.value.impl.SliderValue;
+
 public class NumberSetting extends Setting {
- public NumberSetting(NumberValue v){super(v);}
- public NumberSetting(String n,Feature o,double initial,double min,double max,double step){this(new NumberValue(n,initial,min,max,step));register(o);}
- public double m220(){return ((NumberValue)value).getValue();}
- public double m218(){return ((NumberValue)value).getMin();}
- public double m219(){return ((NumberValue)value).getMax();}
- public double m222(){return ((NumberValue)value).getInc();}
- public void m223(double next){double step=m222();((NumberValue)value).setValue(step>0?m218()+Math.round((next-m218())/step)*step:next);}
+    public NumberSetting(NumberValue value) { this((SliderValue) value); }
+    public NumberSetting(SliderValue value) { super(value); }
+
+    public NumberSetting(String name, Feature owner, double initial, double min, double max, double step) {
+        this(new NumberValue(name, initial, min, max, step));
+        register(owner);
+    }
+
+    public double m220() { return ((SliderValue) value).getUpper(); }
+    public double m218() { return ((SliderValue) value).getMin(); }
+    public double m219() { return ((SliderValue) value).getMax(); }
+    public double m222() { return ((SliderValue) value).getInc(); }
+
+    public void m223(double next) {
+        if (value instanceof RangeValue range) range.setUpper(next);
+        else {
+            double step = m222();
+            ((NumberValue) value).setValue(step > 0 ? m218() + Math.round((next - m218()) / step) * step : next);
+        }
+    }
+
+    public SliderValue.Thumb pickThumb(double fraction) {
+        return value instanceof RangeValue range ? range.pickThumb(fraction) : this::m223;
+    }
 }
