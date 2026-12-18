@@ -442,6 +442,8 @@
 - `cn.omix.module.value.impl.MultiBoolValue` — `public void setValue(String name, boolean state)`
 - `cn.omix.module.value.impl.NumberValue` — `cn.omix.module.value.impl.NumberValue`
 - `cn.omix.module.value.impl.NumberValue` — `public final class NumberValue extends SliderValue`
+- `cn.omix.module.value.impl.NumberValue` — `public NumberValue withUnlimitedMax()`
+- `cn.omix.module.value.impl.NumberValue` — `public boolean isUnlimited()`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max, float inc)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max)`
@@ -470,6 +472,8 @@
 - `cn.omix.module.value.impl.SliderValue` — `public abstract float getUpper()`
 - `cn.omix.module.value.impl.SliderValue` — `public float lowerFraction()`
 - `cn.omix.module.value.impl.SliderValue` — `public float upperFraction()`
+- `cn.omix.module.value.impl.SliderValue` — `public String display(Supplier<String> formatNumber)`
+- `cn.omix.module.value.impl.SliderValue` — `public String displayMax(String formattedMax)`
 - `cn.omix.module.value.impl.SliderValue` — `public interface Thumb`
 - `cn.omix.module.value.impl.SliderValue` — `public abstract Thumb pickThumb(double fraction)`
 - `cn.omix.module.value.impl.TextValue` — `cn.omix.module.value.impl.TextValue`
@@ -1891,6 +1895,7 @@
 - `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(NumberValue value)`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(SliderValue value)`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public NumberSetting(String name, Feature owner, double initial, double min, double max, double step)`
+- `cn.omix.util.opai.bridge.NumberSetting` — `public String display(Supplier<String> formatNumber)`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m220()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m218()`
 - `cn.omix.util.opai.bridge.NumberSetting` — `public double m219()`

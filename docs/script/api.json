@@ -3399,11 +3399,27 @@
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
+    "name": "withUnlimitedMax",
+    "signature": "public NumberValue withUnlimitedMax()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
+    "line": 14
+  },
+  {
+    "owner": "cn.omix.module.value.impl.NumberValue",
+    "name": "isUnlimited",
+    "signature": "public boolean isUnlimited()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
+    "line": 19
+  },
+  {
+    "owner": "cn.omix.module.value.impl.NumberValue",
     "name": "NumberValue",
     "signature": "public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 12
+    "line": 23
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3411,7 +3427,7 @@
     "signature": "public NumberValue(String name, float value, float min, float max, float inc)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 17
+    "line": 28
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3419,7 +3435,7 @@
     "signature": "public NumberValue(String name, float value, float min, float max)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 21
+    "line": 32
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3427,7 +3443,7 @@
     "signature": "public NumberValue(String name, double value, double min, double max, double inc)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 25
+    "line": 36
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3435,7 +3451,7 @@
     "signature": "public NumberValue(String name, double value, double min, double max)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 29
+    "line": 40
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3443,7 +3459,7 @@
     "signature": "public float getUpper()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 34
+    "line": 45
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3451,7 +3467,7 @@
     "signature": "public Thumb pickThumb(double fraction)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 37
+    "line": 48
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3459,7 +3475,7 @@
     "signature": "public Float getValue()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 39
+    "line": 50
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3467,7 +3483,7 @@
     "signature": "public void setValue(float value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 43
+    "line": 54
   },
   {
     "owner": "cn.omix.module.value.impl.NumberValue",
@@ -3475,7 +3491,7 @@
     "signature": "public void setValue(double value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/NumberValue.java",
-    "line": 47
+    "line": 58
   },
   {
     "owner": "cn.omix.module.value.impl.RangeValue",
@@ -3621,11 +3637,27 @@
   },
   {
     "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "display",
+    "signature": "public String display(Supplier<String> formatNumber)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 28
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
+    "name": "displayMax",
+    "signature": "public String displayMax(String formattedMax)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
+    "line": 34
+  },
+  {
+    "owner": "cn.omix.module.value.impl.SliderValue",
     "name": "Thumb",
     "signature": "public interface Thumb",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
-    "line": 33
+    "line": 43
   },
   {
     "owner": "cn.omix.module.value.impl.SliderValue",
@@ -3633,7 +3665,7 @@
     "signature": "public abstract Thumb pickThumb(double fraction)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/SliderValue.java",
-    "line": 37
+    "line": 47
   },
   {
     "owner": "cn.omix.module.value.impl.TextValue",
@@ -14820,7 +14852,7 @@
     "signature": "public class NumberSetting extends Setting",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 7
+    "line": 9
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14828,7 +14860,7 @@
     "signature": "public NumberSetting(NumberValue value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 8
+    "line": 10
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14836,7 +14868,7 @@
     "signature": "public NumberSetting(SliderValue value)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 9
+    "line": 11
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14844,7 +14876,15 @@
     "signature": "public NumberSetting(String name, Feature owner, double initial, double min, double max, double step)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 11
+    "line": 13
+  },
+  {
+    "owner": "cn.omix.util.opai.bridge.NumberSetting",
+    "name": "display",
+    "signature": "public String display(Supplier<String> formatNumber)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
+    "line": 18
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14852,7 +14892,7 @@
     "signature": "public double m220()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 16
+    "line": 22
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14860,7 +14900,7 @@
     "signature": "public double m218()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 17
+    "line": 23
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14868,7 +14908,7 @@
     "signature": "public double m219()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 18
+    "line": 24
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14876,7 +14916,7 @@
     "signature": "public double m222()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 19
+    "line": 25
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14884,7 +14924,7 @@
     "signature": "public void m223(double next)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 21
+    "line": 27
   },
   {
     "owner": "cn.omix.util.opai.bridge.NumberSetting",
@@ -14892,7 +14932,7 @@
     "signature": "public SliderValue.Thumb pickThumb(double fraction)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/opai/bridge/NumberSetting.java",
-    "line": 29
+    "line": 35
   },
   {
     "owner": "cn.omix.util.opai.bridge.Setting",

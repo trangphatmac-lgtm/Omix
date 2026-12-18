@@ -69,6 +69,7 @@ public class Speed extends Module {
     private final NumberValue multiplier = new NumberValue("Multiplier", 1.0F, 0.0F, 10.0F, 0.1F, () -> mode.is("Normal"));
     private final NumberValue friction = new NumberValue("Friction", 1.0F, 0.0F, 10.0F, 0.1F, () -> mode.is("Normal"));
     private final NumberValue strafe = new NumberValue("Strafe", 0, 0, 100, 1, () -> mode.is("Normal"));
+    private final BoolValue disableWhileFlying = new BoolValue("Disable while flying", true);
     private final BoolValue lagBackCheck = new BoolValue("LagBack Check", true);
     private final BoolValue oldNcpTimer = new BoolValue("OldNCP Timer", true, () -> mode.is("OldNCP"));
     private final NumberValue rewoundTimer = new NumberValue("Rewound Timer", 1.1F, 1.0F, 2.0F, 0.05F,
@@ -142,7 +143,8 @@ public class Speed extends Module {
         if (!rewoundFlagAutoToggling) {
             cancelRewoundFlagRestart();
         }
-        stopMode(activeMode);
+        if (activeMode == null) return;
+        if (!shouldPauseForFlight()) stopMode(activeMode);
         resetAddedModes();
         activeMode = null;
         resetPredictionTimer();
@@ -153,7 +155,7 @@ public class Speed extends Module {
     @EventTarget
     public void onRotationRequest(RotationRequestEvent event) {
         if (!isNativeBehaviorActive() || mc.player == null || mc.world == null) return;
-        syncMode();
+        if (!syncMode()) return;
         if (mode.is("HypixelPrediction")) {
             submitHypixelPredictionRotation(event);
             return;
@@ -167,7 +169,7 @@ public class Speed extends Module {
 
     @EventTarget
     public void onTick(TickEvent event) {
-        syncMode();
+        if (!syncMode()) return;
         if (mode.is("HypixelPrediction")) {
             boolean moving = isHypixelPredictionMoving();
             Velocity velocity = getModule(Velocity.class);
@@ -319,7 +321,7 @@ public class Speed extends Module {
 
     @EventTarget
     public void onMoveInput(MoveInputEvent event) {
-        syncMode();
+        if (!syncMode()) return;
         if (mode.is("OldNCP")) {
             if (mc.player != null && (event.getForward() != 0 || event.getStrafe() != 0) && !isSpeedTowering()) {
                 event.setJumping(false);
@@ -359,6 +361,7 @@ public class Speed extends Module {
     @EventTarget
     @EventPriority(100)
     public void onStrafe(StrafeEvent event) {
+        if (!syncMode()) return;
         if (!mode.is("Normal") || !canBoost()) return;
 
         if (mc.player.isOnGround()) {
@@ -383,7 +386,7 @@ public class Speed extends Module {
     @EventTarget
     @EventPriority(100)
     public void onLivingUpdate(LivingUpdateEvent event) {
-        syncMode();
+        if (!syncMode()) return;
         if (mc.player == null || mc.world == null) {
             resetAddedModes();
             return;
@@ -409,7 +412,7 @@ public class Speed extends Module {
     public void onMotion(MotionEvent e) {
         if (mc.player == null) return;
 
-        syncMode();
+        if (!syncMode()) return;
         setSuffix(mode.getValue());
         if (e.isPre()) {
             switch (mode.getValue()) {
@@ -441,7 +444,7 @@ public class Speed extends Module {
 
     @EventTarget
     public void onPacket(PacketEvent event) {
-        syncMode();
+        if (!syncMode()) return;
         if (mc.player == null || mc.world == null) return;
         if (event.getType() == PacketEvent.Type.Send) {
             if (mode.is("Modern MMC") && !event.isCancelled() && event.getPacket() instanceof PlayerMoveC2SPacket) {
@@ -465,7 +468,7 @@ public class Speed extends Module {
             var player = mc.player;
             var world = mc.world;
             mc.execute(() -> {
-                if (isNativeBehaviorActive() && mode.is("OldNCP") && mc.player == player && mc.world == world)
+                if (isNativeBehaviorActive() && !shouldPauseForFlight() && mode.is("OldNCP") && mc.player == player && mc.world == world)
                     oldNcp.setback();
             });
             return;
@@ -508,7 +511,7 @@ public class Speed extends Module {
     @EventPriority(100)
     public void onMove(MoveEvent event) {
         if (event.getType() != MovementType.SELF || mc.player == null || mc.world == null) return;
-        syncMode();
+        if (!syncMode()) return;
         if (mode.is("OldNCP")) {
             if (isSpeedTowering()) {
                 TimerSpeedUtil.clearTemporaryOverride(this);
@@ -728,18 +731,29 @@ public class Speed extends Module {
                 || (mc.player != null && mc.player.getAbilities().flying);
     }
 
-    private void syncMode() {
-        if (mode.getValue().equals(activeMode)) return;
-        stopMode(activeMode);
+    private boolean shouldPauseForFlight() {
+        return disableWhileFlying.getValue() && isFlyActive();
+    }
+
+    private boolean syncMode() {
+        String nextMode = shouldPauseForFlight() ? null : mode.getValue();
+        if (activeMode == null) {
+            activeMode = nextMode;
+            return activeMode != null;
+        }
+        if (activeMode.equals(nextMode)) return true;
+        // Preserve flight velocity when suspending Speed.
+        if (nextMode != null) stopMode(activeMode);
         resetAddedModes();
         resetPredictionTimer();
         rotated = false;
         lastPredictionMode = null;
-        activeMode = mode.getValue();
+        activeMode = nextMode;
+        return activeMode != null;
     }
 
     public boolean isPredictionRotationActive() {
-        return isNativeBehaviorActive() && isPredictionMode() && rotated;
+        return isNativeBehaviorActive() && isPredictionMode() && rotated && !shouldPauseForFlight();
     }
 
     public float getPredictionRotationYaw() {
