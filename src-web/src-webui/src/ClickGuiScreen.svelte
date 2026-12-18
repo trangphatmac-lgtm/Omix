@@ -26,6 +26,7 @@
         min?: number;
         max?: number;
         step?: number;
+        unlimitedAtMax?: boolean;
         keyName?: string;
         mouseAllowed?: boolean;
         options?: Array<string | MultiOption>;
@@ -1110,7 +1111,8 @@
                                             <div class="setting-row slider-row">
                                                 <div class="setting-label-line">
                                                     <strong>{setting.name}</strong>
-                                                    <output>{formatNumber(setting.value, setting.step)}</output>
+                                                    <output>{setting.unlimitedAtMax && setting.value === setting.max
+                                                        ? "Unlimited" : formatNumber(setting.value, setting.step)}</output>
                                                 </div>
                                                 <input
                                                     type="range"
@@ -1127,7 +1129,7 @@
                                                 />
                                                 <div class="range-bounds">
                                                     <span>{formatNumber(setting.min, setting.step)}</span>
-                                                    <span>{formatNumber(setting.max, setting.step)}</span>
+                                                    <span>{setting.unlimitedAtMax ? "Unlimited" : formatNumber(setting.max, setting.step)}</span>
                                                 </div>
                                             </div>
                                         {:else if setting.type === "mode"}

@@ -6,6 +6,7 @@ import cn.omix.event.impl.RotationRequestEvent;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.base.annotation.EventPriority;
 import cn.omix.event.impl.LivingUpdateEvent;
+import cn.omix.event.impl.MoveEvent;
 import cn.omix.event.impl.MoveInputEvent;
 import cn.omix.event.impl.PacketEvent;
 import cn.omix.event.impl.UpdateEvent;
@@ -30,6 +31,7 @@ import injection.accessor.ClientPlayerEntityAccessor;
 import lombok.Getter;
 import net.minecraft.block.AbstractChestBlock;
 import net.minecraft.block.BlockState;
+import net.minecraft.entity.MovementType;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
@@ -67,6 +69,8 @@ public class Scaffold extends Module {
             "Hypixel",
             "HypixelNew"
     );
+    private final NumberValue maxHorizontalSpeed = new NumberValue("Max horizontal speed", 1.01F, 0, 1.01F, .01F,
+            () -> towerMode.is("Vanilla") || towerMode.is("NCP")).withUnlimitedMax();
     public static BoolValue downwards = new BoolValue("Downwards", false);
     private final BoolValue keepY = new BoolValue("KeepY", false);
     private final BoolValue autoJump = new BoolValue("Auto Jump", false);
@@ -103,6 +107,7 @@ public class Scaffold extends Module {
     private String savedRotationMode;
     private long clutchStartedAt;
     private double ncpTowerGround = Double.NaN;
+    private double towerSpeedLimit = Double.POSITIVE_INFINITY;
     private double keepYCoord;
     private float[] rotations;
     private float[] onTickServerRotations;
@@ -194,6 +199,7 @@ public class Scaffold extends Module {
 
     @EventTarget
     public void onUpdate(UpdateEvent event) {
+        towerSpeedLimit = Double.POSITIVE_INFINITY;
         if (mc.player == null || mc.world == null) return;
         LongJump longJump = getModule(LongJump.class);
         if (longJump != null && longJump.isUsingItemThisTick()) return;
@@ -276,6 +282,7 @@ public class Scaffold extends Module {
         return switch (towerMode.getValue()) {
             case "Vanilla" -> {
                 resetTowerState();
+                applyTowerSpeedLimit();
                 setVelocityY(0.42);
                 yield false;
             }
@@ -286,6 +293,7 @@ public class Scaffold extends Module {
                     yield false;
                 }
 
+                applyTowerSpeedLimit();
                 if (mc.player.isOnGround() || Double.isNaN(ncpTowerGround)) {
                     ncpTowerGround = mc.player.getY();
                     setVelocityY(0.42);
@@ -309,6 +317,36 @@ public class Scaffold extends Module {
             }
             default -> false;
         };
+    }
+
+    private void applyTowerSpeedLimit() {
+        if (maxHorizontalSpeed.isUnlimited()) return;
+        towerSpeedLimit = maxHorizontalSpeed.getValue();
+        limitHorizontalVelocity();
+    }
+
+    private void limitHorizontalVelocity() {
+        Vec3d velocity = mc.player.getVelocity();
+        double speed = Math.hypot(velocity.x, velocity.z);
+        if (speed > towerSpeedLimit) {
+            double scale = towerSpeedLimit / speed;
+            mc.player.setVelocity(velocity.x * scale, velocity.y, velocity.z * scale);
+        }
+    }
+
+    @EventTarget
+    @EventPriority(Integer.MAX_VALUE)
+    public void onMove(MoveEvent event) {
+        if (event.getType() != MovementType.SELF || !Double.isFinite(towerSpeedLimit) || mc.player == null) return;
+
+        // Movement input can add horizontal speed after the tower update.
+        limitHorizontalVelocity();
+        double speed = Math.hypot(event.getX(), event.getZ());
+        if (speed > towerSpeedLimit) {
+            double scale = towerSpeedLimit / speed;
+            event.setX(event.getX() * scale);
+            event.setZ(event.getZ() * scale);
+        }
     }
 
     private void updateHypixelNewTower() {
@@ -395,6 +433,7 @@ public class Scaffold extends Module {
     }
 
     private void resetTowerState() {
+        towerSpeedLimit = Double.POSITIVE_INFINITY;
         hypixelTowerActive = false;
         hypixelTowerGrounded = false;
         ncpTowerGround = Double.NaN;

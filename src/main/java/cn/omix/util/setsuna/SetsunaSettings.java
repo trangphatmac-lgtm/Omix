@@ -109,7 +109,7 @@ public final class SetsunaSettings {
                 draw.rounded(c, new Rect(r.right() - 40, r.y() + 10, 27, 12), 6, SetsunaDraw.mix(draw.track(), draw.accent, progress));
                 draw.circle(c, r.right() - 34 + progress * 15, r.y() + 16, 4, draw.text());
             } else if (value instanceof SliderValue number) {
-                String label = number instanceof RangeValue range ? range.display() : format(number.getUpper());
+                String label = number.display(() -> format(number.getUpper()));
                 draw.right(c, label, new Rect(r.right() - reserve + 17, r.y(), reserve - 30, 23), draw.accent, 8);
                 draw.slider(c, numberTrack(r), number.lowerFraction(), number.upperFraction(), number instanceof RangeValue, draw.accent);
             } else if (value instanceof ModeValue mode) {

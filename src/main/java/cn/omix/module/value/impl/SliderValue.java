@@ -25,6 +25,16 @@ public abstract sealed class SliderValue extends Value permits NumberValue, Rang
     public float lowerFraction() { return fraction(getLower()); }
     public float upperFraction() { return fraction(getUpper()); }
 
+    public String display(Supplier<String> formatNumber) {
+        if (this instanceof RangeValue range) return range.display();
+        if (this instanceof NumberValue number && number.isUnlimited()) return "Unlimited";
+        return formatNumber.get();
+    }
+
+    public String displayMax(String formattedMax) {
+        return this instanceof NumberValue number && number.isUnlimitedAtMax() ? "Unlimited" : formattedMax;
+    }
+
     private float fraction(float value) {
         return max > min ? Math.clamp((value - min) / (max - min), 0, 1) : 0;
     }

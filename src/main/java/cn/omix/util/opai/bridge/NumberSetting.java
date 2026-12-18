@@ -4,6 +4,8 @@ import cn.omix.module.value.impl.NumberValue;
 import cn.omix.module.value.impl.RangeValue;
 import cn.omix.module.value.impl.SliderValue;
 
+import java.util.function.Supplier;
+
 public class NumberSetting extends Setting {
     public NumberSetting(NumberValue value) { this((SliderValue) value); }
     public NumberSetting(SliderValue value) { super(value); }
@@ -11,6 +13,10 @@ public class NumberSetting extends Setting {
     public NumberSetting(String name, Feature owner, double initial, double min, double max, double step) {
         this(new NumberValue(name, initial, min, max, step));
         register(owner);
+    }
+
+    public String display(Supplier<String> formatNumber) {
+        return value instanceof SliderValue slider ? slider.display(formatNumber) : formatNumber.get();
     }
 
     public double m220() { return ((SliderValue) value).getUpper(); }

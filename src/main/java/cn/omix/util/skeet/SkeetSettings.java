@@ -86,7 +86,7 @@ public final class SkeetSettings {
                 draw.rect(c, end - 1, f.y(), 2, f.height(), TEXT);
             }
             float fraction = n instanceof RangeValue ? (n.lowerFraction() + n.upperFraction()) / 2 : n.upperFraction();
-            String number = n instanceof RangeValue range ? range.display() : format(n.getUpper());
+            String number = n.display(() -> format(n.getUpper()));
             float tx = Math.clamp(f.x() + fraction * f.width() - draw.font().getStringWidth(number) / 2,
                     f.x(), Math.max(f.x(), f.x() + f.width() - draw.font().getStringWidth(number)));
             draw.text(c, number, tx, f.y() + 3, TEXT);

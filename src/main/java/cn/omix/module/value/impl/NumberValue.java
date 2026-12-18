@@ -8,6 +8,17 @@ import java.util.function.Supplier;
 @Getter
 public final class NumberValue extends SliderValue {
     private float value;
+    private boolean unlimitedAtMax;
+
+    /** Reserve the last slider step for an unlimited value while keeping configs finite. */
+    public NumberValue withUnlimitedMax() {
+        unlimitedAtMax = true;
+        return this;
+    }
+
+    public boolean isUnlimited() {
+        return unlimitedAtMax && getValue() == getMax();
+    }
 
     public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible) {
         super(name, min, max, inc, visible);

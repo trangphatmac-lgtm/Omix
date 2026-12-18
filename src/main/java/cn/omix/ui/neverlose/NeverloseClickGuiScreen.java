@@ -174,8 +174,8 @@ public final class NeverloseClickGuiScreen extends Screen implements NanoGui {
                addRowTarget(r, section, state, module, setting, Action.BOOLEAN);
             } else if (setting instanceof NumberSetting value) {
                float fraction = value.m219() <= value.m218() ? 0 : (float)((value.m220() - value.m218()) / (value.m219() - value.m218()));
-               rows.add(row(Kind.NUMBER, r, setting.getDisplayName(), value.value instanceof RangeValue range
-                  ? range.display() : BigDecimal.valueOf(value.m220()).stripTrailingZeros().toPlainString(),
+               rows.add(row(Kind.NUMBER, r, setting.getDisplayName(),
+                  value.display(() -> BigDecimal.valueOf(value.m220()).stripTrailingZeros().toPlainString()),
                   setting, fraction, 24, time));
                addRowTarget(r, section, state, module, setting, Action.NUMBER);
             } else if (setting instanceof ChoiceSetting choices) {

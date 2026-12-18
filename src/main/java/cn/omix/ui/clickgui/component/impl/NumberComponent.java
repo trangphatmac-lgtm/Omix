@@ -39,8 +39,8 @@ public final class NumberComponent extends Component {
 
         SliderValue nv = (SliderValue) getValue();
         var font = instance.getFontManager().getFont(16);
-        String display = nv instanceof RangeValue range ? range.display()
-                : nv.getInc() % 1.0f == 0.0f ? Long.toString((long) nv.getUpper()) : String.format("%.2f", nv.getUpper());
+        String display = nv.display(() -> nv.getInc() % 1.0f == 0.0f
+                ? Long.toString((long) nv.getUpper()) : String.format("%.2f", nv.getUpper()));
 
         int alpha = MathHelper.clamp((int) (255.0f * finalProgress), 0, 255);
         font.drawString(context, nv.getName(), x + 4.0f, y + 2.0f, new Color(204, 204, 204, alpha).getRGB());

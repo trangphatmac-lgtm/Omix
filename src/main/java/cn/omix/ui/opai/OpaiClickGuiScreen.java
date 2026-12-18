@@ -398,7 +398,7 @@ public class OpaiClickGuiScreen extends Screen implements NanoGui {
          case NUMBER -> {
             NumberSetting number = (NumberSetting)setting;
             RangeValue interval = number.value instanceof RangeValue v ? v : null;
-            String value = interval == null ? formatNumber(number) : interval.display();
+            String value = number.display(() -> formatNumber(number));
             float valueWidth = Math.min(labelW * (interval == null ? .45f : .62f), canvas.textWidth(value, 8.5f));
             canvas.text(displayName(setting.getDisplayName()), x + TEXT_PAD, y + 6.5f,
                8.5f, labelW - valueWidth - 4, this.palette.text());

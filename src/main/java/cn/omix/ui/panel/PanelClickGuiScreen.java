@@ -820,7 +820,7 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         boolean dragging = dragKind == DragKind.SLIDER && draggingSlider == num;
         drawSettingBox(x, y, w, h, hov || dragging);
 
-        String valStr = num instanceof RangeValue range ? range.display() : formatNumber(num.getUpper(), num.getInc());
+        String valStr = num.display(() -> formatNumber(num.getUpper(), num.getInc()));
         float badgeW = Math.max(40f, PanelNvg.textWidth(PanelNvg.bold(), valStr, 10f) + 14f);
         float badgeH = 20f;
         float badgeX = x + w - 14f - badgeW;
@@ -855,7 +855,7 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
 
         // Bounds labels
         PanelNvg.text(PanelNvg.regular(), formatNumber(min, num.getInc()), trackX, y + 63f, 9.5f, t.muted);
-        PanelNvg.textRight(PanelNvg.regular(), formatNumber(max, num.getInc()), trackX + trackW, y + 63f, 9.5f, t.muted);
+        PanelNvg.textRight(PanelNvg.regular(), num.displayMax(formatNumber(max, num.getInc())), trackX + trackW, y + 63f, 9.5f, t.muted);
 
         hit(trackX - 6f, y + 32f, trackW + 12f, 28f, () -> {
             closePopovers();

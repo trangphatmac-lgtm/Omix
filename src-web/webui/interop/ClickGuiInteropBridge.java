@@ -201,6 +201,7 @@ public final class ClickGuiInteropBridge {
                 result.addProperty("min", number.getMin());
                 result.addProperty("max", number.getMax());
                 result.addProperty("step", number.getInc());
+                if (number.isUnlimitedAtMax()) result.addProperty("unlimitedAtMax", true);
             }
             case ModeValue mode -> {
                 result.addProperty("type", "mode");

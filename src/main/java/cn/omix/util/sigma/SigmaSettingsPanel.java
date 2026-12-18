@@ -141,7 +141,7 @@ public final class SigmaSettingsPanel {
             SigmaShape.rounded(context, right - 126 + 126 * start, cy + 23, 126 * (p - start), 3, 1.5f, SigmaColors.alpha(BLUE, alpha));
             SigmaShape.rounded(context, right - 132 + p * 126, cy + 18, 12, 12, 6, SigmaColors.alpha(BLUE, alpha));
             if (number instanceof RangeValue) SigmaShape.rounded(context, right - 132 + start * 126, cy + 18, 12, 12, 6, SigmaColors.alpha(BLUE, alpha));
-            String display = number instanceof RangeValue range ? range.display() : format(number.getUpper());
+            String display = number.display(() -> format(number.getUpper()));
             SigmaResources.light(14).drawString(context, display, right - 126, cy + 1, SigmaColors.alpha(SigmaColors.BLACK, .7f * alpha));
         } else if (value instanceof ModeValue mode) {
             box(context, right - 123, cy + 5, 123, 27, alpha);

@@ -72,7 +72,7 @@ public final class ModuleCommand {
             return switch (setting) {
                 case BoolValue ignored -> List.of("true", "false");
                 case ModeValue mode -> Arrays.stream(mode.getModes()).map(ModuleCommand::commandName).toList();
-                case SliderValue number -> List.of(formatNumber(number.getMin()), formatNumber(number.getMax()));
+                case SliderValue number -> List.of(formatNumber(number.getMin()), number.displayMax(formatNumber(number.getMax())));
                 case null, default -> List.of();
             };
         }
@@ -98,7 +98,7 @@ public final class ModuleCommand {
                 case BoolValue bool -> bool.getValue() ? "&atrue" : "&cfalse";
                 case ModeValue mode -> "&9" + mode.getValue();
                 case RangeValue range -> "&b" + range.display();
-                case NumberValue number -> "&b" + formatNumber(number.getValue());
+                case NumberValue number -> "&b" + number.display(() -> formatNumber(number.getValue()));
                 default -> "";
             };
             Util.logRaw("&8» &7" + commandName(setting.getName()).toLowerCase(Locale.ROOT) + ": " + value);
@@ -171,25 +171,30 @@ public final class ModuleCommand {
     }
 
     private void setNumber(Module module, NumberValue setting, String[] arguments) {
+        String max = setting.isUnlimitedAtMax()
+                ? formatNumber(setting.getMax() - setting.getInc()) + " or Unlimited"
+                : formatNumber(setting.getMax());
         if (arguments.length == 2) {
             Util.logToChat(module.getName() + ": " + setting.getName() + " is &b"
-                    + formatNumber(setting.getValue()) + " &7(range &f" + formatNumber(setting.getMin())
-                    + "&7-&f" + formatNumber(setting.getMax()) + "&7).");
+                    + setting.display(() -> formatNumber(setting.getValue())) + " &7(range &f" + formatNumber(setting.getMin())
+                    + "&7-&f" + max + "&7).");
             return;
         }
 
         final float requested;
         try {
-            requested = Float.parseFloat(joinValue(arguments));
+            String input = joinValue(arguments);
+            requested = setting.isUnlimitedAtMax() && input.equalsIgnoreCase("Unlimited")
+                    ? setting.getMax() : Float.parseFloat(input);
         } catch (NumberFormatException exception) {
             Util.logToChat("&cExpected a number between " + formatNumber(setting.getMin())
-                    + " and " + formatNumber(setting.getMax()) + ".");
+                    + " and " + max + ".");
             return;
         }
 
         if (!Float.isFinite(requested) || requested < setting.getMin() || requested > setting.getMax()) {
             Util.logToChat("&cValue must be between " + formatNumber(setting.getMin())
-                    + " and " + formatNumber(setting.getMax()) + ".");
+                    + " and " + max + ".");
             return;
         }
 
@@ -198,7 +203,7 @@ public final class ModuleCommand {
                 : requested;
         setting.setValue(adjusted);
         Util.logToChat(module.getName() + ": " + setting.getName() + " has been set to &b"
-                + formatNumber(setting.getValue()) + ".");
+                + setting.display(() -> formatNumber(setting.getValue())) + ".");
     }
 
     private Module findModule(String name) {
