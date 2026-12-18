@@ -183,7 +183,7 @@ Vanilla 落地时自动起跳并设置 1.0 水平速度，空中按移动输入�
 
 ## Fly
 
-Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行。SentinelA 支持配置 Max Fly Time 与 Restart Delay，在持续飞行达到上限后自动关闭并释放 Blink，间隔指定毫秒后再重新开启 Fly 以减轻长时间 Blink 导致的客户端与服务端不同步。Grim 参考 GrimFly，提供 Flat、Free、Always三个子模式，在满足条件时每两个 PRE Motion 发送一次 START_FALL_FLYING。Grim 在客户端线程暂存收到的 CommonPing，收到位置修正时按顺序回放；Free 尚未选定高度时，先按相对位置标志解析修正高度。关闭或切换主模式、Grim 子模式时回放当前会话的 Ping 并重置状态；换世界、更换玩家或连接时丢弃旧缓存。Grim 的移动速度由原版移动及跳跃流程决定。NCP 和 NCPSetback 分别参考 LiquidBounce Rewound 与 RewoundSetback：NCP 在地面发送原版自伤包序列，按原版等待 tick、起飞速度、逐 tick 衰减和计时器提升流程运行；收到位置修正后重置速度与提升计数，并取消自身击退包。NCPSetback 自动起跳，在空中计数达到 3 后（第 4 个空中 tick 起）冻结自身位移并阻止移动包，收到位置修正后进入限时自由飞行，到时自动关闭。两种模式关闭时仅清除水平速度，并释放自身计时器覆盖。
+Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行。SentinelA 支持配置 Max Fly Time 与 Restart Delay，在持续飞行达到上限后自动关闭并释放 Blink，间隔指定毫秒后再重新开启 Fly 以减轻长时间 Blink 导致的客户端与服务端不同步。Grim 参考 GrimFly，提供 Flat、Free、Always三个子模式，在满足条件时每两个 PRE Motion 发送一次 START_FALL_FLYING。Grim 在客户端线程暂存收到的 CommonPing，收到位置修正时按顺序回放；Free 尚未选定高度时，先按相对位置标志解析修正高度。关闭或切换主模式、Grim 子模式时回放当前会话的 Ping 并重置状态；换世界、更换玩家或连接时丢弃旧缓存。Grim 的移动速度由原版移动及跳跃流程决定。NCP 和 NCPSetback 分别参考 LiquidBounce Rewound 与 RewoundSetback：NCP 在地面或空中启动时都会先发送一次自伤包序列，按原版等待 tick、起飞速度、逐 tick 衰减和计时器提升流程运行；收到位置修正后重置速度与提升计数，并取消自身击退包。NCPSetback 自动起跳，在空中计数达到 3 后（第 4 个空中 tick 起）冻结自身位移并阻止移动包，收到位置修正后进入限时自由飞行，到时自动关闭。两种模式关闭时仅清除水平速度，并释放自身计时器覆盖。
 
 源码：`src/main/java/cn/omix/module/impl/move/Fly.java`。
 
@@ -197,6 +197,7 @@ Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行
 | Grim Mode | Flat 在 Y % 1 接近 0.24919（误差小于 0.0001）时启动并保持，按潜行停止；Free 按跳跃启动，松开跳跃或潜行时记录高度，在不高于记录高度时启动，首次位置修正也可提供高度；Always 持续请求滑翔。三个子模式按住潜行时均暂停请求。 | 模式；默认 Flat；可选 Flat / Free / Always；显示条件：Mode = Grim |
 | Velocity HUD | 在屏幕中心下方显示当前 X、Y、Z 速度，各保留三位小数。 | 布尔；默认 true；显示条件：Mode = Grim |
 | Select Max Velocity | Free 按住跳跃时，等待垂直速度绝对值至少达到 0.4 后采集高度；松开跳跃后继续追踪最高点，垂直速度不大于 0 时选定最高高度。松开潜行仍直接记录当前高度并结束最高点等待。 | 布尔；默认 false；显示条件：Mode = Grim 且 Grim Mode = Free |
+| Wait Until Damage | 开启后，发送自伤包序列后需等待服务器确认自身受伤才会起飞。 | 布尔；默认 false；显示条件：Mode = NCP |
 | NCP Speed | 起飞后的 NCP 基础速度倍率。 | 数值；默认 4.2；3.5–5.5；步长 .1；显示条件：Mode = NCP |
 | NCP Decay | 逐 tick 速度衰减分母。 | 数值；默认 159；159–600；步长 1；显示条件：Mode = NCP |
 | NCP Boost Timer | 起飞后的计时器初始倍率。 | 数值；默认 2；1–3.5；步长 .1；显示条件：Mode = NCP |

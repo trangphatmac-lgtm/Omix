@@ -33,6 +33,7 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.util.math.Vec3d;
@@ -53,6 +54,7 @@ public final class Fly extends Module {
     private final BoolValue velocityHud = new BoolValue("Velocity HUD", true, () -> mode.is("Grim"));
     private final BoolValue selectMaxVelocity = new BoolValue("Select Max Velocity", false,
             () -> mode.is("Grim") && grimMode.is("Free"));
+    private final BoolValue ncpWaitUntilDamage = new BoolValue("Wait Until Damage", false, () -> mode.is("NCP"));
     private final NumberValue ncpSpeed = new NumberValue("NCP Speed", 4.2F, 3.5F, 5.5F, .1F, () -> mode.is("NCP"));
     private final NumberValue ncpDecay = new NumberValue("NCP Decay", 159F, 159F, 600F, 1F, () -> mode.is("NCP"));
     private final NumberValue ncpBoostTimer = new NumberValue("NCP Boost Timer", 2F, 1F, 3.5F, .1F, () -> mode.is("NCP"));
@@ -81,6 +83,7 @@ public final class Fly extends Module {
     private int ncpBoostTick = Integer.MAX_VALUE;
     private double ncpMoveSpeed;
     private Double ncpMotionY;
+    private volatile boolean ncpDamageReceived;
     private volatile boolean ncpCorrection;
 
     public Fly() {
@@ -223,6 +226,7 @@ public final class Fly extends Module {
     @EventTarget
     public void onMove(MoveEvent event) {
         if (event.getType() == MovementType.SELF && mc.player != null && mode.is("NCP")) {
+            if (waitingForNcpDamage()) return;
             double y = ncpMotionY == null ? event.getY() : ncpMotionY;
             if (ncpMotionY != null) {
                 Vec3d velocity = mc.player.getVelocity();
@@ -276,7 +280,9 @@ public final class Fly extends Module {
         if (mc.player == null || event.isCancelled()) return;
         if (mode.is("NCP")) {
             if (event.getType() == PacketEvent.Type.Received) {
-                if (event.getPacket() instanceof EntityVelocityUpdateS2CPacket velocity
+                if (event.getPacket() instanceof EntityDamageS2CPacket damage
+                        && damage.entityId() == mc.player.getId()) ncpDamageReceived = true;
+                else if (event.getPacket() instanceof EntityVelocityUpdateS2CPacket velocity
                         && velocity.getEntityId() == mc.player.getId()) event.setCancelled();
                 else if (event.getPacket() instanceof PlayerPositionLookS2CPacket) ncpCorrection = true;
             }
@@ -288,6 +294,10 @@ public final class Fly extends Module {
         }
     }
 
+    private boolean waitingForNcpDamage() {
+        return ncpPhase <= 1 && ncpWaitUntilDamage.getValue() && !ncpDamageReceived;
+    }
+
     private void tickNcp() {
         if (ncpCorrection) {
             ncpCorrection = false;
@@ -295,15 +305,12 @@ public final class Fly extends Module {
             ncpBoostTick = Integer.MAX_VALUE;
         }
         if (ncpPhase == 0) {
-            if (mc.player.isOnGround()) {
-                ncpSelfDamage();
-                ncpPhase = 1;
-                return;
-            }
-            ncpPhase = 4;
-            ncpMoveSpeed = ncpBaseMoveSpeed() * ncpSpeed.getValue();
-            ncpBoostTick = 0;
-        } else if (ncpPhase == 1) {
+            ncpSelfDamage();
+            ncpPhase = 1;
+            return;
+        }
+        if (waitingForNcpDamage()) return;
+        if (ncpPhase == 1) {
             ncpMoveSpeed = ncpBaseMoveSpeed(.3);
             ncpPhase = 2;
             return;
@@ -390,6 +397,7 @@ public final class Fly extends Module {
         ncpBoostTick = Integer.MAX_VALUE;
         ncpMoveSpeed = 0.0;
         ncpMotionY = null;
+        ncpDamageReceived = false;
         ncpCorrection = false;
         setbackStage = SetbackStage.JUMP;
         setbackAirTicks = 0;
