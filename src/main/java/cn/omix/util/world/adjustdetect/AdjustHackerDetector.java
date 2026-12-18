@@ -42,6 +42,8 @@ public final class AdjustHackerDetector {
     private final AtomicInteger queued = new AtomicInteger();
     private final Map<Integer, Tracked> players = new HashMap<>();
     private final Map<UUID, Integer> lastScores = new HashMap<>();
+    // Count every check failure across entity replacements, independently of per-check VL decay.
+    private final Map<UUID, Integer> flagCounts = new HashMap<>();
     private Object world;
     private MinecraftClient mc;
     private Predicate<PlayerEntity> include;
@@ -68,9 +70,14 @@ public final class AdjustHackerDetector {
     public void clear() {
         players.clear();
         lastScores.clear();
+        flagCounts.clear();
         packets.clear();
         queued.set(0);
         world = null;
+    }
+
+    public int getFlagCount(UUID uuid) {
+        return flagCounts.getOrDefault(uuid, 0);
     }
 
     public int getSuspicionScore(UUID uuid) {
@@ -190,7 +197,9 @@ public final class AdjustHackerDetector {
         t.vl[index] = level;
         boolean first = !t.cheater && level >= check.threshold;
         if (first) t.cheater = true;
-        lastScores.put(t.player.getUuid(), score(t));
+        UUID uuid = t.player.getUuid();
+        flagCounts.merge(uuid, 1, Integer::sum);
+        lastScores.put(uuid, score(t));
         alert.accept(t.player, check.name, (int) level, check.threshold, t.cheater);
     }
 

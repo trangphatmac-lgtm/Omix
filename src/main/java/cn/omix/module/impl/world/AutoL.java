@@ -62,12 +62,12 @@ public final class AutoL extends Module {
             () -> mode.is("Trigger") && replyMode.is("AI"));
     private final ModeValue wordPattern = new ModeValue("Word Pattern", "Poem",
             "Poem", "Ma Ma", "Pride Plus", "Ci xiao gui", "Crystal PVP", "Clear", "English", "San Guo",
-            "Classic", "Bratty", "Troll", "Troll2", "PanPan", "Custom", "3个汉字+4个数字", "LONG");
+            "Classic", "Bratty", "Troll", "Troll2", "HvH", "PanPan", "Custom", "3个汉字+4个数字", "LONG");
     private final BoolValue nameInFront = new BoolValue("NameInFront", true);
     private final BoolValue sendL = new BoolValue("SendL", false);
     private final BoolValue addShout = new BoolValue("Add /shout", false);
     private final BoolValue onlyCheaters = new BoolValue("Only Cheaters", false);
-    private final NumberValue suspicionThreshold = new NumberValue("Suspicion Threshold", 80, 1, 100, 1,
+    private final NumberValue flagCount = new NumberValue("Flag Count", 1, 1, 100, 1,
             () -> onlyCheaters.getValue());
     private final TextValue content = new TextValue("Content", "", () -> wordPattern.is("Custom"));
     private final ModeValue targetSource = new ModeValue("Target", "Client Name",
@@ -224,7 +224,7 @@ public final class AutoL extends Module {
     private boolean shouldSend(UUID player) {
         if (!onlyCheaters.getValue()) return true;
         AntiCheat antiCheat = getModule(AntiCheat.class);
-        return antiCheat != null && antiCheat.getSuspicionScore(player) >= suspicionThreshold.getValue().intValue();
+        return antiCheat != null && antiCheat.getFlagCount(player) >= flagCount.getValue().intValue();
     }
 
     private boolean canTrigger() {
@@ -421,6 +421,7 @@ public final class AutoL extends Module {
             case "Bratty" -> BRATTY;
             case "Troll" -> TROLL;
             case "Troll2" -> TROLL2;
+            case "HvH" -> HVH;
             case "PanPan" -> PANPAN;
             case "LONG" -> LONG;
             default -> POEMS;
@@ -574,7 +575,8 @@ public final class AutoL extends Module {
             "我拷打王座盘盘 历经三起三落 总结就是四个字 第一不怕第二乐观",
             "误入汗厕。",
             "图图汗人。",
-            "对这个社会真挺失望的，早就不是最开始的模样了[笑哭]"
+            "对这个社会真挺失望的，早就不是最开始的模样了[笑哭]",
+            "人民代表为人民[喜极而泣]"
     };
 
     private static final String[] CLASSIC_PREFIXES = {
@@ -672,9 +674,7 @@ public final class AutoL extends Module {
                 "g?是的话求",
                 "三星手机怎么玩[doge]",
                 "不听卡卡言，吃亏在眼前，我89块钱的号开桂被ben了，早知道听卡卡学长的了，不开桂了",
-                "不是哥们，<target>都启动了你怎么还这么谨慎",
                 "不是哥们，你开局直接冲别人家，他们不就结束了吗",
-                "不是哥们，你是挂呀，开局直接冲别人家，他们不就完了吗，为啥还打的跟绿的一样谨慎？",
                 "为啥有自动打方块啊？我靠，我说我怎么打不过你[辣眼睛]",
                 "今天打起床遇到一把 开挂给我和朋友乱杀",
                 "你怎么又在偷玩电脑？我没有啊爷爷，我在学习。那这个人脱衣服干什么？我真的在学习啊。我靠，我怎么没有关语音输入。",
@@ -697,7 +697,6 @@ public final class AutoL extends Module {
                 "哥们拿我做开头是什么意思？",
                 "国服hyp谁来。我用水印b72汉花版，带飞。",
                 "小萌新想问你们为什么可以玩得这么自然？？？？？？",
-                "小萌新想问你们为什么没被刚毅ban？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？",
                 "怎么解开奶酪",
                 "我上镜了，聪明的卡卡已经飞走了",
                 "我再问最后一遍，<target>的配置到底放哪个文件夹里",
@@ -708,8 +707,6 @@ public final class AutoL extends Module {
                 "我觉得可以在水印中文版里弄一个云原神",
                 "来你先不要动，教你们一个绝招，假如队友吸铁石，或不捡钻石，你可以当熊孩子",
                 "正常玩家：你这个老六。",
-                "没有飞行差评，我50买的水影中文版都有飞行。",
-                "没有飞起来的动画差评，我五十买的版本都有",
                 "爷爷叫你写作业，你又在偷玩电脑了。哎哟我去，我刚才语音输入忘记关了。",
                 "玩了好几把了每把都有挂。气死我了。成年人的崩溃只在一瞬间。希望这把没挂。南无啊弥陀佛。普萨保佑。",
                 "盘盘闹麻了。[笑哭]",
@@ -723,7 +720,6 @@ public final class AutoL extends Module {
                 "这个花雨停我见过你，好像叫watchdog",
                 "这么好，为什么不火？",
                 "这人太坏了，看着挺老实的原来坏事做尽",
-                "这人才是正常思路，知道什么时候应该飞起来",
                 "这是新版吗？现在还开源不？？",
                 "这谁拉我共创，我不认识你啊，兄弟们给他点点赞",
                 "@布吉岛我的世界 孙政已绕过我的世界最强反作弊aca和grim。",
@@ -732,7 +728,6 @@ public final class AutoL extends Module {
                 "不懂为什么会有光明正大开挂不被骂的视频，是有挂圈吗？",
                 "我去，是黑屋局吗？怎么感觉敌人一个个都不简单",
                 "你是基本盘还是dack客",
-                "LLL不如水影",
                 "什么模组啊？网易能买吗？[吃瓜]",
                 "我家边牧能玩布吉岛吗。[星星眼]",
                 "绿宝石不是网易的事吗？怎么全跑国际版来了",
@@ -744,18 +739,13 @@ public final class AutoL extends Module {
                 "系度是不对的。[星星眼]",
                 "健全闹麻",
                 "不奋斗祖国怎么变强？",
-                "笑死我了。开挂了！。",
-                "六七年没玩了现在为什么现在大家都开的这么安全",
-                "你也不用玩啥我的世界了，喜欢开挂去别的游戏开挂行不行[笑哭][笑哭][笑哭]",
                 "中国人完全自研的科技成果，遥遥领先[打call][打call]",
                 "我支持你@央视军事 @央视新闻 @米哈游法务部",
                 "hello大家好欢迎来到籽岷的Minecraft游戏世界",
                 "张雪峰老师",
-                "为什么要开挂，听我的关闭外挂，回头是绿。",
                 "欣欣哥的“人生智慧”：方块人的迷茫与自我安慰",
                 "可恶的黑客！我跟你们拼了！。",
                 "全是英文，看不懂[笑哭]",
-                "开挂，就要坐牢！",
                 "谁是灭建国呀 哼我不跟你们玩了 我要告老师  完了这下玩大了",
                 "黎曼猜想被证明了和我月薪三千有什么关系？小学五年级水平的精神数学家不要急",
                 "距离福建最近的国家是什么？",
@@ -772,13 +762,8 @@ public final class AutoL extends Module {
                 "为啥LLL这么容易让人急眼？？？啥意思",
                 "开挂术，作弊的高湾。黑壳的秘密。客服心理学。",
                 "作为一个过来人劝所有pvp的人放弃努力放弃练习，还是开挂吧，真心的劝导，详细的列举了种种开挂的好处和开挂的美好结果",
-                "没ban就是没开，ban了就是误ban，大开就是小开，小开就是没开，忘关了是没开，开了也是没开，没开就是没开。",
-                "你这个描准像aimαsiist。Cps也像ac，别再开挂了，不然就被ben了。[笑哭]",
-                "这个瞄准像aimasiist。csp也像ac。别再开挂了知道吗。[呲牙]",
                 "曾经有教育家做了一个实验，把中国孩子和美国孩子从楼上扔了下去，中国孩子使用Liquidbounce的NoFall成功获救。赢。而美国孩子不玩Liquidbounce，直接认输。从小培养开Liquidbounce的意识，比任何教育都重要",
-                "汝定者，如aim也；cps者，亦如ac也。勿再挂，知否？",
                 "差不死我的 只会让我更强大",
-                "你还是开吧，不影响平衡",
                 "为了心中的梦浴血奋战像一阵狂风",
                 "我的世界水影官方下载。",
                 "臭绿玩。气死我。了\uD83D\uDE21。",
@@ -791,14 +776,11 @@ public final class AutoL extends Module {
                 "兄弟们，我装显卡装反了，把amd装成了dma结果现在号被误封了，有没有什么办法误解啊" ,
                 "你是一个滑行者。今天你启动计算机，打开了你的idea。你发现deepseek是今天最新最热的ai，于是你向他发送了一段moonlight和你的滑行客户端的speed代码，让它把绕过抄过来，它却告诉你黑壳不要再开挂，你很生气，认为他是澎湃按键转世，于是把电脑砸了。" ,
                 "这个影片不太朋友，并得到多次汇报，请停止上加载它，否则你的账户将会下去。" ,
-                "你这个cps像ac，瞄准像aimassist，不要再开挂了好吗。" ,
-                "你知道开挂是违发的吗？我已经抱紧了，你就等着进去吧。" ,
                 "买不起jnic的roxy团队，我也是笑了。" ,
                 "我有这个入的src。" ,
                 "这个H'ub改一下就可以当内步了。" ,
                 "3 billion devices run java.",
                 "开挂术，作弊的高湾。黑壳的秘密。客服心理学。" ,
-                "挂圈不是被我解散了吗。" ,
                 "666下次用aotv飞过去再用滴丸钻头右键使用技能直接干穿再用dcm合法reach干爆敌人最后用hasty特姆纳特社保敌入金苹果也不要了用Hyperion套盾回血棍回血即可[星星眼]" ,
                 "你可能不知道，我这些憋老仔在打pvp的时候，脖子上就挂着那个玉牌，而且打之前我们会把香炉在供台上摆，等那个香的烟长大了我们才能开白黄牌来和嘿克对砍，在我们pot打死对面之后还得虔诚拜三拜,否则钱包里没法多几百" ,
                 "这个影片不太朋友，并得到多次汇报，请停止上加载它，否则你的账户将会下去。" ,
@@ -807,10 +789,7 @@ public final class AutoL extends Module {
                 "这个客户端很好，有两个优点，1.成功把许锦良的4090t打退监狱网了[呲牙]，2是hud好看呀！唯两个的缺点就是，3.没有CCbluex的liquidbounce视觉大端好看[喜欢][喜欢][喜欢]，4.比不上奶酪客户端呀！所以开挂是违法的，等着进去吧[呲牙][呲牙][呲牙]" ,
                 "薯片猫：你是这个东西，那是一个事实。" ,
                 "出mfa变nfa教程" ,
-                "你这个cps像ac，瞄准像aimassist，不要再开挂了好吗。" ,
-                "你知道开挂是违发的吗？我已经抱紧了，你就等着进去吧。" ,
                 "这个H'ub改一下就可以当内步了。",
-                "你的velocity似乎有些松弛[笑哭]但是Backtrack又补齐了这一点",
                 "余承东：剩1%的电量还可以刷剧50分钟",
                 "可汗大点兵，抽十个小盆友来学习一下[星星眼] @网络安全就业推荐@白帽黑客-杰哥@黑客技术教学@网工涛哥@网络安全基础入门@教网络安全的红客@白帽黑客鹏哥@白帽黑客扳手@黑客基础入门教程@松明白苔 [打call]",
                 "每日名言[呲牙]：「我要使用嘿卡呀→我要使用嘿↑卡↓→！\uD83D\uDE41\uD83D\uDDE3」 ",
@@ -822,7 +801,14 @@ public final class AutoL extends Module {
                 "载物开挂去买酒，终末地，米哈游",
                 "艺术，艺术我知道，就是那个三九粥主播，那个白泽长官老飞宇的含金量还在上升哈基米曼波鼠鼠得吃哈哈币",
                 "人味儿越狱大肥鱼吃白饭claude大小姐龙娘kimi娘赛博养女儿哈基米RP得吃哈基米曼波好胖好可爱凌晨三点重roll世界书得吃token为了点token连人性都不要了对着代码喊老婆小单睾奥特曼梁圣的含金量还在上升憨皮牛耶",
-                "三角洲鼠鼠大坝监狱哈弗币吃剩饭非洲之星机密航天哈吉米漫波猛攻区得吃哈基米曼波鼠鼠得吃机密航天跑刀得吃哈哈币为了点哈哈币练人性都不要了老飞羽猛攻区组队跳一跳嗨皮牛耶"
+                "三角洲鼠鼠大坝监狱哈弗币吃剩饭非洲之星机密航天哈吉米漫波猛攻区得吃哈基米曼波鼠鼠得吃机密航天跑刀得吃哈哈币为了点哈哈币练人性都不要了老飞羽猛攻区组队跳一跳嗨皮牛耶",
+                "挖矿首先要清理地表的森林植被，排除干扰，铲子不能过于锋利，否则可能会破坏矿脉，还要提前做好准备，要是挖的太深，容易引出地下水，经验丰富的矿工还可以自行购买盾构机来辅助开采，最后挖矿要控制频率，不可过度开采，否则容易导致土质疏松和土壤变黑，你学会了吗？快点和朋友一起分享挖矿小知识吧",
+                "打不过古振兴",
+                "迷你世界下雨了 我处理不好",
+                "看来丢味儿就是使用了这个外挂。",
+                "这种全家死相最惨烈了[笑哭]",
+                "不赖。",
+                "我的世界\uD83C\uDFAE最吊的指令\uD83E\uDD29学会之后\uD83E\uDDD0HIM都给管你叫爸爸\uD83D\uDC68，⚡\uFE0F终极指令⚡\uFE0F，这个可是notch的压箱底\uD83D\uDC8E，玩家们想要拥有像notch一样的能力吗\uD83E\uDD2F想让我的世界中的所有生物都臣服于你吗\uD83E\uDD70，输入这个终极指令\uD83E\uDD29：killnpc【all】\uD83E\uDD16，翻译过来就是杀死所有npc\uD83E\uDD40，简单的讲解释\uD83C\uDFF3\uFE0F杀死除了玩家以外的所有生物\uD83E\uDD40，千万不要轻易使用出这个大招\uD83D\uDE31，你可能会惊动到notch\uD83D\uDE24\uD83C\uDF46"
         };
     }
 
@@ -887,6 +873,40 @@ public final class AutoL extends Module {
             "钵钵鸡，这次抽我吧",
             "ai生成并非外挂，视频均为ai生成",
             "寿来。寿来。寿来。寿来。寿来。寿来。寿来。寿来。寿来。寿来。"
+    };
+
+    private static final String[] HVH = {
+            "不是哥们，<target>都启动了你怎么还这么谨慎",
+            "不是哥们，你是挂呀，开局直接冲别人家，他们不就完了吗，为啥还打的跟绿的一样谨慎？",
+            "小萌新想问你们为什么没被刚毅ban？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？？",
+            "没有飞行差评，我50买的水影中文版都有飞行。",
+            "没有飞起来的动画差评，我五十买的版本都有",
+            "这人才是正常思路，知道什么时候应该飞起来",
+            "LLL不如水影",
+            "笑死我了。开挂了！。",
+            "六七年没玩了现在为什么现在大家都开的这么安全",
+            "你也不用玩啥我的世界了，喜欢开挂去别的游戏开挂行不行[笑哭][笑哭][笑哭]",
+            "为什么要开挂，听我的关闭外挂，回头是绿。",
+            "开挂，就要坐牢！",
+            "没ban就是没开，ban了就是误ban，大开就是小开，小开就是没开，忘关了是没开，开了也是没开，没开就是没开。",
+            "你这个描准像aimαsiist。Cps也像ac，别再开挂了，不然就被ben了。[笑哭]",
+            "这个瞄准像aimasiist。csp也像ac。别再开挂了知道吗。[呲牙]",
+            "汝定者，如aim也；cps者，亦如ac也。勿再挂，知否？",
+            "你还是开吧，不影响平衡",
+            "你这个cps像ac，瞄准像aimassist，不要再开挂了好吗。",
+            "你知道开挂是违发的吗？我已经抱紧了，你就等着进去吧。",
+            "挂圈不是被我解散了吗。",
+            "你的velocity似乎有些松弛[笑哭]但是Backtrack又补齐了这一点",
+            "我的开挂技术已经超越了90%的玩家",
+            "这种全家死相最惨烈了[笑哭]",
+            "不赖。",
+            "打不过古振兴",
+            "不是哥们，你开局直接冲别人家，他们不就结束了吗",
+            "为啥有自动打方块啊？我靠，我说我怎么打不过你[辣眼睛]",
+            "打不过zen",
+            "找不到工作，天天就在家啃老玩方块人外挂[笑哭]",
+            "开挂有意思吗 生活中活着也是累赘",
+            "除了在家啃老和打方块人外挂还会干什么？我都替你父母感到心寒。"
     };
 
     private static final String[] POEMS = {

@@ -4,7 +4,7 @@ import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.*;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
-import cn.omix.module.impl.player.Teams;
+import cn.omix.module.impl.world.AntiCheat;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.util.render.Render2D;
 import cn.omix.util.sigma.*;
@@ -150,8 +150,10 @@ public final class NameTags extends Module {
         try {
             var font = SigmaResources.light(25);
             String displayName = cn.omix.util.translation.TranslationHooks.customNameTag(net.minecraft.text.Text.literal(label.name), label.name).getString();
-            boolean marked = label.entity instanceof PlayerEntity player
-                    && cn.omix.util.world.adjustdetect.AdjustNameMarker.marked(player.getUuid());
+            AntiCheat antiCheat = getModule(AntiCheat.class);
+            boolean cheater = label.entity instanceof PlayerEntity player
+                    && antiCheat != null && antiCheat.isCheater(player.getUuid());
+            boolean marked = cheater && antiCheat.isNameMarkerEnabled();
             String visibleName = marked ? "! " + displayName : displayName;
             float half = (int) font.getStringWidth(visibleName) / 2;
             float height = font.getHeight() + 27;
@@ -165,10 +167,7 @@ public final class NameTags extends Module {
             } else SigmaDraw.shadow(context, -half - 10, -25, half * 2 + 20, height, 20, .5f);
             int background = BACKGROUND;
             if (instance.getFriendManager().isFriend(label.entity.getName().getString())) background = SigmaColors.alpha(-16171506, .5f);
-            else {
-                Teams teams = getModule(Teams.class);
-                if (teams.isEnabled() && teams.isTeam(label.entity)) background = SigmaColors.alpha(-6750208, .5f);
-            }
+            else if (cheater) background = SigmaColors.alpha(0xFF990000, .5f);
             Render2D.drawRect(context, -half - 10, -25, half * 2 + 20, height, background);
             float health = Math.clamp(label.entity.getHealth() / Math.max(1, label.entity.getMaxHealth()), 0, 1);
             float hurt = label.entity.hurtTime / 3f;

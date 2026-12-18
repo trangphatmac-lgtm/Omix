@@ -51,7 +51,11 @@ public final class AntiCheat extends Module {
                 });
     }
 
-    /** Kept for AutoL's Only Cheaters setting. Reaching an Adjust threshold maps to 100. */
+    public int getFlagCount(UUID player) {
+        return isNativeBehaviorActive() ? detector.getFlagCount(player) : 0;
+    }
+
+    /** Reaching an Adjust threshold maps to 100. */
     public int getSuspicionScore(UUID player) {
         return isNativeBehaviorActive() ? detector.getSuspicionScore(player) : 0;
     }
@@ -60,7 +64,11 @@ public final class AntiCheat extends Module {
         return isNativeBehaviorActive() && detector.isCheater(player);
     }
 
+    public boolean isNameMarkerEnabled() {
+        return nameMarker.getValue();
+    }
+
     public boolean shouldMarkName(UUID player) {
-        return nameMarker.getValue() && isCheater(player);
+        return isNameMarkerEnabled() && isCheater(player);
     }
 }

@@ -3344,6 +3344,7 @@
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public interface Alert`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void enqueue(Packet<?> packet, boolean outgoing)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void clear()`
+- `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public int getFlagCount(UUID uuid)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public int getSuspicionScore(UUID uuid)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public boolean isCheater(UUID uuid)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void tick(MinecraftClient mc, Predicate<PlayerEntity> include, Alert alert)`

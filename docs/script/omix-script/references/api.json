@@ -26315,7 +26315,7 @@
     "signature": "public void enqueue(Packet<?> packet, boolean outgoing)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
-    "line": 50
+    "line": 52
   },
   {
     "owner": "cn.omix.util.world.adjustdetect.AdjustHackerDetector",
@@ -26323,7 +26323,15 @@
     "signature": "public void clear()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
-    "line": 68
+    "line": 70
+  },
+  {
+    "owner": "cn.omix.util.world.adjustdetect.AdjustHackerDetector",
+    "name": "getFlagCount",
+    "signature": "public int getFlagCount(UUID uuid)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
+    "line": 79
   },
   {
     "owner": "cn.omix.util.world.adjustdetect.AdjustHackerDetector",
@@ -26331,7 +26339,7 @@
     "signature": "public int getSuspicionScore(UUID uuid)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
-    "line": 76
+    "line": 83
   },
   {
     "owner": "cn.omix.util.world.adjustdetect.AdjustHackerDetector",
@@ -26339,7 +26347,7 @@
     "signature": "public boolean isCheater(UUID uuid)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
-    "line": 84
+    "line": 91
   },
   {
     "owner": "cn.omix.util.world.adjustdetect.AdjustHackerDetector",
@@ -26347,7 +26355,7 @@
     "signature": "public void tick(MinecraftClient mc, Predicate<PlayerEntity> include, Alert alert)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/world/adjustdetect/AdjustHackerDetector.java",
-    "line": 99
+    "line": 106
   },
   {
     "owner": "cn.omix.util.world.adjustdetect.AdjustNameMarker",
