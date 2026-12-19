@@ -1,213 +1,152 @@
 <div align="center">
 
 <h1>Omix Client</h1>
-<p><strong>The first AI-native Minecraft Hacked Client in the world.</strong></p>
+
+<p><strong>An AI-native Minecraft hacked client with Java scripting and MCP support.</strong></p>
 <p>Minecraft 1.21.11 · Fabric · Java 21</p>
 
-<a href="#快速开始">快速开始</a> ·
-<a href="#ai-agent">AI Agent</a> ·
-<a href="#java-脚本与外部-mcp">脚本与 MCP</a> ·
-<a href="docs/README.md">使用文档</a>
+<p>
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#界面与模块">界面与模块</a> ·
+  <a href="#ai-agent">AI Agent</a> ·
+  <a href="#java-脚本与-mcp">脚本与 MCP</a> ·
+  <a href="#从源码构建">从源码构建</a> ·
+  <a href="docs/README.md">使用文档</a>
+</p>
 
 </div>
 
-## 项目简介
-
-Omix 基于 DSJ 的 Remix base 和 Minecraft 1.21.11 / Fabric 开发的我的世界黑客客户端。除了功能模块、ClickGUI、HUD 视觉、音乐播放器和账号管理等常规功能外，该项目也是该领域第一个 AI 原生的客户端。
-
-## 项目截图
-
-<div align="center">
-
-<h3>Visual</h3>
-<img src="Pictures/2026-09-26_00.49.56.png" alt="Opai Visual" width="100%">
-
-<h3>ClickGUI</h3>
-<img src="Pictures/2026-07-30_23.23.57.png" alt="Neverlose ClickGUI" width="100%">
-
-<h3>AI Agent</h3>
-<img src="Pictures/2026-09-22_14.30.40.png" alt="Omix AI Agent" width="100%">
-
-<h3>音乐播放器</h3>
-<img src="Pictures/2026-07-30_23.25.57.png" alt="Omix 音乐播放器" width="100%">
-
-</div>
-
-## 核心特色
-
-- **102 个内置模块**：覆盖战斗、协议、移动、玩家、画面与世界交互，支持快捷键和个性化配置。
-- **7 种视觉模式**：我们提供 Remix、Myau、Sigma、Skeet、Setsuna、Opai、 Neverlose 七种视觉模式模块。
-- **游戏内 AI Agent**：在游戏面板或系统浏览器中使用同一个 Harness，管理模型、工作区、会话和插件。
-- **游戏工具接入**：提供 22 个游戏工具与 14 个脚本开发工具，支持状态查询、命令执行、容器交互、数据包观察和脚本开发。
-- **Java 脚本工作台**：内置编辑、模板、编译检查、加载、重载和日志查看，可动态注册自定义 AI 工具。
-- **外部 MCP**：外部 Agent 可使用与游戏内 AI 相同的游戏工具，并读取脚本 API、参考文档和模板。
-- **界面与音乐**：基于 CEF 的 WebUI、自定义主菜单、HUD，以及支持搜索、歌单、专辑、歌词和播放的音乐播放器。
-- **账号、代理与配置**：集成账号管理、SOCKS5、FisProxy 会话管理，以及模块状态、按键和 HUD 位置的保存与加载。
-
-## 功能模块
-
-以下数量以当前 `ModuleManager` 的内置注册列表为准，不包含脚本动态注册的模块。点击分类可查看各模块的用途、选项与默认值。
-
-| 分类 | 数量 | 内容 |
-| --- | ---: | --- |
-| [Combat](docs/modules/combat.md) | 16 | 战斗、武器与攻击辅助 |
-| [Exploits](docs/modules/exploits.md) | 9 | 协议控制、数据包观察与路径功能 |
-| [Move](docs/modules/move.md) | 18 | 移动、跳跃、速度与防坠落 |
-| [Player](docs/modules/player.md) | 18 | 目标筛选、背包、装备与生存辅助 |
-| [Render](docs/modules/render.md) | 31 | HUD、WebUI、脚本入口、游戏内翻译与视觉效果 |
-| [World](docs/modules/world.md) | 10 | 搭路、世界交互与自动化 |
+Omix 基于 DSJ 的 Remix 开发，集成了战斗、移动、背包管理和世界交互等模块。你可以在 ClickGUI 中调整模块和 HUD，也可以让游戏内的 AI 查看背包、检查配置，或编写能直接加载的 Java 脚本。外部 Agent 也能通过 MCP 使用同一套游戏工具和脚本接口。
 
 ## 快速开始
 
-### 安装与启动
+1. 创建 **Minecraft 1.21.11** 实例，选择 **Java 21**，安装 **Fabric Loader 0.19.3** 或更高版本。
+2. 将 **Fabric API**（本项目使用 `0.141.4+1.21.11`）和 **Omix JAR** 放进该实例的 `mods/` 目录。如果你下载的是源码，请先[构建 JAR](#从源码构建)。
+3. 启动游戏并进入世界，按 <kbd>Right Shift</kbd> 打开 ClickGUI。
 
-1. 准备 **Minecraft 1.21.11** 和 **Java 21**，安装 **Fabric Loader 0.19.3 或更高版本**。
-2. 在该游戏实例的 `mods/` 目录中安装对应 Minecraft 版本的 Fabric API；本仓库使用 `0.141.4+1.21.11`。
-3. 将构建得到的 Omix JAR 放入同一 `mods/` 目录，使用 Java 21 启动实例。
-4. 进入游戏后，按 `Right Shift` 打开 ClickGUI，按 `.` 打开 AI 面板。
+下表中的按键为默认绑定。以 `.` 开头的命令在游戏聊天框中输入。
 
-首次使用 WebUI 时会检查并按需下载 JCEF 与 Node.js 运行时。请为首次准备保留网络连接和等待时间。音乐播放器由原生 Tritium Music 提供，可直接从游戏内打开。
-
-### 默认操作
-
-| 操作 | 默认方式 |
+| 想做什么 | 操作 |
 | --- | --- |
-| 打开 ClickGUI | `Right Shift` |
-| 打开游戏内 AI 面板 | `.`（句点键） |
-| 在系统浏览器使用 AI | 输入 `.ai`，点击本地聊天中的链接 |
-| 打开脚本工作台 | `.script` 或 ClickGUI → Render → `Scripts` |
-| 打开音乐播放器 | ClickGUI → Render → `MusicPlayer` |
-| 查看全部命令 | `.help` |
-| 查看全部模块 | `.modules`、`.list` 或 `.omix` |
-| 查看模块设置 | 输入 `.<module>`，例如 `.speed` |
-| 修改模块设置 | `.<module> <setting> <value>` |
+| 打开模块面板 | <kbd>Right Shift</kbd> |
+| 打开 AI 面板 | <kbd>.</kbd>（句点键）或输入 `.ai` |
+| 在浏览器中配置模块 | 输入 `.webpanel`，点击聊天中的本地链接 |
+| 打开脚本工作台 | `.script` 或 ClickGUI → Render → Scripts |
+| 打开音乐播放器 | ClickGUI → Render → MusicPlayer |
+| 查看命令、模块和按键绑定 | `.help`、`.modules`、`.bind list` |
 
-按键可通过 `.bind` 修改，已有配置可能覆盖默认值。
+## 界面与模块
 
-在 `MusicPlayer` 的 `Screen Mode` 中可选择原来的居中面板（`Half Screen`）或铺满游戏窗口（`Fullscreen`）。内嵌播放器的配置保存在当前游戏实例的 `Omix/tritium-music/`，首次打开时会迁入旧配置目录中的设置、登录状态、播放会话和本地歌词。
+<div align="center">
+
+<a href="docs/modules/combat.md">Combat</a> ·
+<a href="docs/modules/exploits.md">Exploits</a> ·
+<a href="docs/modules/move.md">Move</a> ·
+<a href="docs/modules/player.md">Player</a> ·
+<a href="docs/modules/render.md">Render</a> ·
+<a href="docs/modules/world.md">World</a>
+
+</div>
+
+### 自定义界面
+
+ClickGUI 默认使用 **Panel**。在 `Render → ClickGui → Mode` 中还可以选择 Remix、Sigma、[Skeet](docs/skeet-clickgui.md)、[Setsuna](docs/setsuna-clickgui.md)、[Opai 或 Neverlose](docs/opai-neverlose.md)。HUD 可独立切换 Classic、Omix、Sigma 和 Opai 四种样式。
+
+例如，想保留默认面板，搭配 Opai HUD 并保存为一套配置，可以依次输入以下命令。
+
+```text
+.clickgui mode Panel
+.hud mode Opai
+.cfg save daily
+```
+
+之后用 `.cfg load daily` 恢复，或用 `.cfg folder` 打开配置目录。更多用法见[命令参考](docs/commands.md)。
+
+### 音乐与歌词
+
+内置的 **Tritium Music** 支持搜索歌曲、浏览歌单和查看歌词。在 `MusicPlayer → Screen Mode` 中选择居中面板（Half Screen）或全屏（Fullscreen）。
+
+- **HUD** 上的曲目信息、歌词、频谱和切歌提示可通过 `MusicInfo`、`MusicLyrics`、`MusicSpectrum` 和 `MusicToast` 分别开关。
+- **世界歌词**（`WorldLyrics`）让歌词出现在玩家周围。可选择单行或多行，调整显示距离、方块遮挡、发光和节拍动画。
+
+### 账号与代理
+
+从主菜单的 [Account Manager](docs/account-manager.md) 添加或切换账号。进入 `Proxy` 可配置 SOCKS5 代理，也可以管理 FisProxy 会话。输入 `.fis help` 查看相关命令。
 
 ## AI Agent
 
-当前 AI 系统使用独立进程运行 **DeepSeek Harness**。模型、API Key、会话、权限和插件均在 Harness 界面中管理。
+按 <kbd>.</kbd> 打开默认的 **Harness** 界面，在「设置 → 模型」中配置提供商和 API Key，选好模型后就可以开始对话。首次使用 DeepSeek Harness 时，客户端会按需下载 Node.js。
 
-1. 按 `.` 打开游戏内面板；也可输入 `.ai`，等待服务就绪后点击聊天链接，在系统浏览器打开。
-2. 在 Harness 中配置模型与 API Key。
-3. 创建任务，描述要完成的操作，例如「查看我的背包和附近容器」或「创建一个可开关的 Sprint 脚本，检查后加载」。
+进入世界后，可以先试试这条只读取背包的请求。
 
-详细说明：[AI 系统](docs/ai-system.md) · [游戏工具及参数](docs/ai-tools.md)。
+> 帮我统计背包和快捷栏里一共有多少根火把，列出它们所在的槽位，不要移动物品。
 
-## Java 脚本与外部 MCP
+### 切换界面和后端
 
-### Script Studio
+在 `Render → AIScreen` 中，`Frontend` 决定你看到的界面，`Backend` 决定由哪个 Agent 执行任务。两项可以独立选择，默认都为 Harness。
 
-输入 `.script` 打开工作台，从 Sprint 等模板创建 Java 脚本，依次执行「检查」和「加载」。保存与检查不会运行代码；编辑后使用「重载」更新运行版本，使用「卸载」释放脚本受管资源并保留源码。 脚本保存在当前游戏目录的 `Omix/scripts/`
+| 设置 | 可选项 | 命令示例 |
+| --- | --- | --- |
+| 游戏内界面 | Harness、Codex、ZCode | `.ai open zcode` |
+| 执行后端 | DeepSeek Harness、Codex Agent | `.ai backend codex` |
 
-语法、生命周期和示例见 [脚本入门](docs/script/README.md) 与 [示例目录](docs/script/examples)。
+切换到 Codex Agent 后，可用 `.ai codex api` 打开 API 设置，或用 `.ai codex sync` 导入已配置的提供商。输入 `.ai status` 查看当前组合和服务状态。
 
-### 连接外部 Agent
+**游戏内翻译**也能使用已配置的模型。在 `Render → Translation` 选择提供商、模型和目标语言，即可为聊天、计分板和玩家名牌分别设置译文或双语显示。翻译由客户端直接调用模型，无需打开 Agent 面板。
 
-在游戏中运行 `.script mcp`，打开生成的 `mcp-config.json` 即可获取具体 stdio MCP 配置，外部 Agent 工具可使用游戏工具和脚本开发能力。
+## Java 脚本与 MCP
 
-连接配置与完整工具列表见 [MCP 指南](docs/script/mcp.md)，动态扩展见 [自定义 AI 工具](docs/script/custom-tools.md)。
+### 加载第一个脚本
 
-## 常用命令
-
-所有 Omix 客户端命令都以 `.` 开头，并支持聊天输入补全。
-
-| 命令 | 说明 |
-| --- | --- |
-| `.help` | 显示命令帮助 |
-| `.ai [open/status/restart]` | 获取浏览器链接、查看状态或重启 AI 服务 |
-| `.script [open/list/create/check/load/reload/unload/status/logs/mcp]` | 管理 Java 脚本与外部 MCP 配置 |
-| `.toggle <module>` | 切换指定模块 |
-| `.bind <module> <key/none>` | 设置或移除模块快捷键 |
-| `.cfg save [name]` / `.cfg load <name>` / `.cfg list` | 保存、加载或列出配置 |
-| `.fis <subcommand>` | 配置并管理 FisProxy 会话 |
-| `.modules` / `.list` | 列出全部模块及状态 |
-| `.show <module>` / `.hide <module>` | 调整模块在 HUD 中的显示状态 |
-| `.<module> [setting] [value]` | 查看或修改模块设置 |
-
-模块名中的空格可省略，例如 `Auto Totem` 写为 `AutoTotem`。文本、颜色和模块内部操作键请在配置界面修改。全部子命令、别名与参数见 [命令参考](docs/commands.md)。
-
-## 代理与 FisProxy
-
-主菜单的 `Proxy` 页面同时支持普通 SOCKS5 代理和 FisProxy。配置 FisProxy API Key 后，可以在界面中查询服务、启动或停止会话、更换出口 IP，并使用返回的连接地址进入服务器；相同能力也可以通过 `.fis` 命令使用。
+输入 `.script` 打开工作台，从 [Sprint 模板](docs/script/examples/Sprint.java) 创建脚本。也可以在聊天框逐条执行以下命令，等待检查通过后再加载。
 
 ```text
-.fis apikey YOUR_API_KEY
-.fis services
-.fis start
-.fis status
-.fis changeip
-.fis connect
+.script create MySprint Sprint
+.script check MySprint
+.script load MySprint
 ```
 
-输入 `.fis help` 可查看完整命令与可选参数。
+加载后，在 **ClickGUI → Move** 中启用 **Script Sprint**。向前移动且未潜行时，脚本会让玩家自动疾跑。
 
-## 开发与构建
+源码保存在当前实例的 `Omix/scripts/MySprint.java`。修改后用 `.script reload MySprint` 重载，或用 `.script unload MySprint` 卸载并保留源码。脚本会在客户端内执行，请只加载你信任的代码。
 
-### 构建环境
+### 接入外部 Agent
 
-- **JDK 21**。
-- **Python 3**：用于生成模块、脚本参考文档和打包 AI 运行时。macOS/Linux 默认使用 `python3`，Windows 默认使用 `python`；可通过 `-PpythonExecutable=/path/to/python` 指定解释器。
-- **网络连接**：首次构建需下载 Gradle、Minecraft/Fabric 依赖、Node.js 和 npm 依赖。
+1. 在游戏中输入 `.script mcp`，等待客户端准备好 Node.js 和 MCP 配置。
+2. 打开当前实例的 `Omix/scripts/.agent/mcp-config.json`，将其中的 `omix` 服务配置添加到支持 stdio MCP 的客户端。
+3. 连接后调用 `omix_status` 确认实例状态。游戏运行时可读取游戏状态、操作容器或调试脚本。关闭游戏后仍可查阅脚本 API 和模板。
 
-使用仓库自带的 Gradle Wrapper，无需预装 Gradle 或 Node.js。Gradle 会下载构建使用的 Node.js，并完成 WebUI、音乐服务、Harness、脚本开发包和参考文档的构建与打包。
+## 从源码构建
 
-### 开发运行与打包
+准备 **JDK 21** 和 **Python 3**（CI 使用 3.12）。仓库自带 Gradle Wrapper，首次构建会联网下载 Gradle、Node.js 和项目依赖。
 
-macOS / Linux：
+| 任务 | macOS / Linux | Windows PowerShell |
+| --- | --- | --- |
+| 启动开发客户端 | `./gradlew runClient` | `.\gradlew.bat runClient` |
+| 构建并检查 | `./gradlew build` | `.\gradlew.bat build` |
+| 打包全部平台的 Harness 运行时 | `./gradlew build -PaiHarnessPlatform=all` | `.\gradlew.bat build -PaiHarnessPlatform=all` |
 
-```bash
-./gradlew runClient
-./gradlew build
-```
+构建产物位于 `build/libs/`。安装时选择 `omix-<版本>.jar`，跳过以 `-sources.jar` 结尾的源码包。默认构建只包含本机系统和架构的 Harness 运行时。跨平台分发时使用上表最后一条命令，覆盖 Windows、macOS 和 Linux 的 x64 与 ARM64 架构。
 
-Windows：
+## 参考文档
 
-```bat
-gradlew.bat runClient
-gradlew.bat build
-```
+<div align="center">
 
-`runClient` 启动开发客户端，`build` 构建并执行检查。产物位于 `build/libs/`，安装时选择不带 `-sources` 后缀的 Omix JAR。
+<p>
+  <a href="docs/README.md">模块与配置</a> ·
+  <a href="docs/commands.md">命令参考</a> ·
+  <a href="docs/ai-tools.md">游戏工具</a> ·
+  <a href="docs/script/README.md">脚本开发</a> ·
+  <a href="docs/script/examples">示例脚本</a> ·
+  <a href="docs/script/custom-tools.md">自定义 AI 工具</a> ·
+  <a href="docs/script/mcp.md">MCP 指南</a>
+</p>
 
-本地构建默认只内置当前操作系统和 CPU 架构的 AI 运行时，以缩小 JAR；跨平台分发请使用 `./gradlew build -PaiHarnessPlatform=all`（Windows 使用 `gradlew.bat`）。GitHub CI 的构建与发布仍打包全部六个平台。其他构建选项见 [AI 运行时打包说明](docs/ai-system.md#构建和验收)。
+<p>欢迎通过 Issue 反馈问题或提出建议，也欢迎提交 Pull Request。</p>
 
-### 检查
+<p>
+  <a href="LICENSE">MIT License</a> ·
+  <a href="THIRD_PARTY_NOTICES.md">第三方组件与许可声明</a>
+</p>
 
-macOS / Linux：
-
-```bash
-./gradlew check
-```
-
-Windows：
-
-```bat
-gradlew.bat check
-```
-
-## 文档导航
-
-| 文档 | 内容 |
-| --- | --- |
-| [使用参考](docs/README.md) | 模块分类、配置规则与文档维护 |
-| [命令参考](docs/commands.md) | 内置命令、别名和全部选项 |
-| [AI 系统](docs/ai-system.md) | Harness 运行、数据目录、插件与故障诊断 |
-| [AI Tools](docs/ai-tools.md) | 游戏工具、参数与执行约束 |
-| [Java 脚本](docs/script/README.md) | Script Studio、SDK、生命周期与模板 |
-| [外部 MCP](docs/script/mcp.md) | 连接配置、工具发现和离线能力 |
-| [RotationManager](docs/rotation-manager.md) | 模块与脚本的旋转管理开发说明 |
-
-## 参与项目
-
-欢迎通过 Issue 分享建议、功能构想与使用体验，也欢迎提交 Pull Request。
-
-## 第三方项目
-
-Omix 包含或改编了多个优秀的开源组件。相关许可与版权信息请查看 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-## 许可证
-
-本项目采用 [MIT 许可证](LICENSE)。第三方组件的许可与版权信息以各自声明为准。
+</div>
