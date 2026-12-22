@@ -8,6 +8,7 @@ import cn.omix.module.impl.move.NoSlowDown;
 import cn.omix.module.impl.move.Sprint;
 import cn.omix.util.player.chest.ChestScreenGuard;
 import cn.omix.module.impl.world.GhostHand;
+import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.util.IMinecraft;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.authlib.GameProfile;
@@ -153,6 +154,15 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
     private void tickMovement(CallbackInfo ci) {
         ChestScreenGuard.beforePlayerMovement();
         Client.instance.getEventManager().call(new LivingUpdateEvent());
+    }
+
+    // Run after vanilla sprint decisions, before the sprint impulse is calculated by jump().
+    @Inject(method = "tickMovement", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tickMovement()V"))
+    private void omix$scaffoldSprint(CallbackInfo ci) {
+        if (instance == null || instance.getModuleManager() == null || (Object) this != mc.player) return;
+        ScaffoldX scaffold = instance.getModuleManager().getModule(ScaffoldX.class);
+        if (scaffold != null) scaffold.applySprint();
     }
 
     @Inject(method = "closeHandledScreen", at = @At("HEAD"), cancellable = true)

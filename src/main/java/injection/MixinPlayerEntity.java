@@ -4,6 +4,7 @@ import cn.omix.module.impl.move.KeepSprint;
 import cn.omix.module.impl.combat.Reach;
 import cn.omix.module.impl.combat.AutoWeapon;
 import cn.omix.module.impl.world.GhostHand;
+import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.util.IMinecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -17,6 +18,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(PlayerEntity.class)
 public class MixinPlayerEntity implements IMinecraft {
+
+    @Inject(method = "clipAtLedge", at = @At("HEAD"), cancellable = true)
+    private void omix$scaffoldSafeWalk(CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this != mc.player || instance == null || instance.getModuleManager() == null) return;
+        ScaffoldX scaffold = instance.getModuleManager().getModule(ScaffoldX.class);
+        if (scaffold != null && scaffold.clipAtLedge()) cir.setReturnValue(true);
+    }
 
     @Inject(method = "getAttackCooldownProgressPerTick", at = @At("HEAD"), cancellable = true)
     private void omix$autoWeaponCooldown(CallbackInfoReturnable<Float> cir) {

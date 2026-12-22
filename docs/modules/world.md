@@ -4,36 +4,121 @@
 
 ## ScaffoldX
 
-自动选择方块和放置面搭路，支持 Telly 节奏与安全补救。旋转以优先级 600 提交请求，速度和移动修正跟随模块选项。 LongJump 收集 motion 期间及使用物品的同一 tick 内暂停切槽和放置，避免打断连续使用或在 USE_ITEM 后插入 HELD_ITEM_CHANGE。
+按 OpenOnyx 的 Scaffold 实现自动搭路。用 Technique 选择六种搭路方式，Normal 下可开启 Telly。Show advanced 展开原版隐藏参数，关闭展示不会停用已配置的功能。与 Scaffold 互斥，LongJump 连续使用物品期间暂停。内置模式运行时屏蔽原版右键交互，Keep Y on right click 仍可读取按键状态。旋转以优先级 600 参与仲裁，使用上一轮移动时的视角和当前碰撞面检查放置。
 
 源码：`src/main/java/cn/omix/module/impl/world/ScaffoldX.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Telly 按跳跃时机；Snap 瞬时转向；Normal 持续搭路。 | 模式；默认 Telly；可选 Telly / Snap / Normal |
-| Always Update Rotation | 不放置时仍更新搭路旋转。 | 布尔；默认 false |
-| Place Tick | Telly 放置 tick 时机阈值。 | 数值；默认 1；1–5；步长 1；显示条件：Mode = Telly |
-| Rotation Tick | Telly 旋转 tick 时机阈值。 | 数值；默认 1；1–5；步长 1；显示条件：Mode = Telly |
-| Rotation Speed | 转向最大角度步幅。 | 数值；默认 180；5–180；步长 5 |
-| Movement Fix | 转向时修正移动方向。 | 布尔；默认 true |
-| Spoof Item | 使用物品槽伪装。 | 布尔；默认 true |
-| No Swing | 抑制本地挥手。 | 布尔；默认 false |
-| Strict Ray Cast | 要求严格射线命中放置面。 | 布尔；默认 true |
-| Smooth Telly | Telly 使用平滑转向。 | 布尔；默认 true；显示条件：Mode = Telly |
-| Safe Mode | 启用落脚点与补救检查。 | 布尔；默认 true；显示条件：Mode = Telly |
-| No Up Telly | 限制 Telly 向上搭路。 | 布尔；默认 true；显示条件：Mode = Telly |
-| Eagle | 启用边缘潜行。 | 布尔；默认 false |
-| Eagle Tick | 触发潜行的 tick 阈值。 | 数值；默认 1；1–5；步长 1；显示条件：Eagle 开启 |
-| Keep Eagle Tick | 保持潜行的 tick 数。 | 数值；默认 1；1–5；步长 1；显示条件：Eagle 开启 |
-| Jump Mode | Normal 正常跳跃；Parkour 边缘起跳；None 不自动跳。 | 模式；默认 Normal；可选 Normal / Parkour / None；显示条件：Mode = Telly |
-| Block Slot Mode | 副手方块优先；Farthest 优先当前槽，否则选择最右有效槽；Most Blocks 选择数量最多的快捷栏方块。 | 模式；默认 Farthest；可选 Farthest / Most Blocks |
-| Clutch Safe Distance | 安全补救距离，单位方块。 | 数值；默认 4.5；1.0–5.0；步长 .25；显示条件：Mode = Telly 且 Safe Mode 开启 |
-| Mark | 显示放置标记。 | 布尔；默认 true |
-| Block Count | 显示方块数量。 | 布尔；默认 true |
+| Technique | Normal 常规搭路，Expand 向前延伸，GodBridge 斜向瞄准，Breezily 左右走位，HypixelKeepY 保持起跳高度，HypixelSprint 独立搜索冲刺放置角度。 | 模式；默认 Normal；可选 Normal / Expand / GodBridge / Breezily / HypixelKeepY / HypixelSprint |
+| Show advanced | 显示原版隐藏的参数与功能组。 | 布尔；默认 false |
+| Delay | 每次成功放置后重新抽取间隔，单位为 tick。 | 区间；默认 0 至 0；0 至 40；步长 1；显示条件：Show advanced 开启 |
+| Min distance | 点击侧面时，眼睛与命中点沿该面法线的最小水平距离。 | 数值；默认 0；0–.25；步长 .01；显示条件：Show advanced 开启 |
+| Auto block | 从快捷栏选用完整、不会下落的方块。关闭后仅使用主手方块。 | 布尔；默认 true |
+| Always hold block | 在服务端持续选择搭路方块，客户端保持原槽位。 | 布尔；默认 false；显示条件：Auto block 开启 |
+| Slot reset delay | 放置后保留服务端槽位的 tick 数。 | 数值；默认 5；0–40；步长 1；显示条件：Auto block 开启 |
+| Do not use below count | 优先使用数量大于此值的堆叠，耗尽后再使用剩余堆叠。 | 数值；默认 1；0–64；步长 1；显示条件：Auto block 开启 |
+| Prediction | 沿移动方向预测桥边位置，用最近四次成功放置的偏移修正预测。 | 布尔；默认 false；显示条件：Show advanced 开启 |
+| Bootstrap backoff | 预测起点相对边缘后退的距离。 | 数值；默认 .2；0–.4；步长 .01；显示条件：Show advanced 开启 且 Prediction 开启 |
+| Prediction cutoff distance | 距边缘小于此值时直接使用当前位置。 | 数值；默认 .05；0–.3；步长 .01；显示条件：Show advanced 开启 且 Prediction 开启 |
+| Warmup placements | 预测切换到历史平均偏移需要的放置次数。 | 数值；默认 2；0–4；步长 1；显示条件：Show advanced 开启 且 Prediction 开启 |
+| Rotation mode | 瞄准中心、随机点、沿移动路径稳定的位置、最接近当前视线的点或远端角点。 | 模式；默认 Stabilized；可选 Center / Random / Stabilized / NearestRotation / EdgePoint；显示条件：Technique = Normal |
+| Sneak | 在边缘潜行。GodBridge 可将潜行加入安全动作。 | 布尔；默认 false；显示条件：Technique = Normal |
+| Blocks to sneak | 两次潜行之间的放置数量。 | 区间；默认 0 至 0；0 至 10；步长 1；显示条件：Technique = Normal 且 Sneak 开启 |
+| Edge distance | 距边缘多远开始潜行，单位为格。 | 区间；默认 .01 至 .05；.01 至 1.3；步长 .01；显示条件：Technique = Normal 且 Sneak 开启 |
+| Sneak only on ground | 只在地面上触发自动潜行。 | 布尔；默认 true；显示条件：Technique = Normal 且 Sneak 开启 |
+| Telly | 移动且有方块时自动起跳，按腾空时间控制转头。 | 布尔；默认 false；显示条件：Technique = Normal |
+| Jump aim | Look down 对齐 45 度方向并向下看，Free look 松开瞄准回到镜头方向。 | 模式；默认 Free look；可选 Look down / Free look；显示条件：Technique = Normal 且 Telly 开启 |
+| Straight ticks | 起跳后保持直视的空中 tick 数。 | 数值；默认 0；0–5；步长 1；显示条件：Technique = Normal 且 Telly 开启 |
+| Jump delay | Free look 在地面等待的 tick 数。 | 区间；默认 0 至 0；0 至 10；步长 1；显示条件：Technique = Normal 且 Telly 开启 |
+| Down | 按住潜行键向下搭一层，下方有落脚点时允许越过边缘。 | 布尔；默认 false；显示条件：Technique = Normal 且 Show advanced 开启 |
+| Stabilize movement | 根据最近的落点修正偏离桥面的移动输入。 | 布尔；默认 true；显示条件：Technique = Normal |
+| Length | 从脚下沿朝向逐格寻找放置点的最远距离。 | 数值；默认 4；1–10；步长 1；显示条件：Technique = Expand |
+| Modes | 下一步将离开支撑且无法对准目标时，从勾选的安全动作中随机选取。 | 布尔选项组；显示条件：Technique = GodBridge |
+| Jump | 起跳越过边缘。预计跳高达到两格时改用其他动作。 | 布尔；默认 true；属于 Modes；显示条件：Technique = GodBridge |
+| Sneak | 在边缘潜行。GodBridge 可将潜行加入安全动作。 | 布尔；默认 false；属于 Modes；显示条件：Technique = GodBridge |
+| Stop input | 暂停本次水平移动输入。 | 布尔；默认 false；属于 Modes；显示条件：Technique = GodBridge |
+| Backwards | 向后退一步，保留左右移动。 | 布尔；默认 false；属于 Modes；显示条件：Technique = GodBridge |
+| Force sneak below count | 剩余方块少于此值时强制选择潜行。 | 数值；默认 3；0–10；步长 1；显示条件：Technique = GodBridge |
+| Sneak time | GodBridge 安全潜行持续的 tick 数。 | 区间；默认 1 至 1；1 至 10；步长 1；显示条件：Technique = GodBridge |
+| Breezily edge distance | 距离方块侧边达到阈值时切换横移方向，每次换向重新取值。 | 区间；默认 .45 至 .5；.25 至 .5；步长 .01；显示条件：Technique = Breezily |
+| Rotation style | 选用斜向、后向、常规或偏移瞄准。斜向移动时使用常规瞄准。 | 模式；默认 Diagonal；可选 Diagonal / Back / Normal / Offset；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Rotation offset | 从面中心移向最靠近玩家的位置，1 表示全部偏移。 | 数值；默认 .15；0–1；步长 .01；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 且 Rotation style = Offset |
+| Aim check | 要求视线命中目标支撑方块。 | 布尔；默认 true；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Strict aim check | 瞄准时同时要求命中指定的面。 | 布尔；默认 true；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Straight jump blocks | 直行时先在地面放置指定数量的方块再起跳。 | 数值；默认 0；0–3；步长 1；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Diagonal jump blocks | 斜行时先在地面放置指定数量的方块再起跳。 | 数值；默认 0；0–3；步长 1；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Straight air delay | 直行时从本轮首次找到目标到允许放置的 tick 数。 | 数值；默认 1；0–4；步长 1；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Diagonal air delay | 斜行时从本轮首次找到目标到允许放置的 tick 数。 | 数值；默认 1；0–4；步长 1；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Keep Y on right click | 仅在按住使用键时锁定高度。 | 布尔；默认 false；显示条件：Technique = HypixelKeepY 且 Show advanced 开启 |
+| Idle aim speed | 闲置时转回脚下的速度，单位为度每 tick。 | 数值；默认 100；1–180；步长 1；显示条件：Technique = HypixelKeepY |
+| Same Y | Off 随当前高度搭路，On 保持地面高度，Falling 按下落速度锁定高度，Hypixel 与 Hypixel2 按跳跃阶段调整落点。 | 模式；默认 Off；可选 Off / On / Falling / Hypixel / Hypixel2 |
+| Space climb | 按住跳跃键时允许向上搭路。 | 布尔；默认 false；显示条件：Same Y = On |
+| Tower | Watchdog 在静止按住跳跃时按腾空 tick 调整垂直速度。 | 模式；默认 None；可选 None / Watchdog |
+| Safe walk | Safe 使用原版潜行的边缘限位，On edge 在接近边缘时调整输入，None 关闭。 | 模式；默认 Safe；可选 None / Safe / On edge |
+| Distance | 触发边缘输入修正的距离，单位为格。 | 区间；默认 .1 至 .15；.05 至 .5；步长 .01；显示条件：Safe walk = On edge |
+| Keep | 边缘输入修正持续的 tick 数。 | 区间；默认 1 至 2；1 至 20；步长 1；显示条件：Safe walk = On edge |
+| On edge mode | Stop 停步，Invert 反向移动，Center 回到最近的安全中心。 | 模式；默认 Stop；可选 Stop / Invert / Center；显示条件：Safe walk = On edge |
+| On edge sneak | 触发边缘保护时潜行的 tick 数。 | 区间；默认 0 至 0；0 至 20；步长 1；显示条件：Safe walk = On edge |
+| On edge jump | 触发边缘保护时起跳。 | 布尔；默认 false；显示条件：Safe walk = On edge |
+| Swing | 控制挥手动画和挥手包，可分别对客户端或服务端隐藏。 | 模式；默认 Do not hide；可选 Do not hide / Hide for both / Hide for client / Hide for server |
+| Angle smooth | Linear 限制转速，Acceleration 限制角加速度，Sigmoid 在接近目标时逐渐减速。 | 模式；默认 Linear；可选 Linear / Acceleration / Sigmoid |
+| Horizontal turn speed | 水平转速范围，单位为度每 tick。 | 区间；默认 180 至 180；0 至 180；步长 .01；显示条件：Angle smooth = Linear |
+| Vertical turn speed | 垂直转速范围，单位为度每 tick。 | 区间；默认 180 至 180；0 至 180；步长 .01；显示条件：Angle smooth = Linear |
+| Sigmoid horizontal turn speed | 减速前的水平转速范围。 | 区间；默认 180 至 180；0 至 180；步长 .01；显示条件：Angle smooth = Sigmoid |
+| Sigmoid vertical turn speed | 减速前的垂直转速范围。 | 区间；默认 180 至 180；0 至 180；步长 .01；显示条件：Angle smooth = Sigmoid |
+| Slowdown sharpness | 控制转速随剩余角度变化的陡峭程度。 | 数值；默认 10；0–20；步长 .1；显示条件：Angle smooth = Sigmoid |
+| Half speed distance | 速度降为一半时剩余角度与 120 度的比值。 | 数值；默认 .3；0–1；步长 .01；显示条件：Angle smooth = Sigmoid |
+| Yaw acceleration | 水平角加速度范围。 | 区间；默认 20 至 25；1 至 180；步长 .01；显示条件：Angle smooth = Acceleration |
+| Pitch acceleration | 垂直角加速度范围。 | 区间；默认 20 至 25；1 至 180；步长 .01；显示条件：Angle smooth = Acceleration |
+| Acceleration error | 给角加速度加入随机比例误差。 | 布尔；默认 true；显示条件：Angle smooth = Acceleration |
+| Yaw error | 水平角加速度的比例误差上限。 | 数值；默认 .1；.01–1；步长 .01；显示条件：Angle smooth = Acceleration 且 Acceleration error 开启 |
+| Pitch error | 垂直角加速度的比例误差上限。 | 数值；默认 .1；.01–1；步长 .01；显示条件：Angle smooth = Acceleration 且 Acceleration error 开启 |
+| Constant error | 在角加速度之外叠加随机的绝对误差。 | 布尔；默认 true；显示条件：Angle smooth = Acceleration |
+| Constant yaw error | 水平绝对误差上限。 | 数值；默认 .1；.01–1；步长 .01；显示条件：Angle smooth = Acceleration 且 Constant error 开启 |
+| Constant pitch error | 垂直绝对误差上限。 | 数值；默认 .1；.01–1；步长 .01；显示条件：Angle smooth = Acceleration 且 Constant error 开启 |
+| Dynamic acceleration | 根据与放置面的距离和准星命中状态调整角加速度。 | 布尔；默认 false；显示条件：Angle smooth = Acceleration |
+| Distance factor | 距离对角加速度的影响系数。 | 数值；默认 -1.393；-2–2；步长 .001；显示条件：Angle smooth = Acceleration 且 Dynamic acceleration 开启 |
+| Yaw crosshair acceleration | 命中时的水平角加速度范围。 | 区间；默认 17 至 20；1 至 180；步长 .01；显示条件：Angle smooth = Acceleration 且 Dynamic acceleration 开启 |
+| Pitch crosshair acceleration | 命中时的垂直角加速度范围。 | 区间；默认 17 至 20；1 至 180；步长 .01；显示条件：Angle smooth = Acceleration 且 Dynamic acceleration 开启 |
+| Sigmoid deceleration | 接近目标时按 S 形曲线降低角加速度。 | 布尔；默认 false；显示条件：Angle smooth = Acceleration |
+| Deceleration slowdown sharpness | 角加速度减速曲线的陡峭程度。 | 数值；默认 10；0–20；步长 .1；显示条件：Angle smooth = Acceleration 且 Sigmoid deceleration 开启 |
+| Deceleration half speed distance | 角加速度减半时剩余角度与 120 度的比值。 | 数值；默认 .3；0–1；步长 .01；显示条件：Angle smooth = Acceleration 且 Sigmoid deceleration 开启 |
+| Movement correction | Off 保持原输入，Strict 使用请求方向，Silent 修正输入保持移动方向，Change look 同时改变镜头。 | 模式；默认 Silent；可选 Off / Strict / Silent / Change look |
+| Reset threshold | 回正时与镜头相差不超过此角度就释放旋转。 | 数值；默认 2；1–180；步长 1 |
+| Ticks until reset | 目标停止更新后开始回正前的保留时间。 | 数值；默认 5；1–30；步长 1 |
+| Consider inventory | 打开物品栏或容器界面时暂停搭路。 | 布尔；默认 false；显示条件：Show advanced 开启 |
+| Rotation variance | 按鼠标灵敏度步长对偏航角加入变化，设为 0 关闭。 | 数值；默认 .3；0–3；步长 .05 |
+| Sprint control | 在原版疾跑判断后应用搭路疾跑策略。 | 布尔；默认 false |
+| Sprint mode | 维持当前状态、强制疾跑、禁止疾跑或在 Keep Y 中配合放置和起跳切换疾跑。 | 模式；默认 Do not change；可选 Do not change / Force sprint / Force no sprint / Keep Y；显示条件：Sprint control 开启 |
+| Jump forward chance | 起跳沿移动方向施加疾跑冲量的概率。 | 数值；默认 100；0–100；步长 1；显示条件：Sprint control 开启 且 Sprint mode = Keep Y |
+| Max flick | 允许向移动方向转动的最大角度。 | 数值；默认 75；0–180；步长 1；显示条件：Sprint control 开启 且 Sprint mode = Keep Y |
+| Blink jump | 从起跳到交互前暂存发包，落地、位置修正或达到 329 毫秒时释放。 | 布尔；默认 true；显示条件：Show advanced 开启 且 Sprint control 开启 且 Sprint mode = Keep Y |
+| Acceleration | 按倍率修改水平速度。 | 布尔；默认 false；显示条件：Show advanced 开启 |
+| Speed multiplier | 水平速度的倍率。 | 数值；默认 .6；.1–3；步长 .01；显示条件：Show advanced 开启 且 Acceleration 开启 |
+| Acceleration only on ground | 仅在地面应用速度倍率。 | 布尔；默认 false；显示条件：Show advanced 开启 且 Acceleration 开启 |
+| Strafe | 沿移动输入方向设置水平速度。 | 布尔；默认 false；显示条件：Show advanced 开启 |
+| Speed | 固定水平速度，单位为格每 tick。 | 数值；默认 .247；0–5；步长 .001；显示条件：Show advanced 开启 且 Strafe 开启 |
+| Hypixel | 根据速度效果、连续移动时间和玩家 tick 调整横移速度。 | 布尔；默认 false；显示条件：Show advanced 开启 且 Strafe 开启 |
+| Strafe only on ground | 仅在地面应用横移速度。 | 布尔；默认 false；显示条件：Show advanced 开启 且 Strafe 开启 |
+| Strafe on jump | 起跳时根据移动方向单独设置水平速度。 | 布尔；默认 false；显示条件：Show advanced 开启 |
+| Straight speed | 直行起跳的速度范围。 | 区间；默认 .48 至 .49；.1 至 1；步长 .01；显示条件：Show advanced 开启 且 Strafe on jump 开启 |
+| Diagonal speed | 斜行起跳的速度范围。 | 区间；默认 .48 至 .49；.1 至 1；步长 .01；显示条件：Show advanced 开启 且 Strafe on jump 开启 |
+| Clutch | 靠近边缘时加快转向。脚下缺少支撑且预测有跌落危险时，临时加快补救放置并请求 Stuck 冻结。 | 布尔；默认 true；显示条件：Show advanced 开启 |
+| Clutch speed | 边缘补救时每 tick 可转动的角度。 | 数值；默认 90；1–180；步长 1；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Clutch distance | 触发补救转向的边缘距离。 | 数值；默认 .2；.05–.6；步长 .01；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Only stuck in essential | 开启后，仅在有放置目标且眼睛距离点击点不超过 5 格时请求 Stuck。关闭时找不到支撑也会请求冻结。 | 布尔；默认 false；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Clutch Eye Tick | 向前预测眼睛位置的 tick 数。预计距离支撑方块中心至少 4.5 格时触发补救。 | 数值；默认 2；1–20；步长 1；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Clutch Height Tick | 向前预测脚部高度的 tick 数。预计低于支撑方块底面时触发补救。 | 数值；默认 3；1–20；步长 1；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Clutch Ground Distance | 从玩家脚下向下检查的距离，单位为格。范围内有支撑时解除补救。 | 数值；默认 3；1–20；步长 1；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Clutch Stuck Time (s) | 单次补救的最长秒数。超时后释放冻结，重新获得支撑前不重复触发。 | 数值；默认 5.0；.5–30.0；步长 .5；显示条件：Show advanced 开启 且 Clutch 开启 |
+| Edge safety | 方块不足或转向尚未完成时在边缘潜行，并启用 GodBridge 安全动作。 | 布尔；默认 true |
+| Auto F5 | 自动切到第三人称后视角，关闭后恢复先前的视角。 | 布尔；默认 false |
+| Disable on death | 玩家死亡时自动关闭模块。 | 布尔；默认 true |
 
 ## Scaffold
 
-自动向脚下或边缘放置方块，支持搭高、向下搭路与跌落补救。非 On tick 模式的持续旋转以优先级 500 提交请求；Rotation Speed 为 0 时仍走原有平滑流程。On tick 的放置事务旋转保持原有流程。切换世界后旋转缓存为空时，Nearest/Hypixel 使用玩家当前视角作为计算起点。 LongJump 收集 motion 期间及使用物品的同一 tick 内暂停切槽和放置，避免打断连续使用或在 USE_ITEM 后插入 HELD_ITEM_CHANGE。
+自动向脚下或边缘放置方块，支持搭高、向下搭路与跌落补救。内置模式运行时屏蔽原版右键交互，防止手动使用与自动放置重复执行。非 On tick 模式的持续旋转以优先级 500 提交请求；Rotation Speed 为 0 时仍走原有平滑流程。On tick 的放置事务旋转保持原有流程。切换世界后旋转缓存为空时，Nearest/Hypixel 使用玩家当前视角作为计算起点。 LongJump 收集 motion 期间及使用物品的同一 tick 内暂停切槽和放置，避免打断连续使用或在 USE_ITEM 后插入 HELD_ITEM_CHANGE。
 
 源码：`src/main/java/cn/omix/module/impl/world/Scaffold.java`。
 

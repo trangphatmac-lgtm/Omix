@@ -30,7 +30,7 @@ public void onRotationRequest(RotationRequestEvent event) {
 | `yaw / pitch` | 目标角度，单位度；构建时复制数组内的值。必须为有限数值，不强制限制 pitch，以兼容 Derp 的非安全 pitch。 |
 | `priority` | 整数，数值越大越优先；相同时按 owner 的字符串自然顺序选择，避免依赖监听注册顺序。 |
 | `speed` | 默认 180；平滑时使用原有随机微调和鼠标灵敏度处理。未指定 instant 时，0 表示直接应用，正数表示平滑。负数及非有限数值无效。 |
-| `instant` | 可显式覆盖 speed 推导的模式。true 直接应用；false 始终使用原有 `speed + Math.random()` 平滑，包括速度为 0。Aura、Scaffold、ScaffoldX 显式使用 false，保留配置语义。 |
+| `instant` | 可显式覆盖 speed 推导的模式。true 直接应用；false 始终使用原有 `speed + Math.random()` 平滑，包括速度为 0。Aura、Scaffold 显式使用 false。ScaffoldX 自行计算平滑角度后使用 true。 |
 | `silent` | 默认 true，仅改变发送/渲染的旋转，不主动转动镜头；false 将请求控制的轴同步到镜头。 |
 | `movementCorrection` | 默认 None；可选 Silent、Strict、Prediction。它与 silent 独立：前者控制移动输入，后者控制镜头。 |
 | `axes` | 默认 BOTH；YAW_ONLY 保留镜头 pitch；PITCH_ONLY 从其他请求中选择优先级最高的 yaw 来源，没有来源则使用镜头 yaw。 |
@@ -52,7 +52,7 @@ public void onRotationRequest(RotationRequestEvent event) {
 | Derp | 900 | 立即应用，silent，无移动修正；Client Only 开启时不提交请求，仅通过 RenderRotationEvent 改变本地模型渲染。 |
 | AntiLava | 800 | 速度 180，移动修正跟随选项。 |
 | AutoBlockIn | 700 | 直接应用已平滑的角度，Silent 移动修正。 |
-| ScaffoldX | 600 | 速度、移动修正由模块提供。 |
+| ScaffoldX | 600 | 模块计算平滑、灵敏度步长与移动修正后直接应用。 |
 | Scaffold 持续旋转 | 500 | 速度、移动修正由模块提供。 |
 | ProjectileAura | 450 | 速度 180，静默、无移动修正；保留同一请求对象至下一次玩家更新，最多续交两个更新周期。执行前要求请求身份仍相同；交互期间临时应用已仲裁角度并在 finally 恢复镜头。 |
 | Aura | 400 | 速度、移动修正由模块提供。 |

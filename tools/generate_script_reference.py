@@ -65,7 +65,7 @@ for path in sorted((JAVA/'cn/omix/module/impl').rglob('*.java'), key=lambda p: p
     source=path.read_text(encoding='utf-8')
     if path.stem not in registered: continue
     name=path.stem
-    selector={'AutoTool':'Implementation','ChestESP':'Implementation','Chams':'Render Mode'}.get(name, 'Mode' if re.search(r'new\s+ModeValue\(\s*"Mode"',source) else 'Behavior')
+    selector={'AutoTool':'Implementation','ChestESP':'Implementation','Chams':'Render Mode','ScaffoldX':'Technique'}.get(name, 'Mode' if re.search(r'new\s+ModeValue\(\s*"Mode"',source) else 'Behavior')
     modes.append(dict(module=name,selector=selector,source=path.relative_to(ROOT).as_posix()))
 write(DOC/'mode-hosts.json',json_text(modes))
 # Export a directly installable skill: references travel with the SKILL.md.

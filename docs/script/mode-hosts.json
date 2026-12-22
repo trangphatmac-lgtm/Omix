@@ -551,7 +551,7 @@
   },
   {
     "module": "ScaffoldX",
-    "selector": "Mode",
+    "selector": "Technique",
     "source": "src/main/java/cn/omix/module/impl/world/ScaffoldX.java"
   },
   {

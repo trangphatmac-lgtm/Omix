@@ -1,6 +1,6 @@
 # 扩展现有模块的模式
 
-`modes.register("id", "Speed", "Script Hop")` 返回独立 ModeHandle。现有主 Mode 沿用原入口；AutoTool/ChestESP 使用 Implementation，Chams 使用 Render Mode；没有主模式的模块临时增加 Behavior，内置项 Built-in。生成的 mode-hosts.json 列出实际内置宿主；脚本注册的新模块应直接在自己的实现中管理模式，不作为其他脚本的宿主，以免卸载依赖后保留失效实例。
+`modes.register("id", "Speed", "Script Hop")` 返回独立 ModeHandle。现有主 Mode 沿用原入口；AutoTool/ChestESP 使用 Implementation，Chams 使用 Render Mode，ScaffoldX 使用 Technique；没有主模式的模块临时增加 Behavior，内置项 Built-in。生成的 mode-hosts.json 列出实际内置宿主；脚本注册的新模块应直接在自己的实现中管理模式，不作为其他脚本的宿主，以免卸载依赖后保留失效实例。
 
 切入脚本模式：调用内置 onDisable 并注销其事件，然后激活脚本模式。切回：停用脚本及其受管资源，再恢复内置 onEnable。模块的 enabled 表示用户开关，isNativeBehaviorActive 表示内置行为当前可运行。直接 Mixin 消费入口以此隔离内置逻辑。
 

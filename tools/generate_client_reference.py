@@ -124,6 +124,21 @@ def literal(value):
 
 def predicate(value, fields):
     value = compact(value).removeprefix("() -> ")
+    if fields.get("technique") == "Technique":
+        for method, condition in {
+            "normal": "Technique = Normal",
+            "sneakEnabled": "Technique = Normal 且 Sneak 开启",
+            "tellyEnabled": "Technique = Normal 且 Telly 开启",
+            "godBridge": "Technique = GodBridge",
+            "keepYAdvanced": "Technique = HypixelKeepY 且 Show advanced 开启",
+            "keepY": "Technique = HypixelKeepY",
+            "onEdge": "Safe walk = On edge",
+            "accelerated": "Angle smooth = Acceleration",
+            "dynamicAcceleration": "Angle smooth = Acceleration 且 Dynamic acceleration 开启",
+            "sigmoid": "Angle smooth = Sigmoid",
+            "keepSprint": "Sprint control 开启 且 Sprint mode = Keep Y",
+        }.items():
+            value = value.replace("this::" + method, condition).replace(method + "()", condition)
     value = re.sub(
         r'(\w+)\.isEnabled\("([^"\n]+)"\)',
         lambda m: fields.get(m[1], m[1]) + " 包含 " + m[2],

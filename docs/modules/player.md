@@ -212,7 +212,7 @@
 
 ## Stuck
 
-通过移动计算冻结或数据包处理使玩家短暂停留，也供 Criticals 与 Scaffold 调用。
+通过移动计算冻结或数据包处理使玩家短暂停留，也供 Criticals、Scaffold、ScaffoldX 和 AntiVoid 调用。搭路模块与 AntiVoid 同时请求冻结时，双方都释放后才恢复原来的模式和开关状态。
 
 源码：`src/main/java/cn/omix/module/impl/player/Stuck.java`。
 

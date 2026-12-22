@@ -3318,6 +3318,15 @@
 - `cn.omix.util.world.CombatDeathTracker` — `public List<String> drainDeaths()`
 - `cn.omix.util.world.CombatDeathTracker` — `public List<String> drainDeaths(Predicate<? super T> eligible)`
 - `cn.omix.util.world.CombatDeathTracker` — `public void clear()`
+- `cn.omix.util.world.ScaffoldClutch` — `cn.omix.util.world.ScaffoldClutch`
+- `cn.omix.util.world.ScaffoldClutch` — `public final class ScaffoldClutch implements IMinecraft`
+- `cn.omix.util.world.ScaffoldClutch` — `public ScaffoldClutch(Module owner, NumberValue eyeTicks, NumberValue heightTicks, NumberValue groundDistance, NumberValue stuckTime, BoolValue onlyEssential)`
+- `cn.omix.util.world.ScaffoldClutch` — `public boolean isActive()`
+- `cn.omix.util.world.ScaffoldClutch` — `public boolean isTimedOut()`
+- `cn.omix.util.world.ScaffoldClutch` — `public long getStartedAt()`
+- `cn.omix.util.world.ScaffoldClutch` — `public void update(boolean enabled, BlockPos support)`
+- `cn.omix.util.world.ScaffoldClutch` — `public void updateFreeze(Vec3d hit)`
+- `cn.omix.util.world.ScaffoldClutch` — `public void reset(boolean restoreStuck)`
 - `cn.omix.util.world.ScaffoldKeepYState` — `cn.omix.util.world.ScaffoldKeepYState`
 - `cn.omix.util.world.ScaffoldKeepYState` — `public final class ScaffoldKeepYState`
 - `cn.omix.util.world.ScaffoldKeepYState` — `public boolean update(boolean enabled, boolean jumpPressed, boolean sneakPressed, boolean onGround, double playerY)`

@@ -33,7 +33,9 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.HashSet;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -74,7 +76,7 @@ public final class Stuck extends Module {
     private String criticalsPreviousMode;
     private int criticalsPreviousStuckTick;
     private String activeMode = "Delay";
-    private boolean clutchFreezeOverride;
+    private final Set<Module> clutchOwners = new HashSet<>();
     private boolean clutchWasEnabled;
     private String clutchPreviousMode;
     private int clutchPreviousStuckTick;
@@ -213,7 +215,7 @@ public final class Stuck extends Module {
 
         switch (mode.getValue()) {
             case "Freeze" -> {
-                int waitTicks = criticalsWaitTicks != null && !clutchFreezeOverride
+                int waitTicks = criticalsWaitTicks != null && !isClutchFreezeActive()
                         ? criticalsWaitTicks : freezeTick.getValue().intValue();
                 if (stuckTick >= waitTicks) {
                     stuckTick = 0;
@@ -249,8 +251,9 @@ public final class Stuck extends Module {
         capturedPacket = null;
         pongQueue.clear();
         stuckTick = 0;
-        if (clutchFreezeOverride) {
-            endClutchFreeze(false);
+        if (isClutchFreezeActive()) {
+            clutchOwners.clear();
+            restoreClutchFreeze(false);
         } else {
             setEnabled(false);
         }
@@ -310,17 +313,16 @@ public final class Stuck extends Module {
         }
     }
 
-    public void beginClutchFreeze() {
-        // Scaffold takes ownership only after the combat override is restored.
+    /** Scaffold and AntiVoid can need the same freeze during a fall. */
+    public void beginClutchFreeze(Module owner) {
         endCriticalsFreeze(true);
-        if (!clutchFreezeOverride) {
-            clutchFreezeOverride = true;
+        if (clutchOwners.isEmpty()) {
             clutchWasEnabled = isNativeBehaviorActive();
             clutchPreviousMode = mode.getValue();
             clutchPreviousStuckTick = stuckTick;
             stuckTick = 0;
         }
-
+        clutchOwners.add(owner);
         mode.setValue("Freeze");
         if (isNativeBehaviorActive()) {
             syncMode();
@@ -331,7 +333,7 @@ public final class Stuck extends Module {
 
     /** Enter Freeze once; subsequent updates change timing without restarting it. */
     public void beginCriticalsFreeze(int ticks) {
-        if (mc.player == null || clutchFreezeOverride) return;
+        if (mc.player == null || isClutchFreezeActive()) return;
         if (!criticalsFreezeOverride) {
             criticalsFreezeOverride = true;
             criticalsWasEnabled = isNativeBehaviorActive();
@@ -371,23 +373,25 @@ public final class Stuck extends Module {
     }
 
     public boolean isClutchFreezeActive() {
-        return clutchFreezeOverride;
+        return !clutchOwners.isEmpty();
     }
 
-    public void endClutchFreeze(boolean restoreEnabledState) {
-        if (!clutchFreezeOverride) return;
+    public void endClutchFreeze(Module owner, boolean restoreEnabledState) {
+        if (clutchOwners.remove(owner) && clutchOwners.isEmpty()) {
+            restoreClutchFreeze(restoreEnabledState);
+        }
+    }
 
+    private void restoreClutchFreeze(boolean restoreEnabledState) {
         boolean shouldRemainEnabled = restoreEnabledState && clutchWasEnabled;
         if (!shouldRemainEnabled && isNativeBehaviorActive()) {
-            setEnabled(false);
+            super.setEnabled(false);
         }
 
         mode.setValue(clutchPreviousMode);
         if (shouldRemainEnabled && (mode.is("Freeze") || mode.is("Cancel"))) {
             stuckTick = clutchPreviousStuckTick;
         }
-        clutchFreezeOverride = false;
-
         if (shouldRemainEnabled) {
             if (isNativeBehaviorActive()) {
                 syncMode();

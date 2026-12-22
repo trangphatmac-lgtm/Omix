@@ -10,6 +10,8 @@ import cn.omix.event.impl.TickEvent;
 import cn.omix.event.impl.WorldEvent;
 import cn.omix.module.impl.player.ChestArua;
 import cn.omix.module.impl.world.BedBreaker;
+import cn.omix.module.impl.world.Scaffold;
+import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.util.player.chest.ChestScreenGuard;
 import cn.omix.util.IMinecraft;
 import cn.omix.util.Util;
@@ -115,10 +117,21 @@ public abstract class MixinMinecraftClient implements IMinecraft {
     }
 
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
-    private void omix$chestAruaManualUse(CallbackInfo ci) {
+    private void omix$manualUse(CallbackInfo ci) {
         if (instance == null || instance.getModuleManager() == null) return;
 
-        ChestArua chestArua = instance.getModuleManager().getModule(ChestArua.class);
+        // Both clicks and held use reach doItemUse. Keep the key state for Keep Y
+        // and let the scaffold modules place directly through interactBlock.
+        var modules = instance.getModuleManager();
+        Scaffold scaffold = modules.getModule(Scaffold.class);
+        ScaffoldX scaffoldX = modules.getModule(ScaffoldX.class);
+        if ((scaffold != null && scaffold.isNativeBehaviorActive())
+                || (scaffoldX != null && scaffoldX.isNativeBehaviorActive())) {
+            ci.cancel();
+            return;
+        }
+
+        ChestArua chestArua = modules.getModule(ChestArua.class);
         if (chestArua != null && chestArua.handleManualUse()) {
             ci.cancel();
         }

@@ -33,6 +33,7 @@ public final class ModeHost {
         return switch (module.getId()) {
             case "AutoTool", "ChestESP" -> "Implementation";
             case "Chams" -> "Render Mode";
+            case "ScaffoldX" -> "Technique";
             default -> module.getValues().stream().anyMatch(value -> value instanceof ModeValue && value.getName().equals("Mode")) ? "Mode" : "Behavior";
         };
     }

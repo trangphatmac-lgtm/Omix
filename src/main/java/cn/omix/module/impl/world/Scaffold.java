@@ -16,7 +16,6 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.move.LongJump;
-import cn.omix.module.impl.player.Stuck;
 import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
@@ -24,6 +23,7 @@ import cn.omix.util.Util;
 import cn.omix.util.misc.TimerUtil;
 import cn.omix.util.network.PacketUtil;
 import cn.omix.util.player.*;
+import cn.omix.util.world.ScaffoldClutch;
 import cn.omix.util.world.ScaffoldKeepYState;
 import cn.omix.util.world.ScaffoldMutex;
 import cn.omix.util.world.TellyRotationState;
@@ -41,7 +41,6 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -49,8 +48,6 @@ import net.minecraft.util.math.Vec3d;
 @Getter
 public class Scaffold extends Module {
     private static final double PLACEMENT_REACH = 4.5;
-    private static final double CLUTCH_REACH = 4.5;
-    private static final double ESSENTIAL_CLUTCH_TARGET_RANGE = 5.0;
 
     public static NumberValue delay = new NumberValue("Delay", 0, 0, 200, 10);
     private final ModeValue mode = new ModeValue("Mode", "Normal", "Normal", "Telly Bridge");
@@ -90,13 +87,13 @@ public class Scaffold extends Module {
     private final NumberValue clutchHeightTick = new NumberValue("Clutch Height Tick", 3, 1, 20, 1, clutch::getValue);
     private final NumberValue clutchGroundDistance = new NumberValue("Clutch Ground Distance", 3, 1, 20, 1, clutch::getValue);
     private final NumberValue clutchStuckTime = new NumberValue("Clutch Stuck Time (s)", 5.0F, .5F, 30.0F, .5F, clutch::getValue);
+    private final ScaffoldClutch clutchState = new ScaffoldClutch(this, clutchEyeTick, clutchHeightTick,
+            clutchGroundDistance, clutchStuckTime, onlyStuckInEssential);
     private final TimerUtil delayTimer = new TimerUtil();
     private final ScaffoldKeepYState keepYState = new ScaffoldKeepYState();
     private final TellyRotationState tellyRotationState = new TellyRotationState();
     private boolean canRotation;
     private boolean canPlace;
-    private boolean clutchActive;
-    private boolean clutchTimedOut;
     private boolean hypixelTowerActive;
     private boolean hypixelTowerGrounded;
     private boolean savedrayCast;
@@ -105,7 +102,6 @@ public class Scaffold extends Module {
     private float savedDelay;
     private float savedTellyTick;
     private String savedRotationMode;
-    private long clutchStartedAt;
     private double ncpTowerGround = Double.NaN;
     private double towerSpeedLimit = Double.POSITIVE_INFINITY;
     private double keepYCoord;
@@ -129,7 +125,7 @@ public class Scaffold extends Module {
         oldSlot = mc.player.getInventory().getSelectedSlot();
         canPlace = false;
         data = null;
-        resetClutchState();
+        clutchState.reset(true);
         resetTowerState();
     }
 
@@ -140,7 +136,6 @@ public class Scaffold extends Module {
         keepYState.reset();
         tellyRotationState.reset();
         stopClutch(true);
-        clutchTimedOut = false;
         resetTowerState();
 
         if (mc.player == null || mc.world == null) return;
@@ -180,7 +175,6 @@ public class Scaffold extends Module {
         keepYState.reset();
         tellyRotationState.reset();
         stopClutch(false);
-        clutchTimedOut = false;
         resetTowerState();
     }
 
@@ -238,7 +232,7 @@ public class Scaffold extends Module {
             case "Normal" -> canRotation = canPlace = true;
             case "Telly Bridge" -> canRotation = canPlace = Util.offGroundTicks >= tellyTick.getValue().intValue() || !MovementUtil.isMoving();
         }
-        tellyRotationState.update(rotationDirection.getValue(), mode.is("Telly Bridge"), clutchActive,
+        tellyRotationState.update(rotationDirection.getValue(), mode.is("Telly Bridge"), clutchState.isActive(),
                 canRotation, Util.offGroundTicks);
 
         if (!skipTowerPlacement && canPlace && data != null) {
@@ -577,6 +571,10 @@ public class Scaffold extends Module {
     }
 
     public PlaceInfo getBlockData(BlockPos belowBlockPos) {
+        return findBlockData(belowBlockPos, isDownwards(), keepYState.isActive());
+    }
+
+    public static PlaceInfo findBlockData(BlockPos belowBlockPos, boolean downwards, boolean fixedY) {
         if (mc.player == null || mc.world == null) return null;
         if (!mc.world.getBlockState(belowBlockPos).isAir()) return null;
 
@@ -590,7 +588,7 @@ public class Scaffold extends Module {
                 for (int sx = (x == 0 ? 1 : -1); sx <= 1; sx += 2) {
                     for (int sz = (z == 0 ? 1 : -1); sz <= 1; sz += 2) {
                         BlockPos blockPos = belowBlockPos.add(x * sx, 0, z * sz);
-                        SupportCandidate candidate = findSupport(blockPos, eye, reachSq);
+                        SupportCandidate candidate = findSupport(blockPos, eye, reachSq, downwards);
                         if (candidate != null && (best == null || candidate.distanceSq() < best.distanceSq())) {
                             best = candidate;
                         }
@@ -601,7 +599,7 @@ public class Scaffold extends Module {
 
         if (best != null) return best.placeInfo();
 
-        if (keepYState.isActive()) return null;
+        if (fixedY) return null;
 
         // During a fast ascent playerY - 1 can skip above the topmost support,
         // leaving an air layer between the requested placement and every block.
@@ -615,7 +613,8 @@ public class Scaffold extends Module {
             SupportCandidate candidate = findSupport(
                     new BlockPos(belowBlockPos.getX(), y, belowBlockPos.getZ()),
                     eye,
-                    reachSq
+                    reachSq,
+                    downwards
             );
             if (candidate != null) return candidate.placeInfo();
         }
@@ -628,12 +627,12 @@ public class Scaffold extends Module {
                 && !(state.getBlock() instanceof AbstractChestBlock<?>);
     }
 
-    private SupportCandidate findSupport(BlockPos placePos, Vec3d eye, double reachSq) {
+    private static SupportCandidate findSupport(BlockPos placePos, Vec3d eye, double reachSq, boolean downwards) {
         if (!mc.world.getBlockState(placePos).isAir()) return null;
 
         SupportCandidate best = null;
         for (Direction direction : Direction.values()) {
-            if (!isDownwards() && direction == Direction.UP) continue;
+            if (!downwards && direction == Direction.UP) continue;
 
             BlockPos neighborPos = placePos.offset(direction);
             if (!canUseSupport(mc.world.getBlockState(neighborPos))) continue;
@@ -688,143 +687,44 @@ public class Scaffold extends Module {
         return speed;
     }
 
+    public boolean isClutchActive() { return clutchState.isActive(); }
+    public boolean isClutchTimedOut() { return clutchState.isTimedOut(); }
+    public long getClutchStartedAt() { return clutchState.getStartedAt(); }
+
     private void updateClutch() {
-        if (!clutch.getValue()) {
-            stopClutch(true);
-            clutchTimedOut = false;
-            return;
-        }
-
-        boolean unsupported = isGroundBeyondClutchDistance();
-        if (!unsupported) {
-            stopClutch(true);
-            clutchTimedOut = false;
-            return;
-        }
-
-        if (clutchActive) {
-            long maxStuckNanos = (long) (clutchStuckTime.getValue().doubleValue() * 1_000_000_000.0);
-            if (System.nanoTime() - clutchStartedAt >= maxStuckNanos) {
-                stopClutch(true);
-                clutchTimedOut = true;
-                return;
+        boolean wasActive = clutchState.isActive();
+        clutchState.update(clutch.getValue(), data == null ? null : data.blockPos());
+        if (clutchState.isActive()) {
+            clutchState.updateFreeze(data == null ? null : getVec(data.blockPos(), data.facing()));
+            if (!wasActive) {
+                savedDelay = delay.getValue();
+                savedTellyTick = tellyTick.getValue();
+                savedRotationMode = rotationMode.getValue();
+                savedrayCast = rayCast.getValue();
+                savedrotationSpeed = rotationSpeed.getValue();
+                delay.setValue(0);
+                tellyTick.setValue(0);
+                rayCast.setValue(false);
+                rotationSpeed.setValue(180);
             }
-
             rotationMode.setValue("Nearest");
-            Stuck stuck = getModule(Stuck.class);
-            if (stuck != null) {
-                if (shouldUseClutchStuck()) {
-                    stuck.beginClutchFreeze();
-                } else {
-                    stuck.endClutchFreeze(true);
-                }
-            }
-            return;
+        } else if (wasActive) {
+            restoreClutchSettings();
         }
-
-        if (!clutchTimedOut && isPredictedClutchDanger()) {
-            startClutch();
-        }
-    }
-
-    private boolean isPredictedClutchDanger() {
-        FallingPlayer eyePrediction = new FallingPlayer(mc.player);
-        eyePrediction.calculate(clutchEyeTick.getValue().intValue());
-        Vec3d predictedEyePos = eyePrediction.getEyePos();
-
-        FallingPlayer heightPrediction = new FallingPlayer(mc.player);
-        heightPrediction.calculate(clutchHeightTick.getValue().intValue());
-        Vec3d predictedHeightPos = heightPrediction.getPos();
-
-        if (data == null) return true;
-
-        Vec3d supportCenter = new Vec3d(
-                data.blockPos().getX() + 0.5,
-                data.blockPos().getY() + 0.5,
-                data.blockPos().getZ() + 0.5
-        );
-        boolean tooFarFromSupport = predictedEyePos.distanceTo(supportCenter) >= CLUTCH_REACH;
-        boolean fallingBelowSupport = predictedHeightPos.y < data.blockPos().getY();
-        return tooFarFromSupport || fallingBelowSupport;
-    }
-
-    private boolean isGroundBeyondClutchDistance() {
-        Box box = mc.player.getBoundingBox();
-        int minX = MathHelper.floor(box.minX + 1.0E-6);
-        int maxX = MathHelper.floor(box.maxX - 1.0E-6);
-        int minZ = MathHelper.floor(box.minZ + 1.0E-6);
-        int maxZ = MathHelper.floor(box.maxZ - 1.0E-6);
-        int startY = MathHelper.floor(box.minY - 1.0E-6);
-
-        for (int y = startY;
-             y >= mc.world.getBottomY() && box.minY - (y + 1.0) <= clutchGroundDistance.getValue();
-             y--) {
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    BlockState state = mc.world.getBlockState(new BlockPos(x, y, z));
-                    if (!state.isReplaceable() && state.getFluidState().isEmpty()) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
-    private void startClutch() {
-        savedDelay = delay.getValue();
-        savedTellyTick = tellyTick.getValue();
-        savedRotationMode = rotationMode.getValue();
-        savedrayCast = rayCast.getValue();
-        savedrotationSpeed = rotationSpeed.getValue();
-        delay.setValue(0);
-        tellyTick.setValue(0);
-        rotationMode.setValue("Nearest");
-        rayCast.setValue(false);
-        rotationSpeed.setValue(180);
-        clutchStartedAt = System.nanoTime();
-        clutchActive = true;
-
-        Stuck stuck = getModule(Stuck.class);
-        if (stuck != null && shouldUseClutchStuck()) {
-            stuck.beginClutchFreeze();
-        }
-    }
-
-    private boolean shouldUseClutchStuck() {
-        if (!onlyStuckInEssential.getValue()) {
-            return true;
-        }
-        if (mc.player == null || data == null) {
-            return false;
-        }
-
-        Vec3d hitVec = getVec(data.blockPos(), data.facing());
-        return mc.player.getEyePos().squaredDistanceTo(hitVec)
-                <= ESSENTIAL_CLUTCH_TARGET_RANGE * ESSENTIAL_CLUTCH_TARGET_RANGE;
     }
 
     private void stopClutch(boolean restoreStuckState) {
-        if (!clutchActive) return;
+        if (clutchState.isActive()) restoreClutchSettings();
+        clutchState.reset(restoreStuckState);
+    }
 
-        clutchActive = false;
+    private void restoreClutchSettings() {
         delay.setValue(savedDelay);
         tellyTick.setValue(savedTellyTick);
         rotationMode.setValue(savedRotationMode);
         rayCast.setValue(savedrayCast);
         rotationSpeed.setValue(savedrotationSpeed);
         savedRotationMode = null;
-
-        Stuck stuck = getModule(Stuck.class);
-        if (stuck != null) {
-            stuck.endClutchFreeze(restoreStuckState);
-        }
-    }
-
-    private void resetClutchState() {
-        clutchActive = false;
-        clutchTimedOut = false;
-        clutchStartedAt = 0L;
     }
 
     public static boolean isDownwards() {

@@ -209,13 +209,17 @@ Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行
 
 ## AntiVoid
 
-在虚空上方跌落超过阈值时，按所选模式尝试救援。默认 Blink 保留移动包暂存保护；Motion、TP、Cubecraft 参考 Sigma 的移动事件实现，仅在垂直速度低于 -0.08 时累计下落距离，落地后归零，Fly 或飞行权限启用时暂停累计。新模式按当前世界最低高度检查下方碰撞，兼容负高度世界。关闭、切换模式、换世界或收到位置修正时清理保护状态。TP 在落地或脚下 0.001 方块内有碰撞时记录位置，没有有效记录时不传送。
+在虚空上方跌落超过阈值时，按所选模式尝试救援。除 Blink 外，仅在垂直速度低于 -0.08 时累计下落距离，落地后归零，Fly 或飞行权限启用时暂停累计。按当前世界最低高度检查下方碰撞，兼容负高度世界。关闭、切换模式或换世界时清理保护状态。默认收到位置修正时也会清理。TP 在落地或脚下 0.001 方块内有碰撞时记录位置，没有有效记录时不传送。
+
+Pearl 需要快捷栏中有末影珍珠。触发后临时使用 Stuck 的 Freeze 模式，在水平 64 格内搜索已加载的地表，按原版珍珠在三个方向上的随机偏移范围检查整条弹道。可能撞到方块侧面、落脚范围内有空隙或头部空间不足的路线会被跳过。冻结至少 1 tick 后，静默转头并在移动包发送前切栏投掷，随后立即切回原槽位。同一 tick 内已使用其他物品时会推迟投掷。同一次下落最多自动投掷一颗，飞行跟踪超时或收到空中位置修正也不会补扔。默认在投掷后每 10 tick 复查一次，预计能在受到虚空伤害前传送就释放冻结，时间不足则重新冻结。投掷前找不到安全落点或准备超时时会释放冻结。
 
 源码：`src/main/java/cn/omix/module/impl/move/AntiVoid.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Blink 暂存移动包；Motion 将本次移动及玩家垂直速度设为 0.1；TP 传送到最近记录的安全位置并取消本次移动；Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。 | 模式；默认 Blink；可选 Blink / Motion / TP / LookTP / Cubecraft |
+| Mode | Blink 暂存移动包。Motion 将本次移动及玩家垂直速度设为 0.1。TP 回到最近记录的安全位置，LookTP 通过 LookTP 模块返回该位置。Cubecraft 发送当前位置 X/Z、Y=3.2E7、未落地的位置包并关闭 Fly，在非 cubecraft.net 服务器或单人世界自动采用 Motion。Pearl 自动投掷末影珍珠自救。 | 模式；默认 Blink；可选 Blink / Motion / TP / LookTP / Cubecraft / Pearl |
+| Pearl Target | Fastest 优先选择飞行 tick 数最少的安全落点，Nearest 选择离自己最近的落点。Avoid Enemies 最大化落点到最近敌人的距离，Chase Enemies 最小化该距离。没有有效敌人时均采用 Fastest。 | 模式；默认 Fastest；可选 Fastest / Nearest / Avoid Enemies / Chase Enemies；显示条件：Mode = Pearl |
+| Stuck Until Ground | 投掷后保持 Stuck 的 Freeze 模式，直到落地或入水。开启后跳过每 10 tick 的时间判断，空中位置修正和飞行超时也不会提前解除冻结。 | 布尔；默认 false；显示条件：Mode = Pearl |
 | Distance | 触发保护的下降距离，单位方块。Blink 使用相对最后安全位置的高度差，其余模式使用累计下落距离；严格超过阈值时触发。 | 数值；默认 5.0；0.0–16.0；步长 0.5 |
 | Disabler While Scaffold | Scaffold 或 ScaffoldX 开启时暂停 AntiVoid 保护，释放其暂存的数据包并重置保护状态；搭路模块关闭后自动恢复保护。 | 布尔；默认 false |
 
