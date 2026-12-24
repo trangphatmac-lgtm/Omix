@@ -44,9 +44,9 @@ import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class Fly extends Module {
-    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "SentinelA", "SentinelC", "Grim", "NCP", "NCPSetback");
-    private final NumberValue horizontalSpeed = new NumberValue("Horizontal Speed", 3.5F, .1F, 10, .1F, () -> !mode.is("Grim") && !mode.is("NCP") && !mode.is("NCPSetback"));
-    private final NumberValue verticalSpeed = new NumberValue("Vertical Speed", .7F, .1F, 5, .1F, () -> !mode.is("Grim") && !mode.is("NCP") && !mode.is("NCPSetback"));
+    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "SentinelA", "SentinelC", "Grim", "NCP", "NCPSetback", "Rewound");
+    private final NumberValue horizontalSpeed = new NumberValue("Horizontal Speed", 3.5F, .1F, 10, .1F, () -> mode.is("Vanilla") || mode.is("SentinelA") || mode.is("SentinelC"));
+    private final NumberValue verticalSpeed = new NumberValue("Vertical Speed", .7F, .1F, 5, .1F, () -> mode.is("Vanilla") || mode.is("SentinelA") || mode.is("SentinelC"));
     private final NumberValue sentinelAMaxFlyTime = new NumberValue("Max Fly Time", 5000F, 0F, 20000F, 100F, () -> mode.is("SentinelA"));
     private final NumberValue sentinelARestartDelay = new NumberValue("Restart Delay", 200F, 0F, 5000F, 50F,
             () -> mode.is("SentinelA") && sentinelAMaxFlyTime.getValue() > 0F);
@@ -63,6 +63,32 @@ public final class Fly extends Module {
     private final NumberValue setbackSpeed = new NumberValue("NCPSetback Speed", 1F, .1F, 5F, .1F, () -> mode.is("NCPSetback"));
     private final NumberValue setbackDuration = new NumberValue("NCPSetback Duration", 3000F, 500F, 10000F, 100F, () -> mode.is("NCPSetback"));
     private final NumberValue setbackTimer = new NumberValue("NCPSetback Timer", 2F, 1F, 5F, .1F, () -> mode.is("NCPSetback"));
+    final NumberValue rewoundSpeed = new NumberValue("Rewound Speed", 1F, .5F, 5F, .05F, () -> mode.is("Rewound"));
+    final ModeValue rewoundDamage = new ModeValue("Rewound Damage", "Normal", () -> mode.is("Rewound"), "Normal", "Wait", "None");
+    final BoolValue rewoundTimer = new BoolValue("Rewound Timer", true, () -> mode.is("Rewound"));
+    final NumberValue rewoundTimerSpeed = new NumberValue("Rewound Timer Speed", 2F, .5F, 10F, .05F,
+            () -> mode.is("Rewound") && rewoundTimer.getValue());
+    final NumberValue rewoundTimerDuration = new NumberValue("Rewound Timer Duration", 500F, 5F, 2000F, 5F,
+            () -> mode.is("Rewound") && rewoundTimer.getValue());
+    final BoolValue rewoundDrop = new BoolValue("Rewound Drop", true, () -> mode.is("Rewound"));
+    final NumberValue rewoundDropSpeed = new NumberValue("Rewound Drop Speed", 4F, .5F, 10F, .1F,
+            () -> mode.is("Rewound") && rewoundDrop.getValue());
+    final BoolValue rewoundDisabler = new BoolValue("Rewound Disabler", true, () -> mode.is("Rewound"));
+    final BoolValue rewoundPearl = new BoolValue("Rewound Ender Pearl", true,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final BoolValue rewoundFireball = new BoolValue("Rewound Fireball", true,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final BoolValue rewoundPacket = new BoolValue("Rewound Packet", true,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final NumberValue rewoundHorizontal = new NumberValue("Rewound Horizontal Speed", 4F, .5F, 10F, .1F,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final NumberValue rewoundVertical = new NumberValue("Rewound Vertical Speed", 2F, .5F, 10F, .1F,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final BoolValue rewoundProgress = new BoolValue("Rewound Progress", true,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
+    final ModeValue rewoundBobbing = new ModeValue("Rewound Bobbing", "None", () -> mode.is("Rewound"),
+            "None", "Normal only", "Always");
+    private RewoundFlightMode rewound;
     private final GrimFlyState grim = new GrimFlyState();
     private final SentinelAFlyCycleState sentinelACycle = new SentinelAFlyCycleState();
     private final Object sentinelARestartOwner = new Object();
@@ -89,6 +115,7 @@ public final class Fly extends Module {
     public Fly() {
         super("Fly", Category.Move);
         mode.onChange((previous, current) -> {
+            stopRewound();
             resetGrim(true);
             cancelSentinelARestart();
             if (isEnabled() && mc.player != null
@@ -97,6 +124,7 @@ public final class Fly extends Module {
                 mc.player.setVelocity(0.0, velocity.y, 0.0);
             }
             resetNcp();
+            if (isNativeBehaviorActive() && mode.is("Rewound")) startRewound();
         });
         grimMode.onChange((previous, current) -> resetGrim(true));
     }
@@ -112,6 +140,7 @@ public final class Fly extends Module {
         }
         resetGrim(false);
         resetNcp();
+        if (mode.is("Rewound")) startRewound();
     }
 
     @Override
@@ -122,6 +151,10 @@ public final class Fly extends Module {
         resetGrim(true);
         resetNcp();
         instance.getPacketManager().getBlink().dispatch(this);
+        if (mode.is("Rewound")) {
+            stopRewound();
+            return;
+        }
         if (mc.player != null && (mode.is("NCP") || mode.is("NCPSetback"))) {
             Vec3d velocity = mc.player.getVelocity();
             mc.player.setVelocity(0.0, velocity.y, 0.0);
@@ -143,7 +176,7 @@ public final class Fly extends Module {
             }
             return;
         }
-        if (mode.is("NCP") || mode.is("NCPSetback")) return;
+        if (mode.is("NCP") || mode.is("NCPSetback") || mode.is("Rewound")) return;
 
         TPAura tpAura = getModule(TPAura.class);
         if (mode.is("SentinelA") && tpAura != null && tpAura.isBlinkAttackActive()) {
@@ -437,6 +470,38 @@ public final class Fly extends Module {
         cancelSentinelARestart();
         resetGrim(false);
         resetNcp();
+        if (rewound != null) setEnabled(false);
+    }
+
+    private void startRewound() {
+        // A live switch from SentinelA must release its hold before the new mode starts.
+        if (instance.getPacketManager() != null) instance.getPacketManager().getBlink().dispatch(this);
+        rewound = new RewoundFlightMode(this);
+        instance.getEventManager().register(rewound);
+        rewound.start();
+    }
+
+    private void stopRewound() {
+        if (rewound == null) return;
+        instance.getEventManager().unregister(rewound);
+        rewound.stop();
+        rewound = null;
+    }
+
+    public boolean receiveFlightPacket(Packet<?> packet) {
+        if (!isNativeBehaviorActive()) return false;
+        if (rewound != null) rewound.receive(packet);
+        return mode.is("Grim") && receiveGrimPacket(packet);
+    }
+
+    public boolean useRewoundBobbing() {
+        return rewound != null && rewound.bobbing();
+    }
+
+    public static boolean blocksRewoundInput() {
+        if (instance == null || instance.getModuleManager() == null) return false;
+        Fly fly = instance.getModuleManager().getModule(Fly.class);
+        return fly != null && fly.rewound != null && fly.rewound.blinking();
     }
 
     private void triggerSentinelARestart() {

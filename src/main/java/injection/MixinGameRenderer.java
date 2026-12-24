@@ -2,10 +2,13 @@ package injection;
 
 import cn.omix.event.impl.Render3DEvent;
 import cn.omix.event.impl.RenderFrameEvent;
+import cn.omix.module.impl.move.Fly;
+import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.player.Freecam;
 import cn.omix.module.impl.render.NoHurtCam;
 import cn.omix.module.impl.render.Zoom;
 import cn.omix.util.IMinecraft;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
@@ -99,5 +102,15 @@ public abstract class MixinGameRenderer implements IMinecraft {
         if (Freecam.isActive()) {
             ci.cancel();
         }
+    }
+
+    @ModifyExpressionValue(method = "bobView", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/network/ClientPlayerLikeState;lerpMovement(F)F"))
+    private float omix$rewoundBobbing(float movement) {
+        if (mc.getCameraEntity() != mc.player || instance == null || instance.getModuleManager() == null) return movement;
+        Fly fly = instance.getModuleManager().getModule(Fly.class);
+        if (fly != null && fly.useRewoundBobbing()) return 0.1F;
+        Speed speed = instance.getModuleManager().getModule(Speed.class);
+        return speed != null && speed.disableRewoundBobbing() ? 0F : movement;
     }
 }

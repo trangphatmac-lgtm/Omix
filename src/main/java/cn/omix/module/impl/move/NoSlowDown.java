@@ -9,15 +9,21 @@ import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
 import cn.omix.module.impl.player.AutoBlockIn;
+import cn.omix.module.impl.world.BedBreaker;
+import cn.omix.module.impl.world.GhostHand;
 import cn.omix.module.impl.world.Scaffold;
 import cn.omix.util.network.PacketUtil;
 import cn.omix.util.player.noslow.GrimNoSlowState;
 import cn.omix.util.player.noslow.GrimNoSlowPackets;
 import injection.accessor.LivingEntityAccessor;
+import net.minecraft.block.AbstractCauldronBlock;
+import net.minecraft.block.AbstractRedstoneGateBlock;
+import net.minecraft.block.FenceBlock;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
 import net.minecraft.item.*;
 import net.minecraft.network.listener.PacketListener;
@@ -26,6 +32,9 @@ import net.minecraft.network.packet.c2s.play.*;
 import net.minecraft.network.packet.s2c.common.*;
 import net.minecraft.network.packet.s2c.play.*;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.item.consume.UseAction;
 import net.minecraft.registry.tag.ItemTags;
 
@@ -121,7 +130,8 @@ public class NoSlowDown extends Module implements GrimNoSlowState.Host {
             return;
         }
         if (mode.is("Rewound")) {
-            holdingOutgoing = true;
+            if (rewoundInteractionTarget()) releaseAlternate();
+            else holdingOutgoing = true;
         } else if (mode.is("Swap")) {
             if (swapTiming.is("Constant")) swapSelectedSlot();
             else if (swapTiming.is("Blink")) {
@@ -137,6 +147,30 @@ public class NoSlowDown extends Module implements GrimNoSlowState.Host {
                 holdingIncoming = true;
             }
         }
+    }
+
+    /** Only suppress an unheld sword click. A held use key must still open the targeted chest. */
+    public boolean blockRewoundUse() {
+        if (!isNativeBehaviorActive() || !mode.is("Rewound") || !context() || mc.currentScreen != null
+                || mc.player.hasVehicle() || !mc.player.getMainHandStack().isIn(ItemTags.SWORDS)) return false;
+        if (rewoundInteractionTarget()) {
+            releaseAlternate();
+            return !mc.options.useKey.isPressed();
+        }
+        holdingOutgoing = true;
+        return false;
+    }
+
+    private boolean rewoundInteractionTarget() {
+        if (mc.crosshairTarget == null || BedBreaker.blocksBreakingInput()) return false;
+        if (mc.interactionManager != null && mc.interactionManager.isBreakingBlock()) return true;
+        if (mc.crosshairTarget instanceof EntityHitResult hit) return hit.getEntity() instanceof VillagerEntity;
+        if (mc.player.isSneaking() || !(mc.crosshairTarget instanceof BlockHitResult hit)
+                || hit.getType() != HitResult.Type.BLOCK) return false;
+        var pos = hit.getBlockPos();
+        var state = mc.world.getBlockState(pos);
+        return getModule(GhostHand.class).isInteractable(state, pos) || state.getBlock() instanceof FenceBlock
+                || state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof AbstractRedstoneGateBlock;
     }
 
     @EventTarget
@@ -237,7 +271,7 @@ public class NoSlowDown extends Module implements GrimNoSlowState.Host {
         if (packet instanceof UpdateSelectedSlotC2SPacket) return mode.is("Rewound");
         return packet instanceof HandSwingC2SPacket || packet instanceof PlayerInteractEntityC2SPacket
                 || packet instanceof PlayerInteractBlockC2SPacket
-                || packet instanceof PlayerInteractItemC2SPacket && mode.is("Legit");
+                || packet instanceof PlayerInteractItemC2SPacket && (mode.is("Legit") || mode.is("Rewound"));
     }
 
     private void swapSelectedSlot() {

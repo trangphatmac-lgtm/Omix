@@ -1423,11 +1423,36 @@
 - `cn.omix.util.move.RewoundFlagDisableState` — `public boolean isWaitingReEnable()`
 - `cn.omix.util.move.RewoundFlagDisableState` — `public boolean onFlag(long nowMs, long disableDurationMs)`
 - `cn.omix.util.move.RewoundFlagDisableState` — `public boolean shouldReEnable(long nowMs, long disableDurationMs)`
+- `cn.omix.util.move.RewoundGame` — `cn.omix.util.move.RewoundGame`
+- `cn.omix.util.move.RewoundGame.Message` — `public Id<Message> getId()`
+- `cn.omix.util.move.RewoundMovement` — `cn.omix.util.move.RewoundMovement`
+- `cn.omix.util.move.RewoundMovement` — `public final class RewoundMovement implements IMinecraft`
+- `cn.omix.util.move.RewoundMovement` — `public static double baseSpeed()`
+- `cn.omix.util.move.RewoundMovement` — `public static double calculateFriction(double lastDistance, double baseSpeed)`
+- `cn.omix.util.move.RewoundMovement` — `public static boolean overVoid(Box feet)`
 - `cn.omix.util.move.RewoundSpeedMode` — `cn.omix.util.move.RewoundSpeedMode`
 - `cn.omix.util.move.RewoundSpeedMode` — `public final class RewoundSpeedMode implements IMinecraft`
 - `cn.omix.util.move.RewoundSpeedMode` — `public void reset()`
 - `cn.omix.util.move.RewoundSpeedMode` — `public void damaged()`
 - `cn.omix.util.move.RewoundSpeedMode` — `public void move(MoveEvent event, boolean restricted, boolean lowHop, boolean collisionPrediction, double damageBoost)`
+- `cn.omix.util.move.RewoundSpeedMode` — `public void move(MoveEvent event, boolean restricted, boolean lowHop, boolean collisionPrediction, double damageBoost, double disablerSpeed)`
+- `cn.omix.util.move.RewoundTracker` — `cn.omix.util.move.RewoundTracker`
+- `cn.omix.util.move.RewoundTracker` — `public final class RewoundTracker implements IMinecraft`
+- `cn.omix.util.move.RewoundTracker` — `public RewoundTracker()`
+- `cn.omix.util.move.RewoundTracker` — `public static long now()`
+- `cn.omix.util.move.RewoundTracker` — `public double lastDistance()`
+- `cn.omix.util.move.RewoundTracker` — `public double lastGroundY()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean isBedWars()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean canSelfDamage()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean active()`
+- `cn.omix.util.move.RewoundTracker` — `public void activate()`
+- `cn.omix.util.move.RewoundTracker` — `public float progress()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean canBoostSpeed()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean strafeCancelled()`
+- `cn.omix.util.move.RewoundTracker` — `public double direction()`
+- `cn.omix.util.move.RewoundTracker` — `public void pearlThrown()`
+- `cn.omix.util.move.RewoundTracker` — `public boolean reserveDamagePackets(int count)`
+- `cn.omix.util.move.RewoundTracker` — `public boolean receive(Packet<?> packet)`
 - `cn.omix.util.move.TimerBalance` — `cn.omix.util.move.TimerBalance`
 - `cn.omix.util.move.TimerBalance` — `public final class TimerBalance`
 - `cn.omix.util.move.TimerBalance` — `public static final Color PANEL`

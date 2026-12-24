@@ -13,6 +13,7 @@ import cn.omix.module.impl.exploits.disabler.MinibloxDisabler;
 import cn.omix.ui.clickgui.ClickGuiScreen;
 import cn.omix.ui.font.FontManager;
 import cn.omix.util.IMinecraft;
+import cn.omix.util.move.RewoundTracker;
 import cn.omix.util.render.Render2D;
 import cn.omix.util.render.Render3D;
 import me.ksyz.accountmanager.AccountManager;
@@ -47,6 +48,7 @@ public class Client implements IMinecraft {
     private FriendManager friendManager;
     private FontManager fontManager;
     private PacketManager packetManager;
+    private RewoundTracker rewoundTracker;
     private ClickGuiScreen clickGuiScreen;
 
     public void init() {
@@ -61,6 +63,8 @@ public class Client implements IMinecraft {
         Render3D.init();
         cn.omix.util.sigma.SigmaWorldRender.init();
         eventManager = new EventManager();
+        rewoundTracker = new RewoundTracker();
+        eventManager.register(rewoundTracker);
         fisProxyManager = new FisProxyManager(Path.of(name, "fisproxy.json"));
         Path aiHome = mc.runDirectory.toPath().resolve(name).resolve("ai").resolve("home");
         llmConfigManager = new cn.omix.util.llm.LlmConfigManager(aiHome);

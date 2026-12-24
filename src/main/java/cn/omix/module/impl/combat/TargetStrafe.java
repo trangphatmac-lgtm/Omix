@@ -90,7 +90,7 @@ public final class TargetStrafe extends Module {
     @EventTarget
     @EventPriority(101)
     public void onMove(MoveEvent event) {
-        // Speed's OldNCP and Rewound modes set the final horizontal movement at priority 100.
+        // Run after Speed's Rewound (1) and OldNCP (100) handlers so we preserve their horizontal speed.
         if (event.getType() != MovementType.SELF || mc.player == null || mc.options == null || check()) return;
 
         if (auto3rdPerson.getValue()) {

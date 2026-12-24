@@ -11,6 +11,7 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.player.Stuck;
 import cn.omix.module.impl.move.Fly;
+import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.world.BedBreaker;
 import cn.omix.module.impl.world.Scaffold;
 import cn.omix.module.impl.world.ScaffoldX;
@@ -227,7 +228,8 @@ public final class Criticals extends Module {
     public void onRewoundMotion(MotionEvent event) {
         if (!mode.is("Rewound") || !event.isPre() || mc.player == null) return;
         Fly fly = getModule(Fly.class);
-        if (fly != null && fly.isEnabled()) {
+        Speed speed = getModule(Speed.class);
+        if ((fly != null && fly.isEnabled()) || (speed != null && speed.isEnabled())) {
             rewound.reset();
             return;
         }

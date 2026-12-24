@@ -33,8 +33,12 @@ public abstract class MixinPacketApplyBatcherEntry<T extends PacketListener> imp
                 ci.cancel();
                 return;
             }
+            if (instance.getRewoundTracker().receive(packet)) {
+                ci.cancel();
+                return;
+            }
+            Fly flight = instance.getModuleManager().getModule(Fly.class);
+            if (flight != null && flight.receiveFlightPacket(packet)) ci.cancel();
         }
-        var fly = Fly.activeGrim();
-        if (fly != null && fly.receiveGrimPacket(packet)) ci.cancel();
     }
 }

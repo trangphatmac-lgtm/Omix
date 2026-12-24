@@ -18,6 +18,7 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.combat.Aura;
 import cn.omix.module.impl.combat.Velocity;
+import cn.omix.module.impl.player.Freecam;
 import cn.omix.module.impl.world.Scaffold;
 import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.module.value.impl.BoolValue;
@@ -83,6 +84,11 @@ public class Speed extends Module {
             () -> mode.is("Rewound") && rewoundLowHop.getValue());
     private final KeyValue rewoundLowHopDisableKey = new KeyValue("Rewound Lowhop Disable Key", 0,
             () -> mode.is("Rewound") && rewoundLowHop.getValue());
+    private final BoolValue rewoundDisableBobbing = new BoolValue("Rewound Disable View Bobbing", true,
+            () -> mode.is("Rewound") && rewoundLowHop.getValue());
+    private final BoolValue rewoundDisabler = new BoolValue("Rewound Disabler", false, () -> mode.is("Rewound"));
+    private final NumberValue rewoundDisablerSpeed = new NumberValue("Rewound Disabler Speed", 1F, .5F, 10F, .1F,
+            () -> mode.is("Rewound") && rewoundDisabler.getValue());
 
     private String activeMode;
     private int airTicks;
@@ -146,8 +152,8 @@ public class Speed extends Module {
         if (activeMode == null) return;
         if (!shouldPauseForFlight()) stopMode(activeMode);
         resetAddedModes();
+        if (!"Rewound".equals(activeMode)) resetPredictionTimer();
         activeMode = null;
-        resetPredictionTimer();
         rotated = false;
         lastPredictionMode = null;
     }
@@ -329,7 +335,10 @@ public class Speed extends Module {
             return;
         }
         if (mode.is("Rewound")) {
-            if (mc.player != null && !mc.player.isTouchingWater() && !mc.player.isInLava()
+            if (event.isJumping() && (event.getForward() != 0 || event.getStrafe() != 0)
+                    && mc.player != null && !Freecam.isActive() && mc.getCameraEntity() == mc.player
+                    && (!mc.player.getAbilities().allowFlying || mc.player.isOnGround())
+                    && !mc.player.isTouchingWater() && !mc.player.isInLava()
                     && !isSpeedTowering() && !isFlyActive()) {
                 event.setJumping(false);
             }
@@ -520,23 +529,40 @@ public class Speed extends Module {
             boolean timerAllowed = oldNcp.move(event);
             if (timerAllowed && oldNcpTimer.getValue()) TimerSpeedUtil.setTemporaryOverride(this, 1.2F);
             else TimerSpeedUtil.clearTemporaryOverride(this);
-        } else if (mode.is("Rewound")) {
-            if (isFlyActive()) {
-                rewound.reset();
-                TimerSpeedUtil.clearTemporaryOverride(this);
-                return;
-            }
-            boolean restricted = mc.player.isTouchingWater() || mc.player.isInLava()
-                    || mc.player.isClimbing() || mc.player.isSpectator() || isInCobweb() || isSpeedTowering();
-            boolean lowHop = rewoundLowHop.getValue() && !KeyUtil.isPressed(rewoundLowHopDisableKey.getValue(),
-                    key -> InputUtil.isKeyPressed(mc.getWindow(), key),
-                    button -> GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), button) == GLFW.GLFW_PRESS);
-            rewound.move(event, restricted, lowHop, rewoundCollisionPrediction.getValue(),
-                    rewoundDamageBoost.getValue());
-            if (restricted || !MovementUtil.isMoving() || mc.player.age < 7)
-                TimerSpeedUtil.clearTemporaryOverride(this);
-            else TimerSpeedUtil.setTemporaryOverride(this, rewoundTimer.getValue());
         }
+    }
+
+    @EventTarget
+    @EventPriority(1)
+    public void onRewoundMove(MoveEvent event) {
+        if (!mode.is("Rewound") || event.getType() != MovementType.SELF || mc.player == null || mc.world == null
+                || !syncMode()) return;
+        if (event.isCancelled() || instance.getRewoundTracker().strafeCancelled() || isFlyActive()) {
+            rewound.reset();
+            TimerSpeedUtil.clearTemporaryOverride(this);
+            return;
+        }
+        boolean restricted = mc.player.isTouchingWater() || mc.player.isInLava()
+                || mc.player.isClimbing() || mc.player.isSpectator() || isInCobweb() || isSpeedTowering();
+        rewound.move(event, restricted, isRewoundLowHopActive(), rewoundCollisionPrediction.getValue(),
+                rewoundDamageBoost.getValue(), rewoundDisabler.getValue() ? rewoundDisablerSpeed.getValue() : 0.0);
+        float timer = rewoundTimer.getValue();
+        if (timer == 1.0F || restricted || !MovementUtil.isMoving() || mc.player.age < 7) {
+            TimerSpeedUtil.clearTemporaryOverride(this);
+        } else {
+            TimerSpeedUtil.setTemporaryOverride(this, timer);
+        }
+    }
+
+    private boolean isRewoundLowHopActive() {
+        return rewoundLowHop.getValue() && !KeyUtil.isPressed(rewoundLowHopDisableKey.getValue(),
+                key -> InputUtil.isKeyPressed(mc.getWindow(), key),
+                button -> GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), button) == GLFW.GLFW_PRESS);
+    }
+
+    public boolean disableRewoundBobbing() {
+        return isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
+                && rewoundDisableBobbing.getValue() && isRewoundLowHopActive();
     }
 
     private void updateAddedModes() {
@@ -745,7 +771,7 @@ public class Speed extends Module {
         // Preserve flight velocity when suspending Speed.
         if (nextMode != null) stopMode(activeMode);
         resetAddedModes();
-        resetPredictionTimer();
+        if (!"Rewound".equals(activeMode)) resetPredictionTimer();
         rotated = false;
         lastPredictionMode = null;
         activeMode = nextMode;

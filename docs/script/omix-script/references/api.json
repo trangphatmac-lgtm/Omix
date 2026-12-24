@@ -11133,6 +11133,60 @@
     "line": 34
   },
   {
+    "owner": "cn.omix.util.move.RewoundGame",
+    "name": "RewoundGame",
+    "signature": "cn.omix.util.move.RewoundGame",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/move/RewoundGame.java"
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundGame.Message",
+    "name": "getId",
+    "signature": "public Id<Message> getId()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundGame.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundMovement",
+    "name": "RewoundMovement",
+    "signature": "cn.omix.util.move.RewoundMovement",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/move/RewoundMovement.java"
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundMovement",
+    "name": "IMinecraft",
+    "signature": "public final class RewoundMovement implements IMinecraft",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundMovement.java",
+    "line": 8
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundMovement",
+    "name": "baseSpeed",
+    "signature": "public static double baseSpeed()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundMovement.java",
+    "line": 11
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundMovement",
+    "name": "calculateFriction",
+    "signature": "public static double calculateFriction(double lastDistance, double baseSpeed)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundMovement.java",
+    "line": 16
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundMovement",
+    "name": "overVoid",
+    "signature": "public static boolean overVoid(Box feet)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundMovement.java",
+    "line": 24
+  },
+  {
     "owner": "cn.omix.util.move.RewoundSpeedMode",
     "name": "RewoundSpeedMode",
     "signature": "cn.omix.util.move.RewoundSpeedMode",
@@ -11153,7 +11207,7 @@
     "signature": "public void reset()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/move/RewoundSpeedMode.java",
-    "line": 21
+    "line": 17
   },
   {
     "owner": "cn.omix.util.move.RewoundSpeedMode",
@@ -11161,7 +11215,7 @@
     "signature": "public void damaged()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/move/RewoundSpeedMode.java",
-    "line": 29
+    "line": 23
   },
   {
     "owner": "cn.omix.util.move.RewoundSpeedMode",
@@ -11169,7 +11223,150 @@
     "signature": "public void move(MoveEvent event, boolean restricted, boolean lowHop, boolean collisionPrediction, double damageBoost)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/move/RewoundSpeedMode.java",
-    "line": 33
+    "line": 27
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundSpeedMode",
+    "name": "move",
+    "signature": "public void move(MoveEvent event, boolean restricted, boolean lowHop, boolean collisionPrediction, double damageBoost, double disablerSpeed)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundSpeedMode.java",
+    "line": 32
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "RewoundTracker",
+    "signature": "cn.omix.util.move.RewoundTracker",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java"
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "IMinecraft",
+    "signature": "public final class RewoundTracker implements IMinecraft",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 23
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "RewoundTracker",
+    "signature": "public RewoundTracker()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 36
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "now",
+    "signature": "public static long now()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 40
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "lastDistance",
+    "signature": "public double lastDistance()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 41
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "lastGroundY",
+    "signature": "public double lastGroundY()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 42
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "isBedWars",
+    "signature": "public boolean isBedWars()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 43
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "canSelfDamage",
+    "signature": "public boolean canSelfDamage()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 44
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "active",
+    "signature": "public boolean active()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 45
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "activate",
+    "signature": "public void activate()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 46
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "progress",
+    "signature": "public float progress()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 47
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "canBoostSpeed",
+    "signature": "public boolean canBoostSpeed()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 48
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "strafeCancelled",
+    "signature": "public boolean strafeCancelled()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 77
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "direction",
+    "signature": "public double direction()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 79
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "pearlThrown",
+    "signature": "public void pearlThrown()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 106
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "reserveDamagePackets",
+    "signature": "public boolean reserveDamagePackets(int count)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 119
+  },
+  {
+    "owner": "cn.omix.util.move.RewoundTracker",
+    "name": "receive",
+    "signature": "public boolean receive(Packet<?> packet)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/move/RewoundTracker.java",
+    "line": 129
   },
   {
     "owner": "cn.omix.util.move.TimerBalance",

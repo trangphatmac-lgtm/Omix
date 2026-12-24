@@ -7,6 +7,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ClientPlayerEntity.class)
 public interface ClientPlayerEntityAccessor {
+    @Accessor("ticksSinceLastPositionPacketSent")
+    void omix$setPositionPacketTicks(int ticks);
+
     @Accessor("lastYClient")
     double omix$getLastYClient();
 

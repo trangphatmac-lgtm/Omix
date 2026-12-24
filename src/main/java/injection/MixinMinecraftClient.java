@@ -4,6 +4,7 @@ import cn.omix.util.ai.AiContainerTools;
 import cn.omix.Client;
 import cn.omix.event.impl.RotationAppliedEvent;
 import cn.omix.event.impl.HandleInputEvent;
+import cn.omix.module.impl.move.Fly;
 import cn.omix.module.impl.move.NoSlowDown;
 import net.minecraft.entity.player.PlayerInventory;
 import cn.omix.event.impl.TickEvent;
@@ -108,12 +109,12 @@ public abstract class MixinMinecraftClient implements IMinecraft {
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
     private void omix$bedBreakerAttack(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
-        if (BedBreaker.blocksBreakingInput()) cir.setReturnValue(false);
+        if (Fly.blocksRewoundInput() || BedBreaker.blocksBreakingInput()) cir.setReturnValue(false);
     }
 
     @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
     private void omix$bedBreakerBreaking(boolean breaking, CallbackInfo ci) {
-        if (BedBreaker.blocksBreakingInput()) ci.cancel();
+        if (Fly.blocksRewoundInput() || BedBreaker.blocksBreakingInput()) ci.cancel();
     }
 
     @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
@@ -123,6 +124,11 @@ public abstract class MixinMinecraftClient implements IMinecraft {
         // Both clicks and held use reach doItemUse. Keep the key state for Keep Y
         // and let the scaffold modules place directly through interactBlock.
         var modules = instance.getModuleManager();
+        NoSlowDown noSlow = modules.getModule(NoSlowDown.class);
+        if (Fly.blocksRewoundInput() || noSlow != null && noSlow.blockRewoundUse()) {
+            ci.cancel();
+            return;
+        }
         Scaffold scaffold = modules.getModule(Scaffold.class);
         ScaffoldX scaffoldX = modules.getModule(ScaffoldX.class);
         if ((scaffold != null && scaffold.isNativeBehaviorActive())

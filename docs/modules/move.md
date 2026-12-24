@@ -43,7 +43,7 @@
 
 ## NoSlowDown
 
-使用物品时控制移动减速，可保持疾跑。Grim Full 参考提供的 NoSlow 逆向模型及共享队列策略，保留实际使用手，通过使用状态确认、接收包缓冲和移动包边界恢复；支持食物、饮用药水、弓及未蓄能弩。主副手长按可连续食用，每次完整回放物品栏同步后自动开始下一次；位置纠正及时处理。Grim Full 使用期间锁定快捷栏，双手均为消耗品、已蓄能弩、方块交互和不支持的物品保留原版减速。详见 [Grim Full 实现与验证说明](noslow-grim.md)。Rewound 在持续使用物品时取消减速，短暂暂存快捷栏切换、挥手与交互包，在本次移动包之后按顺序发出。Swap 在开始使用时向服务器发送备用槽位与原槽位切换；可选择仅首次、持续使用每 tick，或每 tick 切换并暂存交互包到移动包之后。Legit 保留原版使用减速，按 Blink Ticks 周期暂存客户端移动/交互及非关键接收包，再按顺序恢复。三种新模式均在停用、切换模式、离开世界或使用结束时清理待发/待收包；跨世界包直接丢弃。旧版参考实现以剑格挡为主，1.21.11 原版剑没有持续使用动作，因此触发条件改为当前版本的实际持续使用物品；Swap 的剑限定仅对提供持续使用动作的剑生效。
+使用物品时控制移动减速，可保持疾跑。Grim Full 参考提供的 NoSlow 逆向模型及共享队列策略，保留实际使用手，通过使用状态确认、接收包缓冲和移动包边界恢复；支持食物、饮用药水、弓及未蓄能弩。主副手长按可连续食用，每次完整回放物品栏同步后自动开始下一次；位置纠正及时处理。Grim Full 使用期间锁定快捷栏，双手均为消耗品、已蓄能弩、方块交互和不支持的物品保留原版减速。详见 [Grim Full 实现与验证说明](noslow-grim.md)。Rewound 在持续使用物品时取消减速，短暂暂存快捷栏切换、挥手与交互包，在本次移动包之后按顺序发出。持剑对准箱子等交互目标时优先处理原版交互，按使用键可直接操作，不要求同时按攻击键。Swap 在开始使用时向服务器发送备用槽位与原槽位切换；可选择仅首次、持续使用每 tick，或每 tick 切换并暂存交互包到移动包之后。Legit 保留原版使用减速，按 Blink Ticks 周期暂存客户端移动/交互及非关键接收包，再按顺序恢复。三种新模式均在停用、切换模式、离开世界或使用结束时清理待发/待收包；跨世界包直接丢弃。旧版参考实现以剑格挡为主，1.21.11 原版剑没有持续使用动作，因此持续使用的判断沿用当前版本的实际使用状态；Swap 的剑限定仅对提供持续使用动作的剑生效。
 
 源码：`src/main/java/cn/omix/module/impl/move/NoSlowDown.java`。
 
@@ -89,7 +89,7 @@
 
 ## Speed
 
-提供地面加速、连续跳跃、预测与定时器等移动加速实现；模式按源码中的具体移动流程执行。Prediction 旋转以优先级 100 提交并立即应用，使用 Prediction 移动修正。HypixelPrediction 移植 AmunixNext HypixelSpeed：移动时默认需按住跳跃键，自动连续跳跃，并循环使用 1.00、0.85、0.70、0.63、0.55、1.70、1.52、1.50、1.47、1.44 倍时钟，每 tick 前进一步，落地不重启循环。停止移动、松开所需跳跃键或 Velocity 主动减速攻击期间恢复 1x 并重置循环；本项目没有原版 Hypixel.handleVelocity，暂停适配为原生 Velocity.isAttacking()（Reduce / Heypixel Reduce）。旋转按方向键计算 yaw，空中减 45°，保留旋转管理器上一组 pitch，并使用 Silent 移动修正；通常优先级 100，Aura 有目标且在地面时为 450。Scaffold/ScaffoldX 开启时只暂停该旋转，自动跳跃与时钟循环仍按参考实现执行；Velocity 暂停也仅影响时钟。切模式、关闭或切换世界时清理循环、时钟与该模式旋转请求。OldNCP 移植 LiquidBounce 的 Rewound 阶段速度：落地以 0.407 加跳跃效果起跳，碰墙或收到位置修正后恢复基础速度，台阶和连续跳跃调整水平速度。Rewound 移植 openadjust 的离地 tick 速度与实际位移摩擦公式：默认 1.1 倍时钟，受击速度包后的 500 毫秒可在首个空中 tick 加速；可选低跳与前方碰撞/悬空预测。原项目的 Rewound Disabler 活跃计时器、完整模拟玩家及视角抖动接口在本项目没有对应实现，故未提供 Disabler 加速或视角抖动选项；前方预测使用四步包围盒检查。OldNCP 收到位置修正后进入恢复阶段；Rewound 收到修正后继续运行，两者都不由通用 LagBack Check 自动关闭。时钟沿用项目 Timer 接口；两种移植模式使用独立的临时覆盖并在退出时释放。
+提供地面加速、连续跳跃、预测与定时器等移动加速实现；模式按源码中的具体移动流程执行。Prediction 旋转以优先级 100 提交并立即应用，使用 Prediction 移动修正。HypixelPrediction 移植 AmunixNext HypixelSpeed：移动时默认需按住跳跃键，自动连续跳跃，并循环使用 1.00、0.85、0.70、0.63、0.55、1.70、1.52、1.50、1.47、1.44 倍时钟，每 tick 前进一步，落地不重启循环。停止移动、松开所需跳跃键或 Velocity 主动减速攻击期间恢复 1x 并重置循环；本项目没有原版 Hypixel.handleVelocity，暂停适配为原生 Velocity.isAttacking()（Reduce / Heypixel Reduce）。旋转按方向键计算 yaw，空中减 45°，保留旋转管理器上一组 pitch，并使用 Silent 移动修正；通常优先级 100，Aura 有目标且在地面时为 450。Scaffold/ScaffoldX 开启时只暂停该旋转，自动跳跃与时钟循环仍按参考实现执行；Velocity 暂停也仅影响时钟。切模式、关闭或切换世界时清理循环、时钟与该模式旋转请求。OldNCP 移植 LiquidBounce 的 Rewound 阶段速度：落地以 0.407 加跳跃效果起跳，碰墙或收到位置修正后恢复基础速度，台阶和连续跳跃调整水平速度。Rewound 移植 openadjust 的离地 tick 速度与实际位移摩擦公式：默认 1.1 倍时钟，受击速度包后的 500 毫秒可在首个空中 tick 加速；可选低跳与前方碰撞/悬空预测。原地跳跃保留原版输入。低跳可关闭视角晃动，前方预测使用四步包围盒检查。开启 Rewound Disabler 后与 Fly 共用三秒窗口，地面和首个空中 tick 可提高最低速度。OldNCP 收到位置修正后进入恢复阶段；Rewound 按 Disabler After Flag 的设置短暂停用后恢复。时钟沿用项目 Timer 接口；两种移植模式使用独立的临时覆盖并在退出时释放。
 
 源码：`src/main/java/cn/omix/module/impl/move/Speed.java`。
 
@@ -110,12 +110,15 @@
 | Strafe | Normal 模式重新对齐侧向移动的比例，单位百分比。 | 数值；默认 0；0–100；步长 1；显示条件：Mode = Normal |
 | LagBack Check | 检测服务器位置回弹后执行对应的减速或重置处理。 | 布尔；默认 true |
 | OldNCP Timer | OldNCP 未碰墙时使用 1.2 倍游戏时钟。 | 布尔；默认 true；显示条件：Mode = OldNCP |
-| Rewound Timer | Rewound 移动时的游戏时钟倍率。 | 数值；默认 1.1；1.0–2.0；步长 0.05；显示条件：Mode = Rewound |
+| Rewound Timer | Rewound 移动时的游戏时钟倍率。设为 1.0 时释放本模式的时钟覆盖。 | 数值；默认 1.1；1.0–2.0；步长 0.05；显示条件：Mode = Rewound |
 | Rewound Damage Boost | 收到自身速度包后 500 毫秒内，首个空中 tick 的速度倍率。 | 数值；默认 1.5；1.0–3.0；步长 0.05；显示条件：Mode = Rewound |
 | Disabler After Flag (ms) | Rewound 收到位置回弹（Flag）后自动关闭 Speed 模块的时长（毫秒），随后自动重新开启；设为 0 关闭此功能。 | 数值；默认 500.0；0.0–5000.0；步长 50.0；显示条件：Mode = Rewound |
 | Rewound Lowhop | 首次落地先加速，下一次落地起跳，并在首个空中 tick 提前下压。 | 布尔；默认 false；显示条件：Mode = Rewound |
 | Rewound Collision Prediction | 低跳前检查前方碰撞和悬空，必要时保留完整跳跃。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Lowhop 开启 |
 | Rewound Lowhop Disable Key | 按住时临时关闭低跳；未绑定时不生效。 | 键位；默认 0；显示条件：Mode = Rewound 且 Rewound Lowhop 开启 |
+| Rewound Disable View Bobbing | 低跳生效时关闭走路视角晃动。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Lowhop 开启 |
+| Rewound Disabler | 在 Fly 共用的加速窗口内提高最低速度，结束前预留网络延迟和 70 毫秒。 | 布尔；默认 false；显示条件：Mode = Rewound |
+| Rewound Disabler Speed | 窗口内地面和首个空中 tick 的最低水平速度。 | 数值；默认 1；.5–10；步长 .1；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
 
 ## LongJump
 
@@ -185,13 +188,15 @@ Vanilla 落地时自动起跳并设置 1.0 水平速度，空中按移动输入�
 
 Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行。SentinelA 支持配置 Max Fly Time 与 Restart Delay，在持续飞行达到上限后自动关闭并释放 Blink，间隔指定毫秒后再重新开启 Fly 以减轻长时间 Blink 导致的客户端与服务端不同步。Grim 参考 GrimFly，提供 Flat、Free、Always三个子模式，在满足条件时每两个 PRE Motion 发送一次 START_FALL_FLYING。Grim 在客户端线程暂存收到的 CommonPing，收到位置修正时按顺序回放；Free 尚未选定高度时，先按相对位置标志解析修正高度。关闭或切换主模式、Grim 子模式时回放当前会话的 Ping 并重置状态；换世界、更换玩家或连接时丢弃旧缓存。Grim 的移动速度由原版移动及跳跃流程决定。NCP 和 NCPSetback 分别参考 LiquidBounce Rewound 与 RewoundSetback：NCP 在地面或空中启动时都会先发送一次自伤包序列，按原版等待 tick、起飞速度、逐 tick 衰减和计时器提升流程运行；收到位置修正后重置速度与提升计数，并取消自身击退包。NCPSetback 自动起跳，在空中计数达到 3 后（第 4 个空中 tick 起）冻结自身位移并阻止移动包，收到位置修正后进入限时自由飞行，到时自动关闭。两种模式关闭时仅清除水平速度，并释放自身计时器覆盖。
 
+Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的三秒飞行窗口，其次依次尝试空中静止悬停、向下投掷快捷栏末影珍珠、在 Bed Wars 使用火焰弹。投掷后恢复原槽位。未触发以上路径时，地面移动按 Damage 设置起飞，空中下落超过 4 格可进入 Drop。只在 rewound.cc 的对局消息确认开局后尝试自伤，Bed Wars 额外等待 5 秒。未确认对局或选择 None 时跳过自伤和起跳加速。普通飞行依据上一 tick 实际水平位移与速度效果计算衰减，收到位置纠正后停用。关闭或切换模式时释放本次的计时器覆盖、转向和 Blink。
+
 源码：`src/main/java/cn/omix/module/impl/move/Fly.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Vanilla 直接设置速度；SentinelA、SentinelC 使用各自的飞行数据包或运动流程；Grim 使用 GrimFly 的滑翔请求与高度选择流程；NCP、NCPSetback 使用各自的 NoCheatPlus 飞行流程。 | 模式；默认 Vanilla；可选 Vanilla / SentinelA / SentinelC / Grim / NCP / NCPSetback |
-| Horizontal Speed | 飞行时的水平移动速度。 | 数值；默认 3.5；.1–10；步长 .1；显示条件：非 Mode = Grim 且 非 Mode = NCP 且 非 Mode = NCPSetback |
-| Vertical Speed | 上升或下降时的垂直速度。 | 数值；默认 .7；.1–5；步长 .1；显示条件：非 Mode = Grim 且 非 Mode = NCP 且 非 Mode = NCPSetback |
+| Mode | Vanilla 直接设置速度；SentinelA、SentinelC 使用各自的飞行数据包或运动流程；Grim 使用 GrimFly 的滑翔请求与高度选择流程；NCP、NCPSetback 使用各自的 NoCheatPlus 飞行流程。Rewound 使用 Openadjust 的独立飞行流程。 | 模式；默认 Vanilla；可选 Vanilla / SentinelA / SentinelC / Grim / NCP / NCPSetback / Rewound |
+| Horizontal Speed | 飞行时的水平移动速度。 | 数值；默认 3.5；.1–10；步长 .1；显示条件：Mode = Vanilla 或 Mode = SentinelA 或 Mode = SentinelC |
+| Vertical Speed | 上升或下降时的垂直速度。 | 数值；默认 .7；.1–5；步长 .1；显示条件：Mode = Vanilla 或 Mode = SentinelA 或 Mode = SentinelC |
 | Max Fly Time | SentinelA 连续飞行的最长时间，单位毫秒；达到后自动关闭 Fly 并在间隔后重新开启，设为 0 关闭自动重启。 | 数值；默认 5000；0–20000；步长 100；显示条件：Mode = SentinelA |
 | Restart Delay | SentinelA 自动关闭后等待重新开启 Fly 的间隔时间，单位毫秒。 | 数值；默认 200；0–5000；步长 50；显示条件：Mode = SentinelA 且 Max Fly Time 开启 > 0F |
 | Grim Mode | Flat 在 Y % 1 接近 0.24919（误差小于 0.0001）时启动并保持，按潜行停止；Free 按跳跃启动，松开跳跃或潜行时记录高度，在不高于记录高度时启动，首次位置修正也可提供高度；Always 持续请求滑翔。三个子模式按住潜行时均暂停请求。 | 模式；默认 Flat；可选 Flat / Free / Always；显示条件：Mode = Grim |
@@ -206,6 +211,21 @@ Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行
 | NCPSetback Speed | 回退后自由飞行的水平及升降速度。 | 数值；默认 1；.1–5；步长 .1；显示条件：Mode = NCPSetback |
 | NCPSetback Duration | 回退后自由飞行的持续时间，单位毫秒。 | 数值；默认 3000；500–10000；步长 100；显示条件：Mode = NCPSetback |
 | NCPSetback Timer | 回退后自由飞行期间的计时器倍率。 | 数值；默认 2；1–5；步长 .1；显示条件：Mode = NCPSetback |
+| Rewound Speed | 普通飞行起飞时的初始水平速度，下一阶段乘以 2.145。 | 数值；默认 1；.5–5；步长 .05；显示条件：Mode = Rewound |
+| Rewound Damage | Normal 发送自伤序列后进入起飞阶段。Wait 等待自身受伤确认。None 跳过自伤和起跳加速。 | 模式；默认 Normal；可选 Normal / Wait / None；显示条件：Mode = Rewound |
+| Rewound Timer | 普通飞行开始时临时调整游戏时钟。 | 布尔；默认 true；显示条件：Mode = Rewound |
+| Rewound Timer Speed | 起飞加速期间的游戏时钟倍率。 | 数值；默认 2；.5–10；步长 .05；显示条件：Mode = Rewound 且 Rewound Timer 开启 |
+| Rewound Timer Duration | 起飞时钟覆盖的持续时间，单位毫秒。 | 数值；默认 500；5–2000；步长 5；显示条件：Mode = Rewound 且 Rewound Timer 开启 |
+| Rewound Drop | 下落超过 4 格时允许水平飞行，虚空上方暂存发包并暂停鼠标交互。落地、生命值低于 6 或达到 3 秒时停止。 | 布尔；默认 true；显示条件：Mode = Rewound |
+| Rewound Drop Speed | Drop 期间的水平速度。 | 数值；默认 4；.5–10；步长 .1；显示条件：Mode = Rewound 且 Rewound Drop 开启 |
+| Rewound Disabler | 优先使用三秒自由飞行窗口，可通过悬停、末影珍珠或爆炸击退触发。跳跃键上升，潜行键下降。 | 布尔；默认 true；显示条件：Mode = Rewound |
+| Rewound Ender Pearl | 优先从快捷栏选择末影珍珠向下投掷，等待珍珠生成和传送。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Fireball | 在 Bed Wars 中使用快捷栏火焰弹并等待爆炸击退。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Packet | 在空中静止时悬停等待位置纠正，未满 3920 毫秒就收到纠正时停止。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Horizontal Speed | 三秒自由飞行窗口内的水平速度。 | 数值；默认 4；.5–10；步长 .1；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Vertical Speed | 三秒自由飞行窗口内的升降速度。 | 数值；默认 2；.5–10；步长 .1；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Progress | 显示三秒自由飞行窗口的进度。悬停准备阶段单独显示进度。 | 布尔；默认 true；显示条件：Mode = Rewound 且 Rewound Disabler 开启 |
+| Rewound Bobbing | None 保留原版视角晃动。Normal only 仅在普通飞行时设为 0.1。Always 对所有 Rewound 飞行阶段生效。 | 模式；默认 None；可选 None / Normal only / Always；显示条件：Mode = Rewound |
 
 ## AntiVoid
 
