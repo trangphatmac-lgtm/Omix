@@ -82,6 +82,7 @@ public class Aura extends Module {
 
     public Aura() {
         super("Aura", Category.Combat);
+        autoBlockMode.onChange((previous, next) -> unBlock(previous));
     }
 
     @Override
@@ -289,7 +290,7 @@ public class Aura extends Module {
     }
 
     public boolean canBlock(LivingEntity target) {
-        if (autoBlockMode.is("None") || target == null) return false;
+        if (autoBlockMode.is("None") || target == null || getModule(AutoBlock.class).isEnabled()) return false;
 
         if (!isHoldingSword()) return false;
 
@@ -327,24 +328,19 @@ public class Aura extends Module {
         renderBlock = true;
     }
 
-    private void unBlock() {
-        if (autoBlockMode.is("None")) return;
+    void unBlock() {
+        unBlock(autoBlockMode.getValue());
+    }
 
-        if (blocking) {
-            switch (autoBlockMode.getValue()) {
-                case "Use Item":
-                    mc.options.useKey.setPressed(false);
-                    blocking = false;
-                    break;
-
-                case "Vanilla":
-                    PacketUtil.sendPacket(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
-                    blocking = false;
-                    break;
-            }
-        }
-
+    private void unBlock(String mode) {
         renderBlock = false;
+        if (!blocking) return;
+        blocking = false;
+        switch (mode) {
+            case "Use Item" -> mc.options.useKey.setPressed(false);
+            case "Vanilla" -> PacketUtil.sendPacket(new PlayerActionC2SPacket(
+                    PlayerActionC2SPacket.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, Direction.DOWN));
+        }
     }
 
     private void updateTargets() {

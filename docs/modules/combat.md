@@ -39,10 +39,45 @@
 | Block Range | 触发自动格挡的目标距离，单位方块。 | 数值；默认 4；3–8；步长 .1 |
 | Wall Range | 无法直接看见目标时允许攻击的距离，0 表示不隔墙攻击。 | 数值；默认 0；0–8；步长 .1 |
 | Rotation Range | 寻找和转向目标的距离，单位方块。 | 数值；默认 4；3–8；步长 .1 |
-| AutoBlock Mode | None 关闭格挡；Fake 仅表现格挡；Use Item 使用物品；Vanilla 按原版物品使用流程处理格挡。 | 模式；默认 None；可选 None / Fake / Use Item / Vanilla |
+| AutoBlock Mode | None 关闭格挡，Fake 仅表现格挡，Use Item 按住使用键，Vanilla 发送主手使用包。独立模块 AutoBlock 开启时优先接管格挡，关闭后此设置恢复生效。 | 模式；默认 None；可选 None / Fake / Use Item / Vanilla |
 | Rotation Speed | 瞄准转向的最大角度步幅，越大转向越快。 | 数值；默认 180；0–180；步长 5 |
 | MovementFix Mode | None 不修正移动；Silent 和 Strict 在旋转改变时修正移动方向。 | 模式；默认 None；可选 None / Silent / Strict |
 | Ray Cast | 攻击前要求射线检测实际命中目标。 | 布尔；默认 false |
+
+## AutoBlock
+
+移植 NeoRaven 的 AutoBlock2。主手持剑、未打开界面且有合格目标时，在移动更新后控制使用键。模块开启期间独占自动格挡，包括选择 NONE、暂时松键或未满足条件时。Aura 继续选敌、转向和攻击，关闭 AutoBlock 后按原配置恢复格挡。实际格挡效果取决于服务器对剑右键的支持。
+
+源码：`src/main/java/cn/omix/module/impl/combat/AutoBlock.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Mode | VANILLA、LAG、LAG_NEW 持续按住使用键。LEGIT、LAG_LEGIT 按 APS 点按。带 _PRE 的变体与对应模式同样在移动更新后执行。NONE 关闭自动按键和模拟姿势。 | 模式；默认 VANILLA；可选 VANILLA / LEGIT / LAG / LAG_NEW / LAG_LEGIT / LEGIT_PRE / LAG_PRE / LAG_NEW_PRE / LAG_LEGIT_PRE / NONE |
+| APS-mode | 点按频率。每次按下会保持到下一次移动更新，间隔按实际毫秒计算。 | 模式；默认 5APS；可选 3APS / 5APS / 7APS / 10APS / 14APS |
+| Smart-unblock-chance | 智能松键的触发概率，单位为百分比。两次成功触发至少间隔 200 毫秒。 | 数值；默认 100；0–100；步长 1 |
+| Smart-unblock | 最近合格目标在 3 格内时，按概率松开使用键。 | 布尔；默认 false |
+| Smart-unblock-ticks | 触发当次立即松键，并继续松开指定的 tick 数。 | 数值；默认 8；0–15；步长 1 |
+| Manual-left-click | 要求实际按住鼠标左键。 | 布尔；默认 false |
+| Require-right-click | 要求实际按住鼠标右键。 | 布尔；默认 false |
+| Require-KillAura | 要求 Aura 已开启且有目标。AutoBlock 仍按自己的目标设置选择最近实体。 | 布尔；默认 true |
+| Allow-NoSlow | 关闭此项后，只要 NoSlowDown 开启，AutoBlock 就松开使用键。 | 布尔；默认 true |
+| Only-unblock-without-NoSlow | 仅在 NoSlowDown 关闭时执行智能松键。 | 布尔；默认 true |
+| Disable-NoSlow-in-range | NoSlowDown 开启且最近合格目标在指定范围内时，AutoBlock 松开使用键。NoSlowDown 保持开启。 | 布尔；默认 true |
+| NoSlow-disable-range | 触发 Disable-NoSlow-in-range 的距离，单位为格。 | 数值；默认 3.5；0–8；步长 0.01 |
+| Visual-blocking | 满足目标和输入条件时，本地第一、第三人称保持持剑格挡姿势，包括点按间隙、智能松键和 NoSlowDown 导致的松键。 | 布尔；默认 true |
+| Target settings | 独立筛选目标。优先检查好友，其次检查手动标记的敌人，最后检查其他玩家。 | 布尔选项组 |
+| Players | 允许未被好友和敌人名单单独处理的玩家。 | 布尔；默认 true；属于 Target settings |
+| Mobs | 允许敌对生物。蠹虫和 Boss 由各自开关控制。 | 布尔；默认 false；属于 Target settings |
+| Animals | 允许动物。 | 布尔；默认 false；属于 Target settings |
+| Bosses | 允许末影龙和凋灵。 | 布尔；默认 false；属于 Target settings |
+| Friends | 允许好友名单中的玩家，优先于其他玩家筛选项。 | 布尔；默认 false；属于 Target settings |
+| Enemies | 允许用 .enemy 标记的玩家。 | 布尔；默认 true；属于 Target settings |
+| Teammates | 允许 Players 包含队友。启用 Teams 时采用其规则，否则沿用 Hypixel 的队伍前缀判断，The Pit 除外。 | 布尔；默认 false；属于 Target settings |
+| Bots | 允许 Players 包含机器人。 | 布尔；默认 false；属于 Target settings |
+| Silverfishes | 允许蠹虫。 | 布尔；默认 false；属于 Target settings |
+| Golems | 允许铁傀儡。 | 布尔；默认 false；属于 Target settings |
+| FOV | 水平视角总宽度，单位为度。视点在目标扩展碰撞箱内时忽略角度限制。 | 数值；默认 360；1–360；步长 1 |
+| Target-range | 玩家与目标实体位置之间的最大三维距离，单位为格。 | 数值；默认 5；1–8；步长 0.01 |
 
 ## ProjectileAura
 

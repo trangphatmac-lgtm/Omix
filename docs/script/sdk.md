@@ -442,6 +442,7 @@
 - `cn.omix.module.value.impl.MultiBoolValue` — `public void setValue(String name, boolean state)`
 - `cn.omix.module.value.impl.NumberValue` — `cn.omix.module.value.impl.NumberValue`
 - `cn.omix.module.value.impl.NumberValue` — `public final class NumberValue extends SliderValue`
+- `cn.omix.module.value.impl.NumberValue` — `public NumberValue withSuffix(String suffix)`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue withUnlimitedMax()`
 - `cn.omix.module.value.impl.NumberValue` — `public boolean isUnlimited()`
 - `cn.omix.module.value.impl.NumberValue` — `public NumberValue(String name, float value, float min, float max, float inc, Supplier<Boolean> visible)`
@@ -489,6 +490,8 @@
 - `cn.omix.management.FriendManager` — `public void addFriend(String name)`
 - `cn.omix.management.FriendManager` — `public void removeFriend(String name)`
 - `cn.omix.management.FriendManager` — `public boolean isFriend(String name)`
+- `cn.omix.management.FriendManager` — `public boolean isEnemy(String name)`
+- `cn.omix.management.FriendManager` — `public void setEnemies(Set<String> names)`
 - `cn.omix.management.PacketManager` — `cn.omix.management.PacketManager`
 - `cn.omix.management.PacketManager` — `public class PacketManager implements IMinecraft`
 - `cn.omix.management.PacketManager` — `public PacketManager()`

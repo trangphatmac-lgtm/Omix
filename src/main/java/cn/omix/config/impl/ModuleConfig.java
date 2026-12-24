@@ -8,6 +8,7 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.move.Fly;
+import cn.omix.module.impl.player.ChestStealer;
 import cn.omix.module.impl.render.WorldLyrics;
 import cn.omix.module.value.DynamicBoolValueProvider;
 import cn.omix.module.value.Value;
@@ -255,6 +256,12 @@ public final class ModuleConfig extends Config {
 
         if (moduleObject.has("values")) {
             final JsonObject valuesObject = moduleObject.getAsJsonObject("values");
+            if (module instanceof ChestStealer) {
+                migrateValue(valuesObject, "Auto Close", "Auto close");
+                migrateValue(valuesObject, "Only Best", "Ignore trash");
+                migrateValue(valuesObject, "Open Delay", "Start delay");
+                migrateValue(valuesObject, "Delay", "Min delay", "Max delay");
+            }
             for (Value value : module.getValues()) {
                 if (value instanceof RangeValue range) RangeConfig.migrate(valuesObject, range);
             }
@@ -307,6 +314,14 @@ public final class ModuleConfig extends Config {
             }
         }
 
+    }
+
+    private static void migrateValue(JsonObject values, String oldName, String... names) {
+        JsonElement old = values.remove(oldName);
+        if (old == null || !old.isJsonPrimitive()) return;
+        for (String name : names) {
+            if (!values.has(name)) values.add(name, old);
+        }
     }
 
     private static String configKey(Module module) { return module.getId().startsWith("script:") ? module.getId() : module.getName(); }

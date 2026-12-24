@@ -3,6 +3,8 @@ package injection;
 import cn.omix.util.ai.AiContainerTools;
 import cn.omix.event.impl.PlayerPositionLookEvent;
 import cn.omix.module.impl.exploits.Disabler;
+import cn.omix.module.impl.player.ChestAura2;
+import cn.omix.module.impl.player.ChestStealer;
 import cn.omix.module.impl.player.NoRotate;
 import cn.omix.module.impl.player.SpectatorTP;
 import cn.omix.util.IMinecraft;
@@ -16,6 +18,8 @@ import net.minecraft.network.packet.s2c.play.GameStateChangeS2CPacket;
 import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
+import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
+import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
@@ -151,6 +155,21 @@ public abstract class MixinClientPlayNetworkHandler implements IMinecraft {
     @Inject(method = "onInventory", at = @At("RETURN"))
     private void afterContainerInventoryApplied(InventoryS2CPacket packet, CallbackInfo ci) {
         AiContainerTools.inventorySynchronized(mc, packet.syncId());
+        if (instance == null || instance.getModuleManager() == null || mc.player == null
+                || !(mc.player.currentScreenHandler instanceof GenericContainerScreenHandler chest)
+                || chest.syncId != packet.syncId()) return;
+        // Instant may close the window before the next player update.
+        ChestAura2 aura = instance.getModuleManager().getModule(ChestAura2.class);
+        if (aura != null && aura.isNativeBehaviorActive()) aura.confirmOpen();
+        ChestStealer stealer = instance.getModuleManager().getModule(ChestStealer.class);
+        if (stealer != null && stealer.isNativeBehaviorActive()) stealer.onContents(chest);
+    }
+
+    @Inject(method = "onScreenHandlerSlotUpdate", at = @At("RETURN"))
+    private void omix$afterChestSlotApplied(ScreenHandlerSlotUpdateS2CPacket packet, CallbackInfo ci) {
+        if (instance == null || instance.getModuleManager() == null || packet.getSyncId() == 0) return;
+        ChestStealer stealer = instance.getModuleManager().getModule(ChestStealer.class);
+        if (stealer != null && stealer.isNativeBehaviorActive()) stealer.onSlotUpdate(packet);
     }
 
     @Inject(

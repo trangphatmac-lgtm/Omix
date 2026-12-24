@@ -521,7 +521,10 @@ public final class AutoL extends Module {
 ，
 中国=汉国。
 泱泱华夏，天朝汉国。
-全面复兴，加油。[打call][打call][打call]"""
+全面复兴，加油。[打call][打call][打call]""",
+            """
+外挂是工具，开挂是手段，手段是能力，作弊是智慧。没挂就别叫，有挂就得开，开挂已是无敌路，何须再用智商补。开挂有路你不走，绿玩无门你自来投。外挂只是最强的外设，强者总会被针对。练枪是小径，自瞄是大道，意识会出错，透视秒全场，不要问为什么开挂，因为你已经习惯愚蠢。开挂者人均天资聪颖，因为真正的高手，都善于走捷径，我们在熙熙攘攘的生活中享受外挂，当绿玩被无情击败，才会明白，他们离成功只差一张板子。苦海无涯回头是挂，外挂就是最踏实的那条路，趁现在开挂还来得及。
+当你练习了一辈子，站在山巅，才发现，外挂在对着你笑。"""
     };
 
     private static final String[] PANPAN = {"盘盘急哭了",
@@ -576,7 +579,9 @@ public final class AutoL extends Module {
             "误入汗厕。",
             "图图汗人。",
             "对这个社会真挺失望的，早就不是最开始的模样了[笑哭]",
-            "人民代表为人民[喜极而泣]"
+            "人民代表为人民[喜极而泣]",
+            "异化完了[笑哭]",
+            "网左小伙很幽默"
     };
 
     private static final String[] CLASSIC_PREFIXES = {
@@ -808,7 +813,9 @@ public final class AutoL extends Module {
                 "看来丢味儿就是使用了这个外挂。",
                 "这种全家死相最惨烈了[笑哭]",
                 "不赖。",
-                "我的世界\uD83C\uDFAE最吊的指令\uD83E\uDD29学会之后\uD83E\uDDD0HIM都给管你叫爸爸\uD83D\uDC68，⚡\uFE0F终极指令⚡\uFE0F，这个可是notch的压箱底\uD83D\uDC8E，玩家们想要拥有像notch一样的能力吗\uD83E\uDD2F想让我的世界中的所有生物都臣服于你吗\uD83E\uDD70，输入这个终极指令\uD83E\uDD29：killnpc【all】\uD83E\uDD16，翻译过来就是杀死所有npc\uD83E\uDD40，简单的讲解释\uD83C\uDFF3\uFE0F杀死除了玩家以外的所有生物\uD83E\uDD40，千万不要轻易使用出这个大招\uD83D\uDE31，你可能会惊动到notch\uD83D\uDE24\uD83C\uDF46"
+                "我的世界\uD83C\uDFAE最吊的指令\uD83E\uDD29学会之后\uD83E\uDDD0HIM都给管你叫爸爸\uD83D\uDC68，⚡\uFE0F终极指令⚡\uFE0F，这个可是notch的压箱底\uD83D\uDC8E，玩家们想要拥有像notch一样的能力吗\uD83E\uDD2F想让我的世界中的所有生物都臣服于你吗\uD83E\uDD70，输入这个终极指令\uD83E\uDD29：killnpc【all】\uD83E\uDD16，翻译过来就是杀死所有npc\uD83E\uDD40，简单的讲解释\uD83C\uDFF3\uFE0F杀死除了玩家以外的所有生物\uD83E\uDD40，千万不要轻易使用出这个大招\uD83D\uDE31，你可能会惊动到notch\uD83D\uDE24\uD83C\uDF46",
+                "现实被踩头重点群体",
+                "什么时候开挂还堂而皇之有圈子了，我的世界圈子真神了"
         };
     }
 

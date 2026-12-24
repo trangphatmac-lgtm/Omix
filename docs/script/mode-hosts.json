@@ -10,6 +10,11 @@
     "source": "src/main/java/cn/omix/module/impl/combat/Aura.java"
   },
   {
+    "module": "AutoBlock",
+    "selector": "Mode",
+    "source": "src/main/java/cn/omix/module/impl/combat/AutoBlock.java"
+  },
+  {
     "module": "AutoTotem",
     "selector": "Behavior",
     "source": "src/main/java/cn/omix/module/impl/combat/AutoTotem.java"
@@ -260,6 +265,11 @@
     "source": "src/main/java/cn/omix/module/impl/player/ChestArua.java"
   },
   {
+    "module": "ChestAura2",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/player/ChestAura2.java"
+  },
+  {
     "module": "ChestStealer",
     "selector": "Behavior",
     "source": "src/main/java/cn/omix/module/impl/player/ChestStealer.java"
@@ -268,6 +278,11 @@
     "module": "Freecam",
     "selector": "Behavior",
     "source": "src/main/java/cn/omix/module/impl/player/Freecam.java"
+  },
+  {
+    "module": "InvManager2",
+    "selector": "Behavior",
+    "source": "src/main/java/cn/omix/module/impl/player/InvManager2.java"
   },
   {
     "module": "InventoryManager",

@@ -3,7 +3,7 @@ Omix Client source reference (defaults are not live configuration):
 --- docs/README.md ---
 # Omix Client 使用参考
 
-本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、103 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
+本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、115 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
 
 - [命令及每个选项](commands.md)
 - [账号管理与 Cookie 登录](account-manager.md)
@@ -173,6 +173,10 @@ AI 游戏工具禁止调用 `.ai`、`.chat`，防止自我循环或在调用过�
 | --crypto 2 | 仅用于 `save name --crypto 2`，使用 heavy 加密存储。 |
 
 不指定 --crypto 时沿用保存逻辑的已有/默认存储模式；不在 load/list 后传该选项。
+
+## .enemy [name ... | -]
+
+别名 `.e`。无参数时查看 AutoBlock 的敌人名单。`.enemy Alex Steve` 会分别切换两名玩家的标记，名称忽略大小写。`.enemy -` 清空名单。名单保存在游戏目录下的 `Omix/enemies.txt`，各模块配置共用这份名单。
 
 ## .fis
 
@@ -344,10 +348,45 @@ Text、Color、Key 和 MultiBool 父组不支持此命令直接赋值。模块�
 | Block Range | 触发自动格挡的目标距离，单位方块。 | 数值；默认 4；3–8；步长 .1 |
 | Wall Range | 无法直接看见目标时允许攻击的距离，0 表示不隔墙攻击。 | 数值；默认 0；0–8；步长 .1 |
 | Rotation Range | 寻找和转向目标的距离，单位方块。 | 数值；默认 4；3–8；步长 .1 |
-| AutoBlock Mode | None 关闭格挡；Fake 仅表现格挡；Use Item 使用物品；Vanilla 按原版物品使用流程处理格挡。 | 模式；默认 None；可选 None / Fake / Use Item / Vanilla |
+| AutoBlock Mode | None 关闭格挡，Fake 仅表现格挡，Use Item 按住使用键，Vanilla 发送主手使用包。独立模块 AutoBlock 开启时优先接管格挡，关闭后此设置恢复生效。 | 模式；默认 None；可选 None / Fake / Use Item / Vanilla |
 | Rotation Speed | 瞄准转向的最大角度步幅，越大转向越快。 | 数值；默认 180；0–180；步长 5 |
 | MovementFix Mode | None 不修正移动；Silent 和 Strict 在旋转改变时修正移动方向。 | 模式；默认 None；可选 None / Silent / Strict |
 | Ray Cast | 攻击前要求射线检测实际命中目标。 | 布尔；默认 false |
+
+## AutoBlock
+
+移植 NeoRaven 的 AutoBlock2。主手持剑、未打开界面且有合格目标时，在移动更新后控制使用键。模块开启期间独占自动格挡，包括选择 NONE、暂时松键或未满足条件时。Aura 继续选敌、转向和攻击，关闭 AutoBlock 后按原配置恢复格挡。实际格挡效果取决于服务器对剑右键的支持。
+
+源码：`src/main/java/cn/omix/module/impl/combat/AutoBlock.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Mode | VANILLA、LAG、LAG_NEW 持续按住使用键。LEGIT、LAG_LEGIT 按 APS 点按。带 _PRE 的变体与对应模式同样在移动更新后执行。NONE 关闭自动按键和模拟姿势。 | 模式；默认 VANILLA；可选 VANILLA / LEGIT / LAG / LAG_NEW / LAG_LEGIT / LEGIT_PRE / LAG_PRE / LAG_NEW_PRE / LAG_LEGIT_PRE / NONE |
+| APS-mode | 点按频率。每次按下会保持到下一次移动更新，间隔按实际毫秒计算。 | 模式；默认 5APS；可选 3APS / 5APS / 7APS / 10APS / 14APS |
+| Smart-unblock-chance | 智能松键的触发概率，单位为百分比。两次成功触发至少间隔 200 毫秒。 | 数值；默认 100；0–100；步长 1 |
+| Smart-unblock | 最近合格目标在 3 格内时，按概率松开使用键。 | 布尔；默认 false |
+| Smart-unblock-ticks | 触发当次立即松键，并继续松开指定的 tick 数。 | 数值；默认 8；0–15；步长 1 |
+| Manual-left-click | 要求实际按住鼠标左键。 | 布尔；默认 false |
+| Require-right-click | 要求实际按住鼠标右键。 | 布尔；默认 false |
+| Require-KillAura | 要求 Aura 已开启且有目标。AutoBlock 仍按自己的目标设置选择最近实体。 | 布尔；默认 true |
+| Allow-NoSlow | 关闭此项后，只要 NoSlowDown 开启，AutoBlock 就松开使用键。 | 布尔；默认 true |
+| Only-unblock-without-NoSlow | 仅在 NoSlowDown 关闭时执行智能松键。 | 布尔；默认 true |
+| Disable-NoSlow-in-range | NoSlowDown 开启且最近合格目标在指定范围内时，AutoBlock 松开使用键。NoSlowDown 保持开启。 | 布尔；默认 true |
+| NoSlow-disable-range | 触发 Disable-NoSlow-in-range 的距离，单位为格。 | 数值；默认 3.5；0–8；步长 0.01 |
+| Visual-blocking | 满足目标和输入条件时，本地第一、第三人称保持持剑格挡姿势，包括点按间隙、智能松键和 NoSlowDown 导致的松键。 | 布尔；默认 true |
+| Target settings | 独立筛选目标。优先检查好友，其次检查手动标记的敌人，最后检查其他玩家。 | 布尔选项组 |
+| Players | 允许未被好友和敌人名单单独处理的玩家。 | 布尔；默认 true；属于 Target settings |
+| Mobs | 允许敌对生物。蠹虫和 Boss 由各自开关控制。 | 布尔；默认 false；属于 Target settings |
+| Animals | 允许动物。 | 布尔；默认 false；属于 Target settings |
+| Bosses | 允许末影龙和凋灵。 | 布尔；默认 false；属于 Target settings |
+| Friends | 允许好友名单中的玩家，优先于其他玩家筛选项。 | 布尔；默认 false；属于 Target settings |
+| Enemies | 允许用 .enemy 标记的玩家。 | 布尔；默认 true；属于 Target settings |
+| Teammates | 允许 Players 包含队友。启用 Teams 时采用其规则，否则沿用 Hypixel 的队伍前缀判断，The Pit 除外。 | 布尔；默认 false；属于 Target settings |
+| Bots | 允许 Players 包含机器人。 | 布尔；默认 false；属于 Target settings |
+| Silverfishes | 允许蠹虫。 | 布尔；默认 false；属于 Target settings |
+| Golems | 允许铁傀儡。 | 布尔；默认 false；属于 Target settings |
+| FOV | 水平视角总宽度，单位为度。视点在目标扩展碰撞箱内时忽略角度限制。 | 数值；默认 360；1–360；步长 1 |
+| Target-range | 玩家与目标实体位置之间的最大三维距离，单位为格。 | 数值；默认 5；1–8；步长 0.01 |
 
 ## ProjectileAura
 
@@ -738,7 +777,7 @@ Full movement disabler 参考用户提供的 Raven bS disabler.java 及 [Raven b
 
 ## GuiMove
 
-允许在部分 GUI 打开时继续读取移动按键，从而在界面中移动玩家。ChestArua 或 ChestStealer 开启时，箱子界面内暂停移动输入，关闭后恢复。
+允许在部分 GUI 打开时继续读取移动按键，从而在界面中移动玩家。ChestArua 开启时，箱子界面内暂停移动输入，关闭后恢复。
 
 源码：`src/main/java/cn/omix/module/impl/move/GuiMove.java`。
 
@@ -1101,19 +1140,43 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Ender Chests | 把末影箱也列为目标。 | 布尔；默认 true |
 | Swing | 交互成功后显示挥手动作。 | 布尔；默认 true |
 
+## ChestAura2
+
+移植 NeoRaven 的 ChestAura。自动选择最近的普通箱或陷阱箱，跳过打不开、有人使用或带有 empty 或冒号标记的箱子。确定目标至少 50 毫秒后交互。手动开箱和自动开箱都在确认容器打开后记录，双箱两半一起记录。等待确认的时间随延迟在 400 到 1500 毫秒间调整，关箱后暂停 100 毫秒。切换世界或玩家时清空记录。
+
+源码：`src/main/java/cn/omix/module/impl/player/ChestAura2.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Range | 从脚部到箱子中心的距离，单位为格。沿用原模块的 7.99 格实际搜索上限，交互距离仍受服务器限制。 | 数值；默认 3；0–8；步长 0.1 |
+| Through walls | 允许选择被墙遮挡的箱子。箱盖仍须能打开。 | 布尔；默认 false |
+| Player check range | 范围内有其他存活的非旁观玩家时暂停，设为 0 关闭检测。 | 数值；默认 5；0–20；步长 0.1 |
+| Rotation | 向转向管理器提交优先级 100 的请求。其他模块占用转向时暂缓开箱。 | 布尔；默认 true |
+| Move-fix | SILENT 修正移动输入并保持原移动方向，STRICT 按转向后的朝向移动，NONE 关闭移动修正。 | 模式；默认 SILENT；可选 SILENT / STRICT / NONE |
+
 ## ChestStealer
 
-打开容器后自动把选中的物品快捷转移到背包。箱子界面内暂停真实移动、跳跃、潜行和疾跑输入；经正常玩家 tick 同步停止后才开始取物和关箱，Instant 或零延迟同样适用。手动提前关箱也会等待同步完成，关闭后恢复输入及原有疾跑。
+按 NeoRaven 的规则从箱子中快捷转移物品。普通模式依箱内槽位顺序逐次点击，最后一次点击后仍等待一次间隔。Instant 在收到完整容器数据后立即执行。与原有 ChestArua 同时启用时仍遵守其移动同步等待。载入旧配置时，Open Delay 转为 Start delay，Delay 同时用作 Min delay 和 Max delay，Only Best 转为 Ignore trash，Auto Close 转为 Auto close。已有的新配置优先。
 
 源码：`src/main/java/cn/omix/module/impl/player/ChestStealer.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Only Best | 仅取筛选器认为值得保留或优于现有装备的物品。 | 布尔；默认 true |
-| Instant | 连续转移物品，跳过逐件等待。 | 布尔；默认 false |
-| Delay | 逐件转移的间隔，单位毫秒。 | 数值；默认 50；0–500；步长 10；显示条件：非 Instant 开启 |
-| Open Delay | 打开容器后首次取物前等待，单位毫秒。 | 数值；默认 50；0–500；步长 10；显示条件：非 Instant 开启 |
-| Auto Close | 没有可转移目标时关闭容器。 | 布尔；默认 true |
+| Instant | 在同一次处理内依次点击全部非空槽位，跳过物品筛选和延迟，仍检查 Chest integrity。 | 布尔；默认 false |
+| Auto close | 没有目标或取物完成后关箱。Opai 灵动岛实际接管箱子界面时，完成取物后也会关闭该界面。 | 布尔；默认 true |
+| Ignore trash | 开启时按 Pick 系列选项筛选，并比较箱内和背包内的同类装备。关闭时取走所有非空槽位。 | 布尔；默认 true |
+| Chest integrity | 跳过 Hypixel 大厅和空岛战争排队界面，以及标题含 ender、team、island、末影或队伍的容器。 | 布尔；默认 true |
+| Pick armor | 按部位比较护甲值和保护附魔，包括身上已穿戴的护甲。 | 布尔；默认 true |
+| Pick blocks | 取玻璃和适合搭路的完整方块，排除沙、沙砾、灵魂沙、TNT 和指定功能方块。 | 布尔；默认 true |
+| Pick bow | 取箭和更好的弓。弓按力量、冲击与火矢等级之和比较。 | 布尔；默认 false |
+| Pick food | 取食物。背包已有金苹果时只取金苹果和附魔金苹果。 | 布尔；默认 true |
+| Pick potions | 取药水，包括喷溅型和滞留型。 | 布尔；默认 false |
+| Pick projectiles | 取末影珍珠、鸡蛋、雪球，背包没有钓鱼竿时也取钓鱼竿。 | 布尔；默认 true |
+| Pick sword | 按攻击伤害、锋利和火焰附加选剑。 | 布尔；默认 true |
+| Pick tools | 分别比较镐、斧、铲对石头的基础挖掘速度，剩余耐久低于 30% 时评分为零。 | 布尔；默认 false |
+| Start delay | 普通模式建立取物队列后首次点击前的等待时间，单位为毫秒。 | 数值；默认 50；0–1000；步长 10 |
+| Min delay | 普通模式每次点击后的随机等待下限，单位为毫秒。 | 数值；默认 50；0–1000；步长 10 |
+| Max delay | 普通模式每次点击后的随机等待上限，单位为毫秒。上下限颠倒时自动按大小取值。 | 数值；默认 50；0–1000；步长 10 |
 
 ## InventoryManager
 
@@ -1142,6 +1205,35 @@ CubeCraft 沿用 AntiVoid 的 Cubecraft 处理：在移动事件中，仅当垂�
 | Food Slot | 食物的快捷栏位置：1–9，0 表示不安排。 | 数值；默认 8；0–9；步长 1 |
 | Food Limit | 启用 Keep Food 时保留的食物数量上限。 | 数值；默认 64；0–256；步长 32；显示条件：Keep Food 开启 |
 | Block Limit | 保留的方块数量上限。 | 数值；默认 128；0–512；步长 64 |
+
+## InvManager2
+
+移植 NeoRaven 的 InvManager2。生存和冒险模式下按换甲、整理快捷栏、丢弃物品的顺序执行，每个玩家 tick 最多点击一次。手动点击也会重置冷却。快捷栏位置为 1 到 9，0 关闭对应分配。多类物品指定同一位置时，按剑、镐、铲、斧、方块、投掷物、金苹果、弓的顺序优先分配。
+
+源码：`src/main/java/cn/omix/module/impl/player/InvManager2.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Min delay | 两次点击之间至少跳过的 tick 数。 | 数值；默认 1；0–20；步长 1 |
+| Max delay | 两次点击之间最多跳过的 tick 数。小于 Min delay 时按 Min delay 处理。 | 数值；默认 2；0–20；步长 1 |
+| Open delay | 打开玩家背包后跳过的 tick 数。 | 数值；默认 1；0–20；步长 1 |
+| Auto armor | 按护甲值、保护、摔落缓冲和弹射物保护评分换甲。背包满时会直接丢弃需要替换的已穿戴物品，即使 Drop trash 已关闭。 | 布尔；默认 true |
+| Auto armor interval | 打开背包或穿上护甲后到下次换甲的间隔，每单位 50 毫秒。 | 数值；默认 0；0–100；步长 1；显示条件：Auto armor 开启 |
+| Drop trash | 检查主背包及快捷栏，整组丢弃超限物资和未受保护的物品。保留入选物品、指定增益药水、末影珍珠、除蜘蛛眼外的食物、刷怪蛋和下界之星。 | 布尔；默认 false |
+| Silent swing | 丢弃时仅发送挥手包，并清除模块点击时刚开始的挥手动画。保留玩家的攻击动作。 | 布尔；默认 false |
+| Check durability | 选剑、工具和弓时优先考虑剩余耐久至少 30 点的物品，无合适物品时再放宽限制。护甲始终分别比较两组候选。 | 布尔；默认 true |
+| Sword slot | 剑的位置，按攻击伤害、锋利和火焰附加评分。 | 数值；默认 1；0–9；步长 1 |
+| Pickaxe slot | 镐的位置，按材质挖掘速度和效率附魔评分。 | 数值；默认 3；0–9；步长 1 |
+| Shovel slot | 铲的位置，按材质挖掘速度和效率附魔评分。 | 数值；默认 4；0–9；步长 1 |
+| Axe slot | 斧的位置，按材质挖掘速度和效率附魔评分。 | 数值；默认 5；0–9；步长 1 |
+| Blocks slot | 数量最多的一组建筑方块的位置。 | 数值；默认 2；0–9；步长 1 |
+| Block limit | 保留的建筑方块总数上限，超限时丢弃整组。 | 数值；默认 128；64–2304；步长 1；显示条件：Drop trash 开启 |
+| Projectile slot | 数量最多的一组鸡蛋或雪球的位置。没有投掷物时使用钓鱼竿。 | 数值；默认 7；0–9；步长 1 |
+| Projectile limit | 保留的投掷物总数上限，超限时丢弃整组。 | 数值；默认 64；16–2304；步长 1；显示条件：Drop trash 开启 |
+| Gold apple slot | 数量最多的一组金苹果或附魔金苹果的位置。 | 数值；默认 9；0–9；步长 1 |
+| Bow slot | 弓的位置，按力量、火矢和无限附魔评分。 | 数值；默认 8；0–9；步长 1 |
+| Silent sort | 没有打开界面时也执行换甲、整理和清理。关闭界面或背包变化时重新开始，连续 6 次空闲检查或执行 40 次操作后停止。 | 布尔；默认 false |
+| Silent delay | 每轮静默整理开始前额外等待的 tick 数。 | 数值；默认 2；0–20；步长 1；显示条件：Silent sort 开启 |
 
 ## AutoTool
 

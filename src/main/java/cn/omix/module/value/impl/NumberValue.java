@@ -9,6 +9,12 @@ import java.util.function.Supplier;
 public final class NumberValue extends SliderValue {
     private float value;
     private boolean unlimitedAtMax;
+    private String suffix = "";
+
+    public NumberValue withSuffix(String suffix) {
+        this.suffix = suffix;
+        return this;
+    }
 
     /** Reserve the last slider step for an unlimited value while keeping configs finite. */
     public NumberValue withUnlimitedMax() {

@@ -1,7 +1,6 @@
 package cn.omix.util.player.chest;
 
 import cn.omix.module.impl.player.ChestArua;
-import cn.omix.module.impl.player.ChestStealer;
 import cn.omix.util.IMinecraft;
 import injection.accessor.ClientPlayerEntityAccessor;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
@@ -23,7 +22,7 @@ public final class ChestScreenGuard implements IMinecraft {
         if (screen == mc.currentScreen && owner == mc.player && world == mc.world) return;
         boolean resume = resumeSprint && owner == mc.player && world == mc.world;
         clear();
-        if (mc.currentScreen instanceof GenericContainerScreen container && modulesActive()
+        if (mc.currentScreen instanceof GenericContainerScreen container && legacyAuraActive()
                 && mc.player != null && mc.world != null && mc.player.isAlive()) {
             screen = container;
             owner = mc.player;
@@ -35,11 +34,11 @@ public final class ChestScreenGuard implements IMinecraft {
         }
     }
 
-    private static boolean modulesActive() {
+    // Only ChestArua requires a neutral player tick. NeoRaven's Instant can finish between ticks.
+    private static boolean legacyAuraActive() {
         if (instance == null || instance.getModuleManager() == null) return false;
         ChestArua aura = instance.getModuleManager().getModule(ChestArua.class);
-        ChestStealer stealer = instance.getModuleManager().getModule(ChestStealer.class);
-        return aura != null && aura.isNativeBehaviorActive() || stealer != null && stealer.isNativeBehaviorActive();
+        return aura != null && aura.isNativeBehaviorActive();
     }
 
     public static boolean suppressInput() {

@@ -2,8 +2,7 @@ package cn.omix.util.opai.island;
 
 import cn.omix.Client;
 import cn.omix.module.impl.player.ChestStealer;
-import cn.omix.module.value.impl.BoolValue;
-import cn.omix.util.player.ItemUtil;
+import cn.omix.module.impl.player.ChestStealer.LootSession;
 import cn.omix.util.opai.render.ModTextures;
 import cn.omix.util.opai.island.DynamicIslandPainter.Surface;
 import net.minecraft.client.MinecraftClient;
@@ -12,7 +11,6 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.item.ItemStack;
-import net.minecraft.screen.GenericContainerScreenHandler;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,58 +18,58 @@ import java.util.List;
 public final class ChestIsland {
    private static final MinecraftClient mc = MinecraftClient.getInstance();
    private final LootAnimation animation = new LootAnimation();
-   private Object menu;
-   private int[] counts = new int[0];
+   private LootSession current;
+   private int displayedTransfers;
 
-   private GenericContainerScreenHandler workingMenu(Screen screen) {
+   private LootSession visibleSession(Screen screen) {
       if (mc.player == null || mc.world == null || mc.player.isSpectator()
           || !(screen instanceof GenericContainerScreen container)
-          || mc.player.currentScreenHandler != container.getScreenHandler()) return null;
+          || mc.player.currentScreenHandler != container.getScreenHandler()
+          || !container.getScreenHandler().getCursorStack().isEmpty()) return null;
       var module = Client.instance.getModuleManager().getModule(ChestStealer.class);
-      return module != null && module.isNativeBehaviorActive() ? container.getScreenHandler() : null;
-   }
-
-   public boolean replacesContainer(Screen screen) {
-      var handler = workingMenu(screen);
-      if (handler == null || !handler.getCursorStack().isEmpty()) return false;
-      var module = Client.instance.getModuleManager().getModule(ChestStealer.class);
-      boolean onlyBest = module.getValues().stream().anyMatch(value -> value instanceof BoolValue bool
-         && value.getName().equals("Only Best") && bool.getValue());
-      boolean hasWanted = false;
-      for (int slot = 0; slot < handler.getInventory().size(); slot++) {
-         ItemStack item = handler.getSlot(slot).getStack();
-         if (item.isEmpty() || onlyBest && ItemUtil.isUseless(-1, item)) continue;
-         hasWanted = true;
-         // Leave normal slots accessible when the player cannot accept anything.
+      LootSession session = module == null ? null : module.visualSession();
+      if (session == null) return null;
+      // Keep the final transfer visible during the delay before closing.
+      if (session == current && session.processed == session.slots.size()) return session;
+      for (int index = session.processed; index < session.slots.size(); index++) {
+         ItemStack item = session.container.getSlot(session.slots.get(index)).getStack();
+         if (item.isEmpty()) continue;
          for (int i = 0; i < 36; i++) {
             ItemStack target = mc.player.getInventory().getStack(i);
             if (target.isEmpty() || ItemStack.areItemsAndComponentsEqual(target, item)
-               && target.getCount() < target.getMaxCount()) return true;
+               && target.getCount() < target.getMaxCount()) return session;
          }
       }
-      // Keep the final animation until the native module closes the completed chest.
-      return !hasWanted && menu == handler && module.getValues().stream().anyMatch(value -> value instanceof BoolValue bool
-         && value.getName().equals("Auto Close") && bool.getValue());
+      return null;
+   }
+
+   public boolean replacesContainer(Screen screen) {
+      return visibleSession(screen) != null;
    }
 
    public IslandView islandView(Screen screen, long now, boolean reducedMotion) {
-      if (!replacesContainer(screen)) { clear(); return null; }
-      var handler = workingMenu(screen);
-      if (menu != handler) {
-         menu = handler; counts = new int[handler.getInventory().size()];
-         for (int i = 0; i < counts.length; i++) counts[i] = handler.getSlot(i).getStack().getCount();
+      LootSession session = visibleSession(screen);
+      if (session == null) { clear(); return null; }
+      if (current != session) {
+         current = session;
+         displayedTransfers = 0;
+         animation.attach(session, session.container.getRows());
       }
-      animation.attach(handler, handler.getRows());
+      session.replacedScreen = true;
+      long wallTime = System.currentTimeMillis();
+      while (displayedTransfers < session.transfers.size()) {
+         var transfer = session.transfers.get(displayedTransfers++);
+         animation.transferred(transfer.slot(), transfer.stack().getCount(), 0, now - Math.max(0, wallTime - transfer.time()));
+      }
+      var handler = session.container;
       List<ItemStack> items = new ArrayList<>();
-      for (int slot = 0; slot < counts.length; slot++) {
-         ItemStack item = handler.getSlot(slot).getStack();
-         animation.transferred(slot, counts[slot], item.getCount(), now);
-         counts[slot] = item.getCount(); items.add(item.copy());
+      for (int slot = 0; slot < handler.getInventory().size(); slot++) {
+         items.add(handler.getSlot(slot).getStack().copy());
       }
       return new IslandView(handler.getRows(), List.copyOf(items), reducedMotion ? List.of() : animation.feedback(now));
    }
 
-   public void clear() { menu = null; counts = new int[0]; animation.clear(); }
+   public void clear() { current = null; displayedTransfers = 0; animation.clear(); }
 
    public record IslandView(int rows, List<ItemStack> items, List<Feedback> feedback) {
       public DynamicIslandState.Panel panel() {

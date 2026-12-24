@@ -3,6 +3,7 @@ package cn.omix.command;
 import cn.omix.command.impl.AiCommand;
 import cn.omix.command.impl.BindCommand;
 import cn.omix.command.impl.ConfigCommand;
+import cn.omix.command.impl.EnemyCommand;
 import cn.omix.command.impl.FisCommand;
 import cn.omix.command.impl.HelpCommand;
 import cn.omix.command.impl.ModuleCommand;
@@ -42,6 +43,7 @@ public final class CommandManager implements IMinecraft {
                 new ToggleCommand(),
                 new BindCommand(),
                 new ConfigCommand(),
+                new EnemyCommand(),
                 new FisCommand(),
                 new ModulesCommand(),
                 new VisibilityCommand(false, ".show <module>", "show", "s", "unhide"),

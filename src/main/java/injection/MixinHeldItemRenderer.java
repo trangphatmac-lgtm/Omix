@@ -1,6 +1,7 @@
 package injection;
 
 import cn.omix.module.impl.combat.Aura;
+import cn.omix.module.impl.combat.AutoBlock;
 import cn.omix.module.impl.render.Animation;
 import cn.omix.util.IMinecraft;
 import cn.omix.util.player.ItemSpoofUtil;
@@ -90,8 +91,6 @@ public abstract class MixinHeldItemRenderer implements IMinecraft {
     @Inject(method = "renderFirstPersonItem(Lnet/minecraft/client/network/AbstractClientPlayerEntity;FFLnet/minecraft/util/Hand;FLnet/minecraft/item/ItemStack;FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;I)V", at = @At("HEAD"), cancellable = true)
     private void renderFirstPersonItem(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, int light, CallbackInfo ci) {
         Animation animation = instance.getModuleManager().getModule(Animation.class);
-        Aura aura = instance.getModuleManager().getModule(Aura.class);
-
         if (!animation.isNativeBehaviorActive()) {
             return;
         }
@@ -161,6 +160,9 @@ public abstract class MixinHeldItemRenderer implements IMinecraft {
             } else {
                 boolean bl2 = arm == Arm.RIGHT;
                 int l = bl2 ? 1 : -1;
+                AutoBlock autoBlock = instance.getModuleManager().getModule(AutoBlock.class);
+                boolean renderBlock = bl && item.isIn(ItemTags.SWORDS) && (autoBlock.isEnabled()
+                        ? autoBlock.isFakeBlocking() : instance.getModuleManager().getModule(Aura.class).isRenderBlock());
                 if (player.isUsingItem() && player.getItemUseTimeLeft() > 0 && player.getActiveHand() == hand) {
                     switch (item.getUseAction()) {
                         case NONE:
@@ -172,7 +174,7 @@ public abstract class MixinHeldItemRenderer implements IMinecraft {
                             this.applyEquipOffset(matrices, arm, equipProgress);
                             break;
                         case BLOCK:
-                            if (item.isIn(ItemTags.SWORDS) && (this.offHand.isEmpty() || aura.isRenderBlock())) {
+                            if (renderBlock || item.isIn(ItemTags.SWORDS) && this.offHand.isEmpty()) {
                                 this.blockAnimation(swingProgress, equipProgress, matrices, arm, l, animation);
                             } else {
                                 this.applyEquipOffset(matrices, arm, equipProgress);
@@ -240,8 +242,9 @@ public abstract class MixinHeldItemRenderer implements IMinecraft {
                     matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)l * 65.0F));
                     matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)l * -85.0F));
                 } else {
-                    boolean isSwordBlock = item.isIn(ItemTags.SWORDS) && mc.options.useKey.isPressed() && this.offHand.isEmpty();
-                    if (isSwordBlock || (aura.isRenderBlock() && hand == Hand.MAIN_HAND && item.isIn(ItemTags.SWORDS))) {
+                    boolean isSwordBlock = item.isIn(ItemTags.SWORDS) && this.offHand.isEmpty()
+                            && mc.options.useKey.isPressed() && !autoBlock.isBlocking();
+                    if (isSwordBlock || renderBlock) {
                         this.blockAnimation(swingProgress, equipProgress, matrices, arm, l, animation);
                     } else {
                         this.swingArm(swingProgress, equipProgress, matrices, l, arm);

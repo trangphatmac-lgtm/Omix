@@ -48,6 +48,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## NeoRaven AutoBlock2
+
+Omix AutoBlock adapts NeoRaven's `AutoBlock2Module` from revision
+`a9b6fcc5ed9b489785e3750a0444154f30527df4` to Fabric 1.21.11 and adds
+priority over Aura's built-in blocking. NeoRaven credits OpenExpo for
+the original behavior. Its GNU GPL version 3 license text is identical
+to the copy in [tritium-music/LICENSE](tritium-music/LICENSE).
+
+## NeoRaven player modules
+
+Omix adapts NeoRaven's `ChestAuraModule` (as `ChestAura2`), `ChestStealerModule`,
+`InvManager2Module` and their item selection helpers from revision
+`a9b6fcc5ed9b489785e3750a0444154f30527df4` to Fabric 1.21.11. NeoRaven credits
+OpenExpo for the chest modules and Myau for the inventory manager. The GNU
+GPL version 3 license text is in [tritium-music/LICENSE](tritium-music/LICENSE).
+
 ## Tritium Music
 
 Upstream revision `2e786e5f36e74d35fd1cb0bfda13814d70b12637` from

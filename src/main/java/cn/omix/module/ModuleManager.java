@@ -5,6 +5,7 @@ import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.KeyInputEvent;
 import cn.omix.module.impl.combat.AntiAim;
 import cn.omix.module.impl.combat.Aura;
+import cn.omix.module.impl.combat.AutoBlock;
 import cn.omix.module.impl.combat.ProjectileAura;
 import cn.omix.module.impl.combat.Reach;
 import cn.omix.module.impl.combat.AutoTotem;
@@ -74,6 +75,7 @@ public class ModuleManager implements IMinecraft {
                 new AntiBot(),
                 new AntiAim(),
                 new Aura(),
+                new AutoBlock(),
                 new ProjectileAura(),
                 new Reach(),
                 new TPAura(),
@@ -120,9 +122,11 @@ public class ModuleManager implements IMinecraft {
                 new NoFall(),
                 new Velocity(),
                 new ChestArua(),
+                new ChestAura2(),
                 new BedBreaker(),
                 new ChestStealer(),
                 new InventoryManager(),
+                new InvManager2(),
                 new AutoTool(),
                 new AutoBlockIn(),
                 new AutoArmor(),

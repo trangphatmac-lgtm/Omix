@@ -26,9 +26,10 @@ public abstract sealed class SliderValue extends Value permits NumberValue, Rang
     public float upperFraction() { return fraction(getUpper()); }
 
     public String display(Supplier<String> formatNumber) {
-        if (this instanceof RangeValue range) return range.display();
-        if (this instanceof NumberValue number && number.isUnlimited()) return "Unlimited";
-        return formatNumber.get();
+        return switch (this) {
+            case RangeValue range -> range.display();
+            case NumberValue number -> number.isUnlimited() ? "Unlimited" : formatNumber.get() + number.getSuffix();
+        };
     }
 
     public String displayMax(String formattedMax) {
