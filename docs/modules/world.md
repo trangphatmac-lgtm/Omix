@@ -174,7 +174,8 @@
 | --- | --- | --- |
 | Show All Detections | 显示每次违规；关闭后仅显示达到作弊阈值的玩家。 | 布尔；默认 true |
 | Ignore Friendly | 排除好友和队友；关闭后允许检测所有其他玩家。 | 布尔；默认 true |
-| Name Marker | 玩家达到 Adjust 检测阈值后，在原版名牌、自定义 NameTags 和 Tab 列表的名字前添加红色感叹号，并将 Tab 对应玩家行染成淡红色；关闭模块或选项后立即隐藏。 | 布尔；默认 true |
+| Marker Detect | 将 Tab 显示名以 ✦ 结尾的玩家标记为 Cheat。同一世界内每个 UUID 只计 1 次 Flag。星标消失或关闭此选项后解除星标判定，保留累计次数。 | 布尔；默认 false |
+| Name Marker | 玩家达到 Adjust 检测阈值或命中 Marker Detect 时，在原版名牌、自定义 NameTags 和 Tab 列表的名字前添加红色感叹号，并将 Tab 对应玩家行染成淡红色。关闭模块或选项后立即隐藏。 | 布尔；默认 true |
 
 ## AutoGG
 
@@ -212,7 +213,7 @@ Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Ja
 | NameInFront | 文本前加玩家账号名。Kill 使用被击杀玩家，Trigger 使用发言者。 | 布尔；默认 true |
 | SendL | 70% 概率在文本前加全角 Ｌ。 | 布尔；默认 false |
 | Add /shout | 开启后以 `/shout <消息>` 命令发送消息，适用于需要全局喊话的服务器；同时预留 `/shout ` 前缀长度以适配单条 256 字符上限。 | 布尔；默认 false |
-| Only Cheaters | 需要启用 AntiCheat。Kill 按被击杀玩家的 UUID 检查，Trigger 按发言者的 UUID 检查。累计 Flag 次数达到 Flag Count 才发送。 | 布尔；默认 false |
+| Only Cheaters | 需要启用 AntiCheat。Kill 检查被击杀玩家，Trigger 检查发言者。开启 Marker Detect 时，当前世界内命中过星标的玩家直接通过筛选，其他玩家需达到 Flag Count。 | 布尔；默认 false |
 | Flag Count | 同一玩家所有检测项的累计违规次数下限。每次违规计 1 次，隐藏提示也计数。死亡、重生或离开视野后保留，切换世界或关闭 AntiCheat 时清零。 | 数值；默认 1；1–100；步长 1；显示条件：Only Cheaters 开启 |
 | Content | 自定义文本，支持 <target>；空白时发送未设置提示。 | 文本；默认 空文本；显示条件：Word Pattern = Custom |
 | Target | <target> 使用客户端名、当前游戏账号名或自定义文本；Account Name 支持 FisProxy AutoNFA 身份。 | 模式；默认 Client Name；可选 Client Name / Account Name / Custom |

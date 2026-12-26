@@ -224,7 +224,8 @@ public final class AutoL extends Module {
     private boolean shouldSend(UUID player) {
         if (!onlyCheaters.getValue()) return true;
         AntiCheat antiCheat = getModule(AntiCheat.class);
-        return antiCheat != null && antiCheat.getFlagCount(player) >= flagCount.getValue().intValue();
+        return antiCheat != null && (antiCheat.hasMarkerDetection(player)
+                || antiCheat.getFlagCount(player) >= flagCount.getValue().intValue());
     }
 
     private boolean canTrigger() {

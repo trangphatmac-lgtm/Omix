@@ -255,14 +255,15 @@ final class MusicGameHud implements AutoCloseable {
         }
     }
 
-    void renderWorld(Render3DEvent event, boolean initialized) {
+    TritiumMusic.LyricLayer renderWorld(Render3DEvent event, boolean initialized, boolean reflection) {
         WorldLyrics module = module(WorldLyrics.class);
         if (!initialized || module == null || !module.isEnabled()) {
-            worldLyrics.reset();
-            return;
+            if (!reflection) worldLyrics.reset();
+            return null;
         }
-        worldLyrics.render(event, DesktopAppState.minecraft().track(),
-                MinecraftConnectionManager.captureState(false), module.toHudModule());
+        if (!reflection && worldLyrics.drawPrepared(event)) return null;
+        return worldLyrics.render(event, DesktopAppState.minecraft().track(),
+                MinecraftConnectionManager.captureState(false), module.toHudModule(), reflection);
     }
 
     @Override

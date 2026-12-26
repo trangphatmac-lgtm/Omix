@@ -2,7 +2,7 @@ package cn.omix.music;
 
 import cn.omix.Client;
 import cn.omix.event.impl.Render3DEvent;
-import net.fabricmc.loader.api.FabricLoader;
+import cn.omix.util.render.ShaderPackCompat;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
@@ -11,7 +11,6 @@ import tritium.minecraft.runtime.lyric.WorldLyricScene;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
 /** Both lighting backends use the same emitting parts of the current lyric and its fading predecessor. */
 final class MusicLyricLights implements AutoCloseable {
@@ -24,7 +23,6 @@ final class MusicLyricLights implements AutoCloseable {
     private final LyricColoredLights colored = new LyricColoredLights();
     private final List<Source> sources = new ArrayList<>(MAX_LIGHTS);
     private final Bin[] bins = new Bin[PER_LINE];
-    private BooleanSupplier shaderPack;
     private boolean failed;
 
     MusicLyricLights() {
@@ -39,8 +37,7 @@ final class MusicLyricLights implements AutoCloseable {
         }
         if (failed) return;
         try {
-            if (shaderPack == null) shaderPack = findShaderPack();
-            var blockLight = shaderPack.getAsBoolean() ? world.getLightingProvider().get(LightType.BLOCK) : null;
+            var blockLight = ShaderPackCompat.active() ? world.getLightingProvider().get(LightType.BLOCK) : null;
             if (blockLight != null) colored.close();
             else blocks.clear();
 
@@ -60,25 +57,6 @@ final class MusicLyricLights implements AutoCloseable {
             close();
             failed = true;
             Client.logger.warn("World lyric lighting disabled until toggled or the world changes", error);
-        }
-    }
-
-    // Iris is optional. Check its live pipeline, including pack disable/reload and compilation failures.
-    private static BooleanSupplier findShaderPack() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) return () -> false;
-        try {
-            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            Object iris = api.getMethod("getInstance").invoke(null);
-            var inUse = api.getMethod("isShaderPackInUse");
-            return () -> {
-                try {
-                    return Boolean.TRUE.equals(inUse.invoke(iris));
-                } catch (ReflectiveOperationException error) {
-                    throw new IllegalStateException("Cannot read Iris shader pack state", error);
-                }
-            };
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot access Iris API", error);
         }
     }
 

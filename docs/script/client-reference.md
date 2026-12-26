@@ -3,7 +3,7 @@ Omix Client source reference (defaults are not live configuration):
 --- docs/README.md ---
 # Omix Client 使用参考
 
-本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、115 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
+本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、116 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
 
 - [命令及每个选项](commands.md)
 - [账号管理与 Cookie 登录](account-manager.md)
@@ -64,6 +64,7 @@ Web 与 Node 源码位于项目根目录的 `src-web/`。其中 `webui/` 存放 
 | `world/bed/` | `BedBreakerTargeting`、`BedBreakerProgress`、`BedBreakerDigging`、`BedBreakerTeams`、`BedBreakerAim`（床/防护块选择、挖掘阈值与间隔、交互阶段挖掘动作、头盔队伍颜色、目标射线） |
 | `player/blockin/` | `BlockInPlanner` |
 | `player/chest/` | `ChestScreenState`、`ChestScreenGuard`、`ChestInteractionState` |
+| `render/rain/` | `RainReflectionRenderer`、`RainExposure`、`RainView`、`RainSurface`、`WaterSurfaceDepth`（雨天反射、露天地形采样与涟漪） |
 | `world/` | `ScaffoldMutex`、`TellyRotationState`、`VictorySignalMatcher` |
 | `world/adjustdetect/` | `AdjustHackerDetector`、`AdjustDetectorSignals`、`AdjustNameMarker`（Adjust 检测器的 1.21.11 数据包适配、主线程观察入口和显示标记） |
 | `opai/` | Opai / Neverlose 设置适配、绘制、配置、六种 HUD、DynamicIsland 与编辑器 |
@@ -1952,6 +1953,33 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 | Type | 选择暴击、附魔暴击、爱心、火焰或烟雾。 | 模式；默认 Crit；可选 Crit / Sharpness / Heart / Flame / Smoke |
 | Amount | 每次额外生成的粒子数。 | 数值；默认 15；1–50；步长 1 |
 
+## Orbit Particles
+
+三颗带发光拖尾的粒子环绕玩家。第一人称主手持剑时，粒子在剑身附近漂移。持剑攻击生物后，粒子飞向目标并交叉穿行，随后飞回。
+
+源码：`src/main/java/cn/omix/module/impl/render/OrbitParticles.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Follow theme | 跟随 HUD 主题色。关闭后可选用自定义颜色。 | 布尔；默认 true |
+| Color | 设置粒子外层光晕和拖尾颜色，中心保持白色。 | 颜色；默认 new Color(180, 196, 255)；显示条件：非 Follow theme 开启 |
+| Size | 控制粒子大小和拖尾宽度，单位为米。 | 数值；默认 0.075；0.03–0.18；步长 0.005 |
+| Held radius | 控制环绕玩家的半径及剑身附近的漂移范围，单位为米。 | 数值；默认 0.8；0.3–1.8；步长 0.05 |
+| Attack radius | 控制穿行范围，按目标宽度缩放，单位为米。 | 数值；默认 0.8；0.3–1.8；步长 0.05 |
+| Speed | 调整环绕、漂移和穿行的速度倍率。 | 数值；默认 1；0.25–3；步长 0.05 |
+| Trail length | 设置拖尾保留的秒数。 | 数值；默认 0.45；0.1–1；步长 0.05 |
+| Attack duration | 设置粒子追随目标的秒数。再次持剑攻击会重新计时。 | 数值；默认 1.8；0.5–4；步长 0.1 |
+
+## Rain Reflections
+
+在雨中为露天地面添加积水和屏幕空间反射。两种画质均可反射画面内的 WorldLyrics 歌词与光晕，并沿用歌词的 Block Occlusion 设置。相机浸入水或熔岩、维度没有天气或启用外部光影包时跳过渲染。
+
+源码：`src/main/java/cn/omix/module/impl/render/RainReflections.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Reflection quality | Classic 随雨势显示湿地反射。Cinematic SSR 加入水面反射、雨后渐干、雨滴和脚步涟漪。 | 模式；默认 Classic；可选 Classic / Cinematic SSR |
+
 ## KillEffect
 
 目标死亡时播放本地击杀特效。
@@ -2145,7 +2173,8 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 | --- | --- | --- |
 | Show All Detections | 显示每次违规；关闭后仅显示达到作弊阈值的玩家。 | 布尔；默认 true |
 | Ignore Friendly | 排除好友和队友；关闭后允许检测所有其他玩家。 | 布尔；默认 true |
-| Name Marker | 玩家达到 Adjust 检测阈值后，在原版名牌、自定义 NameTags 和 Tab 列表的名字前添加红色感叹号，并将 Tab 对应玩家行染成淡红色；关闭模块或选项后立即隐藏。 | 布尔；默认 true |
+| Marker Detect | 将 Tab 显示名以 ✦ 结尾的玩家标记为 Cheat。同一世界内每个 UUID 只计 1 次 Flag。星标消失或关闭此选项后解除星标判定，保留累计次数。 | 布尔；默认 false |
+| Name Marker | 玩家达到 Adjust 检测阈值或命中 Marker Detect 时，在原版名牌、自定义 NameTags 和 Tab 列表的名字前添加红色感叹号，并将 Tab 对应玩家行染成淡红色。关闭模块或选项后立即隐藏。 | 布尔；默认 true |
 
 ## AutoGG
 
@@ -2183,7 +2212,7 @@ Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Ja
 | NameInFront | 文本前加玩家账号名。Kill 使用被击杀玩家，Trigger 使用发言者。 | 布尔；默认 true |
 | SendL | 70% 概率在文本前加全角 Ｌ。 | 布尔；默认 false |
 | Add /shout | 开启后以 `/shout <消息>` 命令发送消息，适用于需要全局喊话的服务器；同时预留 `/shout ` 前缀长度以适配单条 256 字符上限。 | 布尔；默认 false |
-| Only Cheaters | 需要启用 AntiCheat。Kill 按被击杀玩家的 UUID 检查，Trigger 按发言者的 UUID 检查。累计 Flag 次数达到 Flag Count 才发送。 | 布尔；默认 false |
+| Only Cheaters | 需要启用 AntiCheat。Kill 检查被击杀玩家，Trigger 检查发言者。开启 Marker Detect 时，当前世界内命中过星标的玩家直接通过筛选，其他玩家需达到 Flag Count。 | 布尔；默认 false |
 | Flag Count | 同一玩家所有检测项的累计违规次数下限。每次违规计 1 次，隐藏提示也计数。死亡、重生或离开视野后保留，切换世界或关闭 AntiCheat 时清零。 | 数值；默认 1；1–100；步长 1；显示条件：Only Cheaters 开启 |
 | Content | 自定义文本，支持 <target>；空白时发送未设置提示。 | 文本；默认 空文本；显示条件：Word Pattern = Custom |
 | Target | <target> 使用客户端名、当前游戏账号名或自定义文本；Account Name 支持 FisProxy AutoNFA 身份。 | 模式；默认 Client Name；可选 Client Name / Account Name / Custom |

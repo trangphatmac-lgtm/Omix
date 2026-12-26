@@ -1,6 +1,8 @@
 package cn.omix.music;
 
+import cn.omix.event.impl.Render3DEvent;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+import tritium.minecraft.runtime.lyric.WorldLyricScene;
 import tritium.ncm.music.lyrics.LyricDocument;
 
 import java.awt.GraphicsEnvironment;
@@ -26,6 +28,13 @@ public final class TritiumMusic implements PreLaunchEntrypoint {
     public static void open(boolean fullscreen) { TritiumMusicRuntime.INSTANCE.open(fullscreen); }
     public static void close() { TritiumMusicRuntime.INSTANCE.close(); }
     public static String currentWeather() { return TritiumMusicRuntime.INSTANCE.currentWeather(); }
+
+    /** Borrowed textures, valid only for the current world render. */
+    public record LyricLayer(int color, int depth, WorldLyricScene.Frame frame, boolean occluded) {}
+
+    public static LyricLayer reflectLyrics(Render3DEvent event) {
+        return TritiumMusicRuntime.INSTANCE.reflectLyrics(event);
+    }
 
     static String matchWeather(String title, LyricDocument lyrics) {
         String weather = matchWeather(title);

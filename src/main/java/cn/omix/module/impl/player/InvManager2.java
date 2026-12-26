@@ -31,6 +31,7 @@ public final class InvManager2 extends Module {
     private final NumberValue minDelay = new NumberValue("Min delay", 1, 0, 20, 1);
     private final NumberValue maxDelay = new NumberValue("Max delay", 2, 0, 20, 1);
     private final NumberValue openDelay = new NumberValue("Open delay", 1, 0, 20, 1);
+    private final BoolValue autoPause = new BoolValue("Auto Pause", false);
     private final BoolValue autoArmor = new BoolValue("Auto armor", true);
     private final NumberValue autoArmorInterval = new NumberValue("Auto armor interval", 0, 0, 100, 1, autoArmor::getValue);
     private final BoolValue dropTrash = new BoolValue("Drop trash", false);
@@ -89,6 +90,7 @@ public final class InvManager2 extends Module {
     @EventTarget
     public void onUpdate(PlayerPostTickEvent event) {
         if (mc.player == null || mc.interactionManager == null) return;
+        if (autoPause.getValue() && mc.player.isUsingItem()) return;
         if (actionDelay > 0) actionDelay--;
         if (openTicks > 0) openTicks--;
         if (mc.currentScreen != null) screenWasOpen = true;

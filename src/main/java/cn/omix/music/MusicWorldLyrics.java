@@ -51,6 +51,10 @@ final class MusicWorldLyrics implements AutoCloseable {
     private SimpleFramebuffer mask;
     private boolean glowFailed;
     private boolean smooth = true;
+    private Prepared prepared;
+
+    private record Prepared(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
+                            boolean occluded) {}
 
     MusicWorldLyrics(MinecraftClient client) {
         this.client = client;
@@ -58,10 +62,20 @@ final class MusicWorldLyrics implements AutoCloseable {
         scene = new WorldLyricScene(text -> smooth ? font.width(text) : client.textRenderer.getWidth(text));
     }
 
-    void render(Render3DEvent event, PlaybackState.Track track, PlaybackState state, HudConfig.Module config) {
+    // Rain can request the glyphs before the normal world-lyrics event. Advance the timeline only once.
+    boolean drawPrepared(Render3DEvent event) {
+        Prepared current = prepared;
+        prepared = null;
+        if (current == null || current.event != event) return false;
+        drawText(event, current.frame, current.view, current.occluded, false);
+        return true;
+    }
+
+    TritiumMusic.LyricLayer render(Render3DEvent event, PlaybackState.Track track, PlaybackState state,
+                                    HudConfig.Module config, boolean reflection) {
         if (client.world == null || client.player == null) {
             reset();
-            return;
+            return null;
         }
         if (smooth != config.world.smoothFont) {
             smooth = config.world.smoothFont;
@@ -81,27 +95,38 @@ final class MusicWorldLyrics implements AutoCloseable {
         var frame = scene.update(track, state, config, view, System.nanoTime());
 
         var options = config.world;
+        if (reflection) prepared = new Prepared(event, frame, view, options.blockOcclusion);
         lights.render(client.world, event, frame, view, options);
         boolean showGlow = options.glow && options.glowStrength > 0;
         if (!showGlow) {
             glowFailed = false;
-            releaseGlow();
+            if (!reflection) releaseGlow();
+            else glow.close();
         }
-        if (frame.texts.stream().allMatch(text -> text.glyphs.isEmpty())) return;
+        if (frame.texts.stream().allMatch(text -> text.glyphs.isEmpty())) return null;
         // Scene measurement populates the atlas. Upload it before either pass can flush a text layer.
         if (smooth) font.flush();
-        if (showGlow && !glowFailed && event.getConsumers() instanceof VertexConsumerProvider.Immediate consumers
-                && frame.texts.stream().anyMatch(text -> text.glyphs.stream().anyMatch(glyph -> glyph.glowAlpha > .02))) {
+        boolean bloom = showGlow && !glowFailed
+                && frame.texts.stream().anyMatch(text -> text.glyphs.stream().anyMatch(glyph -> glyph.glowAlpha > .02));
+        if ((reflection || bloom) && event.getConsumers() instanceof VertexConsumerProvider.Immediate consumers) {
             consumers.draw();
-            try {
-                drawGlow(event, frame, view, options, consumers);
-            } catch (RuntimeException failure) {
-                glowFailed = true;
-                releaseGlow();
-                Client.logger.warn("World lyric glow disabled until the effect is toggled or the world changes", failure);
+            if (bloom) {
+                try {
+                    bloom = drawMask(event, frame, view, options, consumers, true, reflection);
+                } catch (RuntimeException failure) {
+                    bloom = false;
+                    glowFailed = true;
+                    releaseGlow();
+                    Client.logger.warn("World lyric glow disabled until the effect is toggled or the world changes", failure);
+                }
+            }
+            if (reflection && drawMask(event, frame, view, options, consumers, false, bloom)) {
+                return new TritiumMusic.LyricLayer(((GlTexture) mask.getColorAttachment()).getGlId(),
+                        ((GlTexture) mask.getDepthAttachment()).getGlId(), frame, options.blockOcclusion);
             }
         }
-        drawText(event, frame, view, options.blockOcclusion, false);
+        if (!reflection) drawText(event, frame, view, options.blockOcclusion, false);
+        return null;
     }
 
     record BlockSpace(WorldView world) implements WorldLyricScene.Space {
@@ -157,38 +182,44 @@ final class MusicWorldLyrics implements AutoCloseable {
         }
     }
 
-    private void drawGlow(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
-                          HudConfig.WorldLyrics options, VertexConsumerProvider.Immediate consumers) {
+    private boolean drawMask(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
+                             HudConfig.WorldLyrics options, VertexConsumerProvider.Immediate consumers,
+                             boolean glowMask, boolean reflectGlow) {
         var previousColor = RenderSystem.outputColorTextureOverride;
         var previousDepth = RenderSystem.outputDepthTextureOverride;
         var target = previousColor != null ? previousColor : client.getFramebuffer().getColorAttachmentView();
-        if (target == null || target.baseMipLevel() != 0 || !(target.texture() instanceof GlTexture output)) return;
+        if (target == null || target.baseMipLevel() != 0 || !(target.texture() instanceof GlTexture output)) return false;
         int width = target.getWidth(0), height = target.getHeight(0);
-        if (width <= 0 || height <= 0) return;
+        if (width <= 0 || height <= 0) return false;
         var depth = previousDepth != null ? previousDepth : client.getFramebuffer().getDepthAttachmentView();
         if (options.blockOcclusion && (depth == null || depth.baseMipLevel() != 0
-                || depth.getWidth(0) != width || depth.getHeight(0) != height)) return;
+                || depth.getWidth(0) != width || depth.getHeight(0) != height)) return false;
         if (mask == null) {
             mask = new SimpleFramebuffer("World lyrics mask", width, height, true);
         } else if (mask.textureWidth != width || mask.textureHeight != height) {
             mask.resize(width, height);
         }
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.clearColorTexture(mask.getColorAttachment(), 0);
+        if (glowMask || !reflectGlow) encoder.clearColorTexture(mask.getColorAttachment(), 0);
         if (options.blockOcclusion) {
-            // Test the glow source against the same scene as the foreground without writing to world depth.
+            // Respect block occlusion without ever writing lyric depth into the world.
             encoder.copyTextureToTexture(depth.texture(), mask.getDepthAttachment(), 0, 0, 0, 0, 0, width, height);
+        } else if (!glowMask) {
+            encoder.clearDepthTexture(mask.getDepthAttachment(), 1);
         }
         try {
             RenderSystem.outputColorTextureOverride = mask.getColorAttachmentView();
             RenderSystem.outputDepthTextureOverride = mask.getDepthAttachmentView();
-            drawText(event, frame, view, options.blockOcclusion, true);
+            // SEE_THROUGH doesn't write Z. On a private cleared depth target NORMAL captures glyph depth.
+            drawText(event, frame, view, options.blockOcclusion || !glowMask, glowMask);
             consumers.draw();
         } finally {
             RenderSystem.outputColorTextureOverride = previousColor;
             RenderSystem.outputDepthTextureOverride = previousDepth;
         }
-        glow.apply(((GlTexture) mask.getColorAttachment()).getGlId(), output.getGlId(), width, height, options);
+        if (glowMask) glow.apply(((GlTexture) mask.getColorAttachment()).getGlId(), output.getGlId(),
+                width, height, options, reflectGlow);
+        return true;
     }
 
     private void drawText(Render3DEvent event, WorldLyricScene.Frame frame, WorldLyricScene.Camera view,
@@ -269,7 +300,7 @@ final class MusicWorldLyrics implements AutoCloseable {
         }
     }
 
-    void reset() { scene.reset(); lights.close(); glowFailed = false; releaseGlow(); }
+    void reset() { prepared = null; scene.reset(); lights.close(); glowFailed = false; releaseGlow(); }
     @Override public void close() { reset(); font.close(); }
 
     private static final class SmoothFont implements AutoCloseable {

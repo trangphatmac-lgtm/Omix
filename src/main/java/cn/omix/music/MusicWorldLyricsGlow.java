@@ -61,7 +61,7 @@ final class MusicWorldLyricsGlow implements AutoCloseable {
     private int down, up, composite, vao, framebuffer, sampler;
     private int width, height;
 
-    void apply(int mask, int target, int width, int height, HudConfig.WorldLyrics settings) {
+    void apply(int mask, int target, int width, int height, HudConfig.WorldLyrics settings, boolean reflectGlow) {
         try (var state = new GlFullscreenPass()) {
             if (vao == 0) initialize();
             state.configure(vao);
@@ -98,6 +98,12 @@ final class MusicWorldLyricsGlow implements AutoCloseable {
             glColorMaski(0, true, true, true, false);
             try {
                 draw(levels[0], target, 0);
+                if (reflectGlow) {
+                    // The bloom pyramid no longer needs its input. Reuse that texture for the SSR layer.
+                    glColorMaski(0, true, true, true, true);
+                    glDisablei(GL_BLEND, 0);
+                    draw(levels[0], mask, 0);
+                }
             } finally {
                 attach(0);
             }

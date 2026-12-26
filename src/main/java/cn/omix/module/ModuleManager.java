@@ -165,6 +165,8 @@ public class ModuleManager implements IMinecraft {
                 new Tracers(),
                 new Trajectories(),
                 new MoreParticles(),
+                new OrbitParticles(),
+                new RainReflections(),
                 new KillEffect(),
                 new Sprint()
         );

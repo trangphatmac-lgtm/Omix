@@ -57,6 +57,7 @@
     "MixinTitleScreen",
     "MixinStatusEffectFogModifier",
     "MixinTextRenderer",
+    "MixinWeatherRendering",
     "MixinWorldRenderer",
     "accessor.BlockItemAccessor",
     "accessor.ClientPlayerEntityAccessor",

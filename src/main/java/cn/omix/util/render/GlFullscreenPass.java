@@ -24,7 +24,11 @@ public final class GlFullscreenPass implements AutoCloseable {
       }
       """;
    public static int program(String fragment) {
-      int vertex = shader(GL_VERTEX_SHADER, VERTEX);
+      return program(VERTEX, fragment);
+   }
+
+   public static int program(String vertexSource, String fragment) {
+      int vertex = shader(GL_VERTEX_SHADER, vertexSource);
       int pixel = 0;
       int program = 0;
       try {
@@ -66,6 +70,8 @@ public final class GlFullscreenPass implements AutoCloseable {
       glDisable(GL_STENCIL_TEST);
       glDisable(GL_SCISSOR_TEST);
       glDisable(GL_CULL_FACE);
+      glDisable(GL_COLOR_LOGIC_OP);
+      glDisable(GL_POLYGON_OFFSET_FILL);
       glDisablei(GL_BLEND, 0);
       glDepthMask(false);
       glColorMaski(0, true, true, true, true);
@@ -98,8 +104,8 @@ public final class GlFullscreenPass implements AutoCloseable {
    private final int vertexArray = glGetInteger(GL_VERTEX_ARRAY_BINDING);
    private final int activeTexture = glGetInteger(GL_ACTIVE_TEXTURE);
    private final int unpackBuffer = glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING);
-   private final int texture;
-   private final int sampler;
+   private final int[] textures;
+   private final int[] samplers;
    private final int[] viewport = new int[4];
    private final int[] scissor = new int[4];
    private final int[] polygonMode = new int[2];
@@ -109,15 +115,24 @@ public final class GlFullscreenPass implements AutoCloseable {
    private final int[] colorMask = new int[4];
    private final boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
    private final boolean blend = glIsEnabledi(GL_BLEND, 0);
-   private final int[] capabilities = {GL_DEPTH_TEST, GL_STENCIL_TEST, GL_SCISSOR_TEST, GL_CULL_FACE};
+   private final int[] capabilities = {GL_DEPTH_TEST, GL_STENCIL_TEST, GL_SCISSOR_TEST, GL_CULL_FACE,
+      GL_COLOR_LOGIC_OP, GL_POLYGON_OFFSET_FILL};
    private final boolean[] enabled = new boolean[capabilities.length];
 
    public int drawFramebuffer() { return drawFramebuffer; }
 
    public GlFullscreenPass() {
-      glActiveTexture(GL_TEXTURE0);
-      this.texture = glGetInteger(GL_TEXTURE_BINDING_2D);
-      this.sampler = glGetInteger(GL_SAMPLER_BINDING);
+      this(1);
+   }
+
+   public GlFullscreenPass(int textureUnits) {
+      textures = new int[textureUnits];
+      samplers = new int[textureUnits];
+      for (int i = textureUnits - 1; i >= 0; i--) {
+         glActiveTexture(GL_TEXTURE0 + i);
+         textures[i] = glGetInteger(GL_TEXTURE_BINDING_2D);
+         samplers[i] = glGetInteger(GL_SAMPLER_BINDING);
+      }
       glGetIntegerv(GL_VIEWPORT, this.viewport);
       glGetIntegerv(GL_SCISSOR_BOX, this.scissor);
       glGetIntegerv(GL_POLYGON_MODE, this.polygonMode);
@@ -132,9 +147,11 @@ public final class GlFullscreenPass implements AutoCloseable {
       glUseProgram(this.program);
       glBindVertexArray(this.vertexArray);
       glBindBuffer(GL_PIXEL_UNPACK_BUFFER, this.unpackBuffer);
-      glActiveTexture(GL_TEXTURE0);
-      glBindTexture(GL_TEXTURE_2D, this.texture);
-      glBindSampler(0, this.sampler);
+      for (int i = 0; i < textures.length; i++) {
+         glActiveTexture(GL_TEXTURE0 + i);
+         glBindTexture(GL_TEXTURE_2D, textures[i]);
+         glBindSampler(i, samplers[i]);
+      }
       glActiveTexture(this.activeTexture);
       glViewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
       glScissor(this.scissor[0], this.scissor[1], this.scissor[2], this.scissor[3]);

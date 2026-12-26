@@ -552,6 +552,33 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 | Type | 选择暴击、附魔暴击、爱心、火焰或烟雾。 | 模式；默认 Crit；可选 Crit / Sharpness / Heart / Flame / Smoke |
 | Amount | 每次额外生成的粒子数。 | 数值；默认 15；1–50；步长 1 |
 
+## Orbit Particles
+
+三颗带发光拖尾的粒子环绕玩家。第一人称主手持剑时，粒子在剑身附近漂移。持剑攻击生物后，粒子飞向目标并交叉穿行，随后飞回。
+
+源码：`src/main/java/cn/omix/module/impl/render/OrbitParticles.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Follow theme | 跟随 HUD 主题色。关闭后可选用自定义颜色。 | 布尔；默认 true |
+| Color | 设置粒子外层光晕和拖尾颜色，中心保持白色。 | 颜色；默认 new Color(180, 196, 255)；显示条件：非 Follow theme 开启 |
+| Size | 控制粒子大小和拖尾宽度，单位为米。 | 数值；默认 0.075；0.03–0.18；步长 0.005 |
+| Held radius | 控制环绕玩家的半径及剑身附近的漂移范围，单位为米。 | 数值；默认 0.8；0.3–1.8；步长 0.05 |
+| Attack radius | 控制穿行范围，按目标宽度缩放，单位为米。 | 数值；默认 0.8；0.3–1.8；步长 0.05 |
+| Speed | 调整环绕、漂移和穿行的速度倍率。 | 数值；默认 1；0.25–3；步长 0.05 |
+| Trail length | 设置拖尾保留的秒数。 | 数值；默认 0.45；0.1–1；步长 0.05 |
+| Attack duration | 设置粒子追随目标的秒数。再次持剑攻击会重新计时。 | 数值；默认 1.8；0.5–4；步长 0.1 |
+
+## Rain Reflections
+
+在雨中为露天地面添加积水和屏幕空间反射。两种画质均可反射画面内的 WorldLyrics 歌词与光晕，并沿用歌词的 Block Occlusion 设置。相机浸入水或熔岩、维度没有天气或启用外部光影包时跳过渲染。
+
+源码：`src/main/java/cn/omix/module/impl/render/RainReflections.java`。
+
+| 配置项 | 简介 | 类型、默认值与限制 |
+| --- | --- | --- |
+| Reflection quality | Classic 随雨势显示湿地反射。Cinematic SSR 加入水面反射、雨后渐干、雨滴和脚步涟漪。 | 模式；默认 Classic；可选 Classic / Cinematic SSR |
+
 ## KillEffect
 
 目标死亡时播放本地击杀特效。

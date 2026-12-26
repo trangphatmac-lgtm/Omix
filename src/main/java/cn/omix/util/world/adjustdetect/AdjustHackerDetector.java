@@ -41,7 +41,6 @@ public final class AdjustHackerDetector {
     private final ConcurrentLinkedQueue<Observed> packets = new ConcurrentLinkedQueue<>();
     private final AtomicInteger queued = new AtomicInteger();
     private final Map<Integer, Tracked> players = new HashMap<>();
-    private final Map<UUID, Integer> lastScores = new HashMap<>();
     // Count every check failure across entity replacements, independently of per-check VL decay.
     private final Map<UUID, Integer> flagCounts = new HashMap<>();
     private Object world;
@@ -69,7 +68,6 @@ public final class AdjustHackerDetector {
 
     public void clear() {
         players.clear();
-        lastScores.clear();
         flagCounts.clear();
         packets.clear();
         queued.set(0);
@@ -80,27 +78,12 @@ public final class AdjustHackerDetector {
         return flagCounts.getOrDefault(uuid, 0);
     }
 
-    public int getSuspicionScore(UUID uuid) {
-        for (Tracked tracked : players.values()) if (tracked.player.getUuid().equals(uuid)) {
-            return score(tracked);
-        }
-        return lastScores.getOrDefault(uuid, 0);
-    }
-
     /** Only players currently tracked and past an Adjust check threshold are marked. */
     public boolean isCheater(UUID uuid) {
         if (uuid == null) return false;
         for (Tracked tracked : players.values())
             if (tracked.player.getUuid().equals(uuid)) return tracked.cheater;
         return false;
-    }
-
-    private static int score(Tracked tracked) {
-        if (tracked.cheater) return 100;
-        int best = 0;
-        for (Check check : Check.values())
-            best = Math.max(best, Math.min(99, (int) (100 * tracked.vl[check.ordinal()] / check.threshold)));
-        return best;
     }
 
     public void tick(MinecraftClient mc, Predicate<PlayerEntity> include, Alert alert) {
@@ -123,8 +106,6 @@ public final class AdjustHackerDetector {
                 players.put(player.getId(), next);
             }
         }
-        for (Tracked tracked : players.values()) if (!present.contains(tracked.player.getId()))
-            lastScores.put(tracked.player.getUuid(), score(tracked));
         players.keySet().retainAll(present);
         Observed observed;
         while ((observed = packets.poll()) != null) {
@@ -197,9 +178,7 @@ public final class AdjustHackerDetector {
         t.vl[index] = level;
         boolean first = !t.cheater && level >= check.threshold;
         if (first) t.cheater = true;
-        UUID uuid = t.player.getUuid();
-        flagCounts.merge(uuid, 1, Integer::sum);
-        lastScores.put(uuid, score(t));
+        flagCounts.merge(t.player.getUuid(), 1, Integer::sum);
         alert.accept(t.player, check.name, (int) level, check.threshold, t.cheater);
     }
 

@@ -6,6 +6,7 @@ import cn.omix.module.impl.move.Fly;
 import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.player.Freecam;
 import cn.omix.module.impl.render.NoHurtCam;
+import cn.omix.module.impl.render.OrbitParticles;
 import cn.omix.module.impl.render.Zoom;
 import cn.omix.util.IMinecraft;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -16,8 +17,10 @@ import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -30,6 +33,8 @@ public abstract class MixinGameRenderer implements IMinecraft {
     @Shadow
     @Final
     private BufferBuilderStorage buffers;
+
+    @Unique private float omix$handFov;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void omix$driveWebUi(CallbackInfo ci) {
@@ -95,6 +100,18 @@ public abstract class MixinGameRenderer implements IMinecraft {
         if (zoom != null && zoom.shouldHideHand()) {
             ci.cancel();
         }
+    }
+
+    @ModifyArg(method = "renderWorld", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/ProjectionMatrix3;set(IIF)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"), index = 2)
+    private float omix$captureHandFov(float fov) {
+        omix$handFov = fov;
+        return fov;
+    }
+
+    @Inject(method = "renderHand", at = @At("TAIL"))
+    private void omix$drawOrbitParticles(float tickProgress, boolean sleeping, Matrix4f positionMatrix, CallbackInfo ci) {
+        instance.getModuleManager().getModule(OrbitParticles.class).renderHand(omix$handFov);
     }
 
     @Inject(at = @At("HEAD"), method = "bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V", cancellable = true)

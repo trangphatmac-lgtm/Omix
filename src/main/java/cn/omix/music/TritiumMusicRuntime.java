@@ -150,7 +150,11 @@ final class TritiumMusicRuntime {
 
     @EventTarget
     public void renderWorld(Render3DEvent event) {
-        if (hud != null) hud.renderWorld(event, initialized);
+        if (hud != null) hud.renderWorld(event, initialized, false);
+    }
+
+    TritiumMusic.LyricLayer reflectLyrics(Render3DEvent event) {
+        return hud == null || !initialized ? null : hud.renderWorld(event, true, true);
     }
 
     boolean failed() { return failure != null; }

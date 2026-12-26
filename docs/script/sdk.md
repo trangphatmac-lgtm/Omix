@@ -2742,10 +2742,12 @@
 - `cn.omix.util.render.GlFullscreenPass` — `cn.omix.util.render.GlFullscreenPass`
 - `cn.omix.util.render.GlFullscreenPass` — `public final class GlFullscreenPass implements AutoCloseable`
 - `cn.omix.util.render.GlFullscreenPass` — `public static int program(String fragment)`
+- `cn.omix.util.render.GlFullscreenPass` — `public static int program(String vertexSource, String fragment)`
 - `cn.omix.util.render.GlFullscreenPass` — `public void configure(int vao)`
 - `cn.omix.util.render.GlFullscreenPass` — `public void enableBlend(int src, int dst, int srcAlpha, int dstAlpha)`
 - `cn.omix.util.render.GlFullscreenPass` — `public int drawFramebuffer()`
 - `cn.omix.util.render.GlFullscreenPass` — `public GlFullscreenPass()`
+- `cn.omix.util.render.GlFullscreenPass` — `public GlFullscreenPass(int textureUnits)`
 - `cn.omix.util.render.GlFullscreenPass` — `public void close()`
 - `cn.omix.util.render.GlTextureState` — `cn.omix.util.render.GlTextureState`
 - `cn.omix.util.render.GlTextureState` — `public final class GlTextureState`
@@ -2812,6 +2814,44 @@
 - `cn.omix.util.render.Render3D` — `public static void drawBox(Render3DEvent event, Box box, Color color, Color outlineColor, boolean fill, boolean outline, float lineWidth)`
 - `cn.omix.util.render.Render3D` — `public static void drawLine(Render3DEvent event, Vec3d start, Vec3d end, Color color)`
 - `cn.omix.util.render.Render3D` — `public static void drawLine(Render3DEvent event, Vec3d start, Vec3d end, Color color, float lineWidth)`
+- `cn.omix.util.render.ShaderPackCompat` — `cn.omix.util.render.ShaderPackCompat`
+- `cn.omix.util.render.ShaderPackCompat` — `public final class ShaderPackCompat`
+- `cn.omix.util.render.ShaderPackCompat` — `public static boolean active()`
+- `cn.omix.util.render.orbit.OrbitMotion` — `cn.omix.util.render.orbit.OrbitMotion`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public final class OrbitMotion`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public static final int COUNT`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public OrbitMotion()`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public static Vec3d home(int orb, double seconds, double speed, double radius, double height)`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public static Vec3d strike(int orb, double seconds, double speed, double radius, double height)`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public void clear()`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public boolean settledAt(long destination, long now)`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public double progress(long now)`
+- `cn.omix.util.render.orbit.OrbitMotion` — `public void update(long now, long destination, Vec3d[] desired, double lifetime)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `cn.omix.util.render.orbit.OrbitParticleRenderer`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public final class OrbitParticleRenderer implements IMinecraft`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public OrbitParticleRenderer()`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void close()`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void captureWorld(Render3DEvent event)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void captureBlade(Matrix4f item, ItemRenderState model)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void captureHandProjection(float fov)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public Vec3d[] mapHand(double seconds, double speed, double radius, long seed)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public double handWorldSize(double size)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade, boolean crossBody)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void drawHand(OrbitMotion motion, long now, double life, double size, int color, float fade)`
+- `cn.omix.util.render.rain.RainExposure` — `cn.omix.util.render.rain.RainExposure`
+- `cn.omix.util.render.rain.RainReflectionRenderer` — `cn.omix.util.render.rain.RainReflectionRenderer`
+- `cn.omix.util.render.rain.RainReflectionRenderer` — `public final class RainReflectionRenderer implements AutoCloseable`
+- `cn.omix.util.render.rain.RainReflectionRenderer` — `public void render(ClientWorld world, Camera camera, Render3DEvent event, float rain, RainSurface film)`
+- `cn.omix.util.render.rain.RainReflectionRenderer` — `public void close()`
+- `cn.omix.util.render.rain.RainSurface` — `cn.omix.util.render.rain.RainSurface`
+- `cn.omix.util.render.rain.RainSurface` — `public final class RainSurface`
+- `cn.omix.util.render.rain.RainSurface` — `public void clear()`
+- `cn.omix.util.render.rain.RainSurface` — `public boolean wet()`
+- `cn.omix.util.render.rain.RainSurface` — `public void tick(ClientWorld current, Entity camera)`
+- `cn.omix.util.render.rain.RainSurface` — `public void splash(ClientWorld source, double x, double y, double z)`
+- `cn.omix.util.render.rain.RainView` — `cn.omix.util.render.rain.RainView`
+- `cn.omix.util.render.rain.WaterSurfaceDepth` — `cn.omix.util.render.rain.WaterSurfaceDepth`
+- `cn.omix.util.render.rain.WaterSurfaceDepth` — `public void close()`
 - `cn.omix.util.setsuna.SetsunaDraw` — `cn.omix.util.setsuna.SetsunaDraw`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public final class SetsunaDraw`
 - `cn.omix.util.setsuna.SetsunaDraw` — `public final int accent`
@@ -3387,7 +3427,6 @@
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void enqueue(Packet<?> packet, boolean outgoing)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void clear()`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public int getFlagCount(UUID uuid)`
-- `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public int getSuspicionScore(UUID uuid)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public boolean isCheater(UUID uuid)`
 - `cn.omix.util.world.adjustdetect.AdjustHackerDetector` — `public void tick(MinecraftClient mc, Predicate<PlayerEntity> include, Alert alert)`
 - `cn.omix.util.world.adjustdetect.AdjustNameMarker` — `cn.omix.util.world.adjustdetect.AdjustNameMarker`

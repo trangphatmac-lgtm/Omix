@@ -1,6 +1,6 @@
 # Omix Client 使用参考
 
-本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、115 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
+本参考依据仓库中实际注册和执行的源码编写，覆盖内置命令、通用模块命令、116 个内置模块，以及 22 个游戏工具和 14 个脚本开发工具。脚本运行时还可动态增加模块、模式与命令。命令拼写和模块名称保留源码原样，介绍使用中文。
 
 - [命令及每个选项](commands.md)
 - [账号管理与 Cookie 登录](account-manager.md)
@@ -61,6 +61,7 @@ Web 与 Node 源码位于项目根目录的 `src-web/`。其中 `webui/` 存放 
 | `world/bed/` | `BedBreakerTargeting`、`BedBreakerProgress`、`BedBreakerDigging`、`BedBreakerTeams`、`BedBreakerAim`（床/防护块选择、挖掘阈值与间隔、交互阶段挖掘动作、头盔队伍颜色、目标射线） |
 | `player/blockin/` | `BlockInPlanner` |
 | `player/chest/` | `ChestScreenState`、`ChestScreenGuard`、`ChestInteractionState` |
+| `render/rain/` | `RainReflectionRenderer`、`RainExposure`、`RainView`、`RainSurface`、`WaterSurfaceDepth`（雨天反射、露天地形采样与涟漪） |
 | `world/` | `ScaffoldMutex`、`TellyRotationState`、`VictorySignalMatcher` |
 | `world/adjustdetect/` | `AdjustHackerDetector`、`AdjustDetectorSignals`、`AdjustNameMarker`（Adjust 检测器的 1.21.11 数据包适配、主线程观察入口和显示标记） |
 | `opai/` | Opai / Neverlose 设置适配、绘制、配置、六种 HUD、DynamicIsland 与编辑器 |

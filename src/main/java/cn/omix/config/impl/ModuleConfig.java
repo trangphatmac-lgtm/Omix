@@ -9,6 +9,7 @@ import cn.omix.module.Module;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.move.Fly;
 import cn.omix.module.impl.player.ChestStealer;
+import cn.omix.module.impl.render.RainReflections;
 import cn.omix.module.impl.render.WorldLyrics;
 import cn.omix.module.value.DynamicBoolValueProvider;
 import cn.omix.module.value.Value;
@@ -327,6 +328,7 @@ public final class ModuleConfig extends Config {
     private static String configKey(Module module) { return module.getId().startsWith("script:") ? module.getId() : module.getName(); }
 
     public void applyRetained(Module module) {
+        if (module instanceof RainReflections rain) rain.resetProfileSettings();
         JsonElement state = retained.get(configKey(module));
         if (state != null && state.isJsonObject()) deserializeModule(module, state.getAsJsonObject());
     }

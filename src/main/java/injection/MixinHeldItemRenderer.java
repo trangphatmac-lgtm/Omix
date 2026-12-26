@@ -3,13 +3,16 @@ package injection;
 import cn.omix.module.impl.combat.Aura;
 import cn.omix.module.impl.combat.AutoBlock;
 import cn.omix.module.impl.render.Animation;
+import cn.omix.module.impl.render.OrbitParticles;
 import cn.omix.util.IMinecraft;
 import cn.omix.util.player.ItemSpoofUtil;
 import cn.omix.util.combat.projectile.ProjectileAuraRendering;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
+import net.minecraft.client.render.item.ItemRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.LivingEntity;
@@ -31,6 +34,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HeldItemRenderer.class)
 public abstract class MixinHeldItemRenderer implements IMinecraft {
+    @Inject(method = "renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemDisplayContext;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;I)V",
+            at = @At("TAIL"))
+    private void omix$captureOrbitBlade(LivingEntity entity, ItemStack stack, ItemDisplayContext context,
+            MatrixStack matrices, OrderedRenderCommandQueue queue, int light, CallbackInfo ci, @Local ItemRenderState model) {
+        if (entity != mc.player || context != (entity.getMainArm() == Arm.RIGHT
+                ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND)) return;
+        instance.getModuleManager().getModule(OrbitParticles.class)
+                .captureBlade(stack, matrices.peek().getPositionMatrix(), model);
+    }
+
     @ModifyVariable(method = "renderFirstPersonItem", at = @At("HEAD"), argsOnly = true)
     private ItemStack omix$projectileHand(ItemStack original, AbstractClientPlayerEntity player,
             float tickDelta, float pitch, Hand hand, float swingProgress, ItemStack stack,
