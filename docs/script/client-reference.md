@@ -374,6 +374,7 @@ Text、Color、Key 和 MultiBool 父组不支持此命令直接赋值。模块�
 | Only-unblock-without-NoSlow | 仅在 NoSlowDown 关闭时执行智能松键。 | 布尔；默认 true |
 | Disable-NoSlow-in-range | NoSlowDown 开启且最近合格目标在指定范围内时，AutoBlock 松开使用键。NoSlowDown 保持开启。 | 布尔；默认 true |
 | NoSlow-disable-range | 触发 Disable-NoSlow-in-range 的距离，单位为格。 | 数值；默认 3.5；0–8；步长 0.01 |
+| Enable-Speed-in-range | 满足 AutoBlock 启动条件且 Target-range 内有合格目标时临时开启 Speed。条件失效时只关闭由 AutoBlock 开启的 Speed，保留手动切换的状态。 | 布尔；默认 false |
 | Visual-blocking | 满足目标和输入条件时，本地第一、第三人称保持持剑格挡姿势，包括点按间隙、智能松键和 NoSlowDown 导致的松键。 | 布尔；默认 true |
 | Target settings | 独立筛选目标。优先检查好友，其次检查手动标记的敌人，最后检查其他玩家。 | 布尔选项组 |
 | Players | 允许未被好友和敌人名单单独处理的玩家。 | 布尔；默认 true；属于 Target settings |
@@ -981,7 +982,7 @@ Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的
 | Velocity HUD | 在屏幕中心下方显示当前 X、Y、Z 速度，各保留三位小数。 | 布尔；默认 true；显示条件：Mode = Grim |
 | Select Max Velocity | Free 按住跳跃时，等待垂直速度绝对值至少达到 0.4 后采集高度；松开跳跃后继续追踪最高点，垂直速度不大于 0 时选定最高高度。松开潜行仍直接记录当前高度并结束最高点等待。 | 布尔；默认 false；显示条件：Mode = Grim 且 Grim Mode = Free |
 | Speed | GrimResync 的目标水平速度，单位为格每秒。实际速度受地形碰撞和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = GrimResync |
-| Hover | 下落时寻找可站立的方块维持高度。关闭后允许滑降，在落差较大时仍会尝试悬停。 | 布尔；默认 true；显示条件：Mode = GrimResync |
+| Hover | 下落时寻找可站立的方块维持高度。关闭后允许滑降，在落差较大时仍会尝试悬停。 | 布尔；默认 false；显示条件：Mode = GrimResync |
 | Auto Jump | 在地面沿输入方向移动且未装备可用鞘翅时自动起跳。 | 布尔；默认 true；显示条件：Mode = GrimResync |
 | Wait Until Damage | 开启后，发送自伤包序列后需等待服务器确认自身受伤才会起飞。 | 布尔；默认 false；显示条件：Mode = NCP |
 | NCP Speed | 起飞后的 NCP 基础速度倍率。 | 数值；默认 4.2；3.5–5.5；步长 .1；显示条件：Mode = NCP |

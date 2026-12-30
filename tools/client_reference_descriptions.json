@@ -23,6 +23,7 @@
       "Only-unblock-without-NoSlow": "仅在 NoSlowDown 关闭时执行智能松键。",
       "Disable-NoSlow-in-range": "NoSlowDown 开启且最近合格目标在指定范围内时，AutoBlock 松开使用键。NoSlowDown 保持开启。",
       "NoSlow-disable-range": "触发 Disable-NoSlow-in-range 的距离，单位为格。",
+      "Enable-Speed-in-range": "满足 AutoBlock 启动条件且 Target-range 内有合格目标时临时开启 Speed。条件失效时只关闭由 AutoBlock 开启的 Speed，保留手动切换的状态。",
       "Visual-blocking": "满足目标和输入条件时，本地第一、第三人称保持持剑格挡姿势，包括点按间隙、智能松键和 NoSlowDown 导致的松键。",
       "Target settings": "独立筛选目标。优先检查好友，其次检查手动标记的敌人，最后检查其他玩家。",
       "Players": "允许未被好友和敌人名单单独处理的玩家。",

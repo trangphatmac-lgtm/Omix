@@ -8,6 +8,7 @@ import cn.omix.management.FriendManager;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.move.NoSlowDown;
+import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.player.AntiBot;
 import cn.omix.module.impl.player.Teams;
 import cn.omix.module.value.impl.BoolValue;
@@ -49,6 +50,7 @@ public final class AutoBlock extends Module {
     private final BoolValue onlyUnblockWithoutNoSlow = new BoolValue("Only-unblock-without-NoSlow", true);
     private final BoolValue disableNoSlowInRange = new BoolValue("Disable-NoSlow-in-range", true);
     private final NumberValue noSlowDisableRange = new NumberValue("NoSlow-disable-range", 3.5, 0, 8, 0.01);
+    private final BoolValue enableSpeedInRange = new BoolValue("Enable-Speed-in-range", false);
     private final BoolValue visualBlocking = new BoolValue("Visual-blocking", true);
     private final MultiBoolValue targets = new MultiBoolValue("Target settings",
             new BoolValue("Players", true),
@@ -66,6 +68,7 @@ public final class AutoBlock extends Module {
 
     private boolean fakeBlocking;
     private boolean pressedByUs;
+    private boolean speedRequested;
     private long lastTap;
     private int tapTicks;
     private int smartTicks;
@@ -107,9 +110,17 @@ public final class AutoBlock extends Module {
 
     private void reset() {
         release();
+        updateSpeed(false);
         fakeBlocking = false;
         tapTicks = smartTicks = 0;
         lastTap = lastSmartRoll = 0L;
+    }
+
+    private void updateSpeed(boolean requested) {
+        // Only act on transitions so a manual toggle in range takes precedence.
+        if (speedRequested == requested) return;
+        speedRequested = requested;
+        getModule(Speed.class).setAutoBlockActive(requested);
     }
 
     @EventTarget
@@ -117,6 +128,7 @@ public final class AutoBlock extends Module {
     public void onMotion(MotionEvent event) {
         if (!event.isPost()) return;
         LivingEntity target = canStart() ? nearestTarget() : null;
+        updateSpeed(target != null && enableSpeedInRange.getValue());
         fakeBlocking = target != null && visualBlocking.getValue();
         if (target == null) {
             release();

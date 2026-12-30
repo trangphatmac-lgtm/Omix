@@ -8,6 +8,7 @@ import cn.omix.module.Category;
 import cn.omix.module.Module;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.move.Fly;
+import cn.omix.module.impl.move.Speed;
 import cn.omix.module.impl.player.ChestStealer;
 import cn.omix.module.impl.render.RainReflections;
 import cn.omix.module.impl.render.WorldLyrics;
@@ -149,13 +150,17 @@ public final class ModuleConfig extends Config {
     /** Detached native configuration for local profile creation, including hidden values. */
     public JsonObject snapshot() { return serializeCurrentState(false); }
 
+    private static boolean configuredEnabled(Module module) {
+        return module.isEnabled() && !(module instanceof Speed speed && speed.isEnabledByAutoBlock());
+    }
+
     private JsonObject serializeCurrentState(boolean redactSensitive) {
         final JsonObject jsonObject = retained.deepCopy();
         jsonObject.add("_opaiHud", cn.omix.util.opai.layout.HudLayouts.INSTANCE.snapshot());
         jsonObject.add("_opaiClickGui", cn.omix.util.opai.layout.ClickGuiLayouts.snapshot());
         for (Module module : instance.getModuleManager().getModuleMap().values()) {
             final JsonObject moduleObject = new JsonObject();
-            moduleObject.addProperty("enabled", !module.isHoldToUse() && module.isEnabled());
+            moduleObject.addProperty("enabled", !module.isHoldToUse() && configuredEnabled(module));
             moduleObject.addProperty("key", module.getKey());
             moduleObject.addProperty("hidden", module.isHidden());
 
@@ -310,8 +315,8 @@ public final class ModuleConfig extends Config {
         }
         if (moduleObject.has("enabled")) {
             final boolean shouldEnable = !module.isHoldToUse() && moduleObject.get("enabled").getAsBoolean();
-            if (shouldEnable != module.isEnabled()) {
-                module.toggle();
+            if (shouldEnable != configuredEnabled(module)) {
+                module.setEnabled(shouldEnable);
             }
         }
 

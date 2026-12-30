@@ -112,6 +112,7 @@ public class Speed extends Module {
     private Registration rewoundFlagTickRegistration;
     private Registration rewoundFlagWorldRegistration;
     private boolean rewoundFlagAutoToggling;
+    private boolean enabledByAutoBlock;
 
     public Speed() {
         super("Speed", Category.Move);
@@ -120,6 +121,28 @@ public class Speed extends Module {
                 cancelRewoundFlagRestart();
             }
         });
+    }
+
+    public void setAutoBlockActive(boolean active) {
+        if (active) {
+            if (isEnabled() || rewoundFlagDisable.isWaitingReEnable()) return;
+            enabledByAutoBlock = true;
+            super.setEnabled(true);
+        } else if (enabledByAutoBlock) {
+            enabledByAutoBlock = false;
+            if (isEnabled()) super.setEnabled(false);
+            else cancelRewoundFlagRestart();
+        }
+    }
+
+    public boolean isEnabledByAutoBlock() {
+        return enabledByAutoBlock;
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        if (!rewoundFlagAutoToggling) enabledByAutoBlock = false;
+        super.setEnabled(enabled);
     }
 
     private enum YawOffsetMode {

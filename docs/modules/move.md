@@ -207,7 +207,7 @@ Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的
 | Velocity HUD | 在屏幕中心下方显示当前 X、Y、Z 速度，各保留三位小数。 | 布尔；默认 true；显示条件：Mode = Grim |
 | Select Max Velocity | Free 按住跳跃时，等待垂直速度绝对值至少达到 0.4 后采集高度；松开跳跃后继续追踪最高点，垂直速度不大于 0 时选定最高高度。松开潜行仍直接记录当前高度并结束最高点等待。 | 布尔；默认 false；显示条件：Mode = Grim 且 Grim Mode = Free |
 | Speed | GrimResync 的目标水平速度，单位为格每秒。实际速度受地形碰撞和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = GrimResync |
-| Hover | 下落时寻找可站立的方块维持高度。关闭后允许滑降，在落差较大时仍会尝试悬停。 | 布尔；默认 true；显示条件：Mode = GrimResync |
+| Hover | 下落时寻找可站立的方块维持高度。关闭后允许滑降，在落差较大时仍会尝试悬停。 | 布尔；默认 false；显示条件：Mode = GrimResync |
 | Auto Jump | 在地面沿输入方向移动且未装备可用鞘翅时自动起跳。 | 布尔；默认 true；显示条件：Mode = GrimResync |
 | Wait Until Damage | 开启后，发送自伤包序列后需等待服务器确认自身受伤才会起飞。 | 布尔；默认 false；显示条件：Mode = NCP |
 | NCP Speed | 起飞后的 NCP 基础速度倍率。 | 数值；默认 4.2；3.5–5.5；步长 .1；显示条件：Mode = NCP |
