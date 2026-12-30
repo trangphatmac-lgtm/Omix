@@ -30,6 +30,10 @@ public final class RainReflectionRenderer implements AutoCloseable {
     private int halfWidth, halfHeight;
     private boolean failed, cinematicFailed, lyricsFailed;
 
+    public void invalidateChunk(int cx, int cz) {
+        if (exposure != null) exposure.invalidate(cx, cz);
+    }
+
     public void render(ClientWorld world, Camera camera, Render3DEvent event, float rain, RainSurface film) {
         if (failed || !camera.isReady()) return;
         var main = MinecraftClient.getInstance().getFramebuffer();

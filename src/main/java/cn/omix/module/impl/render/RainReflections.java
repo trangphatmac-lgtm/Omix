@@ -10,6 +10,7 @@ import cn.omix.module.value.impl.ModeValue;
 import cn.omix.util.render.ShaderPackCompat;
 import cn.omix.util.render.rain.RainReflectionRenderer;
 import cn.omix.util.render.rain.RainSurface;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.block.enums.CameraSubmersionType;
 import net.minecraft.client.world.ClientWorld;
@@ -21,6 +22,8 @@ public final class RainReflections extends Module {
 
     public RainReflections() {
         super("Rain Reflections", Category.Render);
+        ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> invalidateChunk(chunk.getPos().x, chunk.getPos().z));
+        ClientChunkEvents.CHUNK_UNLOAD.register((world, chunk) -> invalidateChunk(chunk.getPos().x, chunk.getPos().z));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!isNativeBehaviorActive()) return;
             if (quality.is("Classic") || client.world == null || !client.world.canHaveWeather() || ShaderPackCompat.active()) {
@@ -29,6 +32,11 @@ public final class RainReflections extends Module {
                 surface.tick(client.world, client.getCameraEntity());
             }
         });
+    }
+
+    public void invalidateChunk(int cx, int cz) {
+        if (mc.isOnThread()) renderer.invalidateChunk(cx, cz);
+        else mc.execute(() -> renderer.invalidateChunk(cx, cz));
     }
 
     public void resetProfileSettings() {
