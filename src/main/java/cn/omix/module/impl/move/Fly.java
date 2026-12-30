@@ -44,7 +44,7 @@ import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class Fly extends Module {
-    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "SentinelA", "SentinelC", "Grim", "NCP", "NCPSetback", "Rewound");
+    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "SentinelA", "SentinelC", "Grim", "GrimResync", "NCP", "NCPSetback", "Rewound");
     private final NumberValue horizontalSpeed = new NumberValue("Horizontal Speed", 3.5F, .1F, 10, .1F, () -> mode.is("Vanilla") || mode.is("SentinelA") || mode.is("SentinelC"));
     private final NumberValue verticalSpeed = new NumberValue("Vertical Speed", .7F, .1F, 5, .1F, () -> mode.is("Vanilla") || mode.is("SentinelA") || mode.is("SentinelC"));
     private final NumberValue sentinelAMaxFlyTime = new NumberValue("Max Fly Time", 5000F, 0F, 20000F, 100F, () -> mode.is("SentinelA"));
@@ -54,6 +54,9 @@ public final class Fly extends Module {
     private final BoolValue velocityHud = new BoolValue("Velocity HUD", true, () -> mode.is("Grim"));
     private final BoolValue selectMaxVelocity = new BoolValue("Select Max Velocity", false,
             () -> mode.is("Grim") && grimMode.is("Free"));
+    final NumberValue resyncSpeed = new NumberValue("Speed", 20F, 4F, 80F, 1F, () -> mode.is("GrimResync"));
+    final BoolValue resyncHover = new BoolValue("Hover", false, () -> mode.is("GrimResync"));
+    final BoolValue resyncAutoJump = new BoolValue("Auto Jump", true, () -> mode.is("GrimResync"));
     private final BoolValue ncpWaitUntilDamage = new BoolValue("Wait Until Damage", false, () -> mode.is("NCP"));
     private final NumberValue ncpSpeed = new NumberValue("NCP Speed", 4.2F, 3.5F, 5.5F, .1F, () -> mode.is("NCP"));
     private final NumberValue ncpDecay = new NumberValue("NCP Decay", 159F, 159F, 600F, 1F, () -> mode.is("NCP"));
@@ -89,6 +92,7 @@ public final class Fly extends Module {
     final ModeValue rewoundBobbing = new ModeValue("Rewound Bobbing", "None", () -> mode.is("Rewound"),
             "None", "Normal only", "Always");
     private RewoundFlightMode rewound;
+    private GrimResyncFlightMode grimResync;
     private final GrimFlyState grim = new GrimFlyState();
     private final SentinelAFlyCycleState sentinelACycle = new SentinelAFlyCycleState();
     private final Object sentinelARestartOwner = new Object();
@@ -115,18 +119,20 @@ public final class Fly extends Module {
     public Fly() {
         super("Fly", Category.Move);
         mode.onChange((previous, current) -> {
-            stopRewound();
-            resetGrim(true);
             cancelSentinelARestart();
-            if (isEnabled() && mc.player != null
-                    && (previous.equalsIgnoreCase("NCP") || previous.equalsIgnoreCase("NCPSetback"))) {
+            if (!isNativeBehaviorActive()) return;
+            stopFlightMode();
+            resetGrim(true);
+            if (mc.player != null && (previous.equalsIgnoreCase("NCP") || previous.equalsIgnoreCase("NCPSetback"))) {
                 Vec3d velocity = mc.player.getVelocity();
                 mc.player.setVelocity(0.0, velocity.y, 0.0);
             }
             resetNcp();
-            if (isNativeBehaviorActive() && mode.is("Rewound")) startRewound();
+            startFlightMode();
         });
-        grimMode.onChange((previous, current) -> resetGrim(true));
+        grimMode.onChange((previous, current) -> {
+            if (isNativeBehaviorActive() && mode.is("Grim")) resetGrim(true);
+        });
     }
 
     @Override
@@ -140,7 +146,7 @@ public final class Fly extends Module {
         }
         resetGrim(false);
         resetNcp();
-        if (mode.is("Rewound")) startRewound();
+        startFlightMode();
     }
 
     @Override
@@ -151,8 +157,8 @@ public final class Fly extends Module {
         resetGrim(true);
         resetNcp();
         instance.getPacketManager().getBlink().dispatch(this);
-        if (mode.is("Rewound")) {
-            stopRewound();
+        if (rewound != null || grimResync != null) {
+            stopFlightMode();
             return;
         }
         if (mc.player != null && (mode.is("NCP") || mode.is("NCPSetback"))) {
@@ -176,7 +182,7 @@ public final class Fly extends Module {
             }
             return;
         }
-        if (mode.is("NCP") || mode.is("NCPSetback") || mode.is("Rewound")) return;
+        if (mode.is("NCP") || mode.is("NCPSetback") || mode.is("Rewound") || mode.is("GrimResync")) return;
 
         TPAura tpAura = getModule(TPAura.class);
         if (mode.is("SentinelA") && tpAura != null && tpAura.isBlinkAttackActive()) {
@@ -473,23 +479,36 @@ public final class Fly extends Module {
         if (rewound != null) setEnabled(false);
     }
 
-    private void startRewound() {
+    private void startFlightMode() {
+        if (!mode.is("Rewound") && !mode.is("GrimResync")) return;
         // A live switch from SentinelA must release its hold before the new mode starts.
         if (instance.getPacketManager() != null) instance.getPacketManager().getBlink().dispatch(this);
-        rewound = new RewoundFlightMode(this);
-        instance.getEventManager().register(rewound);
-        rewound.start();
+        if (mode.is("GrimResync")) {
+            grimResync = new GrimResyncFlightMode(this);
+            instance.getEventManager().register(grimResync);
+        } else {
+            rewound = new RewoundFlightMode(this);
+            instance.getEventManager().register(rewound);
+            rewound.start();
+        }
     }
 
-    private void stopRewound() {
-        if (rewound == null) return;
-        instance.getEventManager().unregister(rewound);
-        rewound.stop();
-        rewound = null;
+    private void stopFlightMode() {
+        if (grimResync != null) {
+            instance.getEventManager().unregister(grimResync);
+            grimResync.stop();
+            grimResync = null;
+        }
+        if (rewound != null) {
+            instance.getEventManager().unregister(rewound);
+            rewound.stop();
+            rewound = null;
+        }
     }
 
     public boolean receiveFlightPacket(Packet<?> packet) {
         if (!isNativeBehaviorActive()) return false;
+        if (grimResync != null) return grimResync.receive(packet);
         if (rewound != null) rewound.receive(packet);
         return mode.is("Grim") && receiveGrimPacket(packet);
     }
