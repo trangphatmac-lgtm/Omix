@@ -83,12 +83,18 @@ public final class OrbitMotion {
     }
 
     public void update(long now, long destination, Vec3d[] desired, double lifetime) {
+        long elapsed = now - previousTime;
+        boolean resetHistory = points[0] == null || elapsed < 0 || elapsed > GAP_NS;
+        if (resetHistory) {
+            // Drop stale velocity before retargeting or continuing a flight.
+            for (int i = 0; i < COUNT; i++) velocity[i] = launchVelocity[i] = Vec3d.ZERO;
+        }
+
         if (points[0] == null) {
             key = destination;
             changed = now - FLIGHT_NS;
             for (int i = 0; i < COUNT; i++) {
                 points[i] = from[i] = desired[i];
-                velocity[i] = launchVelocity[i] = Vec3d.ZERO;
             }
         } else if (key != destination) {
             key = destination;
@@ -99,15 +105,14 @@ public final class OrbitMotion {
 
         // Preserve outgoing velocity on retarget, then meet the moving destination smoothly.
         double t = progress(now), blend = t * t * (3 - 2 * t), carry = .32 * t * (1 - t) * (1 - t);
-        long elapsed = now - previousTime;
         for (int i = 0; i < COUNT; i++) {
             before[i] = points[i];
             points[i] = from[i].lerp(desired[i], blend).add(launchVelocity[i].multiply(carry));
-            if (previousTime != 0 && elapsed > 0 && elapsed < GAP_NS) {
+            if (!resetHistory && elapsed > 0) {
                 velocity[i] = points[i].subtract(before[i]).multiply(1e9 / elapsed);
             }
         }
-        if (previousTime == 0 || elapsed > GAP_NS || elapsed < 0) {
+        if (resetHistory) {
             for (var trail : trails) trail.clear();
             sampled = now - SAMPLE_NS;
             previousTime = now;
