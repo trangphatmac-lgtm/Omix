@@ -1,10 +1,12 @@
 package cn.omix.module.impl.world;
 
+import cn.omix.Client;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.PacketEvent;
 import cn.omix.event.impl.UpdateEvent;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
+import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
 import cn.omix.music.TritiumMusic;
@@ -16,6 +18,13 @@ public class WorldTweaks extends Module {
     public final NumberValue ctimeVal = new NumberValue("Time", 21000, 0, 23000, 1000);
     public final ModeValue weather = new ModeValue("Weather", "Normal", "Normal", "Clear", "Rain", "Snow");
     public final NumberValue intensity = new NumberValue("Intensity", 1, 0.1f, 1, 0.1f);
+    public final ModeValue customSkyModes = new ModeValue("CustomSkyModes", "Normal",
+            "Normal", "Aurora", "Nebula", "Galaxy", "GoldenHour");
+    public final BoolValue overridePack = new BoolValue("OverridePack", true, () -> !customSkyModes.is("Normal"));
+    public final BoolValue stars = new BoolValue("Stars", true);
+    public final BoolValue clouds = new BoolValue("Clouds", true);
+    public final BoolValue moon = new BoolValue("Moon", true);
+    public final BoolValue sun = new BoolValue("Sun", true);
     private volatile String musicWeather;
     private volatile ClientWorld.Properties overriddenProperties;
     private float oldRainGradient;
@@ -24,6 +33,14 @@ public class WorldTweaks extends Module {
 
     public WorldTweaks() {
         super("WorldTweaks", Category.World);
+    }
+
+    public static WorldTweaks getActive() {
+        Client client = Client.instance;
+        if (client == null || client.getModuleManager() == null) return null;
+
+        WorldTweaks module = client.getModuleManager().getModule(WorldTweaks.class);
+        return module != null && module.isNativeBehaviorActive() ? module : null;
     }
 
     @Override

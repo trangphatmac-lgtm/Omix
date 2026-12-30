@@ -1389,11 +1389,17 @@
     }
   },
   "WorldTweaks": {
-    "description": "本地覆盖时间与天气画面，不改变服务器世界状态。",
+    "description": "在本地调整时间、天气和天空。自定义天空仅在主世界生效，地平线和雾色随模式变化。",
     "settings": {
       "Time": "显示的日内时间，按 Minecraft tick 计。",
       "Weather": "Normal 保留天气；Clear 晴；Rain 雨；Snow 雪。",
-      "Intensity": "雨雪强度。"
+      "Intensity": "雨雪强度。",
+      "CustomSkyModes": "Normal 保留游戏天空。Aurora 显示极光，Nebula 显示星云，Galaxy 显示银河，GoldenHour 显示金色晚霞。",
+      "OverridePack": "开启时优先绘制自定义天空。关闭时若检测到资源包天空或启用的光影包，则沿用它们的天空和雾色。",
+      "Stars": "关闭后隐藏原版星星和星云、银河中的星点。",
+      "Clouds": "关闭后隐藏云层，开启时沿用游戏的云层设置。",
+      "Moon": "关闭后隐藏月亮。",
+      "Sun": "关闭后隐藏太阳。"
     }
   },
   "GhostHand": {

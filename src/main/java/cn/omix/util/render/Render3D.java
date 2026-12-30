@@ -56,6 +56,7 @@ public final class Render3D implements IMinecraft {
 
     public void init() {
         // Forces the custom pipelines to register before Minecraft reloads shaders.
+        CustomSky.init();
     }
 
     public void drawBox(MatrixStack stack, BlockPos pos, int color) {

@@ -72,6 +72,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Nickel Client
+
+[Mitsuaaki/nickel-client](https://github.com/Mitsuaaki/nickel-client), GNU GPL v3.
+The WorldTweaks sky presets and GLSL effects adapt the colours, animation
+cycles and procedural sky rendering from `native/game_sky.hpp` and the
+`native/Assets/Shaders/nickel-sky` shaders for Minecraft Java Edition.
+The GPL v3 text follows below.
+
 ## NeoRaven 
 
 GNU GENERAL PUBLIC LICENSE

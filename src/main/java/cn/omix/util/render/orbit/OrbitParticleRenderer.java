@@ -28,8 +28,7 @@ import org.joml.Vector3f;
 /** Additive, camera-facing ribbons and soft heads for the world and first-person depth buffers. */
 public final class OrbitParticleRenderer implements IMinecraft {
     private static final Identifier GLOW = Identifier.of("omix", "orbit_particles/glow");
-    private static final RenderLayer NORMAL = layer("orbit_particles", DepthTestFunction.LEQUAL_DEPTH_TEST);
-    private static final RenderLayer OVERLAY = layer("orbit_particles_overlay", DepthTestFunction.NO_DEPTH_TEST);
+    private static final RenderLayer LAYER = createLayer();
     private static final double HAND_SIZE = .28;
 
     private final Matrix4f view = new Matrix4f();
@@ -49,12 +48,12 @@ public final class OrbitParticleRenderer implements IMinecraft {
         for (int i = 0; i < path.length; i++) path[i] = new Section();
     }
 
-    private static RenderLayer layer(String name, DepthTestFunction depth) {
+    private static RenderLayer createLayer() {
         var pipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
-                .withLocation(Identifier.of("omix", "pipeline/" + name))
+                .withLocation(Identifier.of("omix", "pipeline/orbit_particles"))
                 .withBlend(new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE, SourceFactor.ONE, DestFactor.ONE))
-                .withDepthTestFunction(depth).withDepthWrite(false).withCull(false).build());
-        return RenderLayer.of(name, RenderSetup.builder(pipeline)
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(false).withCull(false).build());
+        return RenderLayer.of("orbit_particles", RenderSetup.builder(pipeline)
                 .texture("Sampler0", GLOW, () -> RenderSystem.getSamplerCache().get(FilterMode.LINEAR)).build());
     }
 
@@ -121,17 +120,16 @@ public final class OrbitParticleRenderer implements IMinecraft {
         return size * HAND_SIZE * Math.abs(handProjection.m00() / worldScale);
     }
 
-    public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade, boolean crossBody) {
-        draw(motion, view, crossBody ? OVERLAY : NORMAL, now, life, size, color, fade);
+    public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade) {
+        draw(motion, view, now, life, size, color, fade);
     }
 
     public void drawHand(OrbitMotion motion, long now, double life, double size, int color, float fade) {
         handProjection.invert(worldToHand).mul(viewProjection);
-        // The blade crosses the glow quads. Composite the whole glow over the finished item.
-        draw(motion, worldToHand, OVERLAY, now, life, size * HAND_SIZE, color, fade);
+        draw(motion, worldToHand, now, life, size * HAND_SIZE, color, fade);
     }
 
-    private void draw(OrbitMotion motion, Matrix4f transform, RenderLayer layer, long now, double life,
+    private void draw(OrbitMotion motion, Matrix4f transform, long now, double life,
                       double size, int color, float fade) {
         if (fade <= 0 || motion.points[0] == null || !transform.isFinite()) return;
         ensureTexture();
@@ -159,7 +157,7 @@ public final class OrbitParticleRenderer implements IMinecraft {
             quad(buffer, head, size * 1.15, pale, fade * .95);
             quad(buffer, head, size * .48, -1, fade);
         }
-        layer.draw(buffer.end());
+        LAYER.draw(buffer.end());
     }
 
     private void project(Matrix4f transform, Vec3d point, Vector3f out) {

@@ -193,8 +193,7 @@ public final class OrbitParticles extends Module {
         }
         double drawSize = size.getValue();
         if (useSword) drawSize += (renderer.handWorldSize(drawSize) - drawSize) * motion.progress(now);
-        boolean crossBody = target != null && owner.canSee(target);
-        renderer.drawWorld(motion, now, trail.getValue(), drawSize, tint(), fade(now), crossBody);
+        renderer.drawWorld(motion, now, trail.getValue(), drawSize, tint(), fade(now));
     }
 
     public void captureBlade(ItemStack stack, Matrix4f item, ItemRenderState model) {

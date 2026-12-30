@@ -2246,7 +2246,7 @@ Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Ja
 
 ## WorldTweaks
 
-本地覆盖时间与天气画面，不改变服务器世界状态。
+在本地调整时间、天气和天空。自定义天空仅在主世界生效，地平线和雾色随模式变化。
 
 源码：`src/main/java/cn/omix/module/impl/world/WorldTweaks.java`。
 
@@ -2255,6 +2255,12 @@ Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Ja
 | Time | 显示的日内时间，按 Minecraft tick 计。 | 数值；默认 21000；0–23000；步长 1000 |
 | Weather | Normal 保留天气；Clear 晴；Rain 雨；Snow 雪。 | 模式；默认 Normal；可选 Normal / Clear / Rain / Snow |
 | Intensity | 雨雪强度。 | 数值；默认 1；0.1–1；步长 0.1 |
+| CustomSkyModes | Normal 保留游戏天空。Aurora 显示极光，Nebula 显示星云，Galaxy 显示银河，GoldenHour 显示金色晚霞。 | 模式；默认 Normal；可选 Normal / Aurora / Nebula / Galaxy / GoldenHour |
+| OverridePack | 开启时优先绘制自定义天空。关闭时若检测到资源包天空或启用的光影包，则沿用它们的天空和雾色。 | 布尔；默认 true；显示条件：非 CustomSkyModes = Normal |
+| Stars | 关闭后隐藏原版星星和星云、银河中的星点。 | 布尔；默认 true |
+| Clouds | 关闭后隐藏云层，开启时沿用游戏的云层设置。 | 布尔；默认 true |
+| Moon | 关闭后隐藏月亮。 | 布尔；默认 true |
+| Sun | 关闭后隐藏太阳。 | 布尔；默认 true |
 
 ## GhostHand
 

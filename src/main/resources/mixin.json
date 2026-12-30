@@ -11,6 +11,7 @@
   "client": [
     "MixinAbstractBlockState",
     "MixinArmedEntityRenderState",
+    "MixinAtmosphericFogModifier",
     "MixinBlockModelRenderer",
     "MixinBlockRenderLayers",
     "MixinBlockCollisionSpliterator",
@@ -51,6 +52,7 @@
     "MixinSectionBuilder",
     "MixinSigmaDebugHud",
     "MixinSigmaEntityRenderer",
+    "MixinSkyRendering",
     "MixinSodiumBlockRenderContext",
     "MixinSodiumBlockRenderer",
     "MixinSodiumRenderSectionManager",
