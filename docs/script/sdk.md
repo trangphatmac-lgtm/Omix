@@ -2739,6 +2739,13 @@
 - `cn.omix.util.render.ColorUtil` — `public static int getFade(int counter, int alpha)`
 - `cn.omix.util.render.ColorUtil` — `public static int getFade(int firstColor, int secondColor, int counter, int alpha)`
 - `cn.omix.util.render.ColorUtil` — `public static int getRainbow(int counter, int alpha)`
+- `cn.omix.util.render.CustomSky` — `cn.omix.util.render.CustomSky`
+- `cn.omix.util.render.CustomSky` — `public enum CustomSky`
+- `cn.omix.util.render.CustomSky` — `public final int fogColor`
+- `cn.omix.util.render.CustomSky` — `public static void init()`
+- `cn.omix.util.render.CustomSky` — `public static void reload(ResourceManager resources)`
+- `cn.omix.util.render.CustomSky` — `public static CustomSky active(ClientWorld world)`
+- `cn.omix.util.render.CustomSky` — `public void draw(WorldTweaks module)`
 - `cn.omix.util.render.GlFullscreenPass` — `cn.omix.util.render.GlFullscreenPass`
 - `cn.omix.util.render.GlFullscreenPass` — `public final class GlFullscreenPass implements AutoCloseable`
 - `cn.omix.util.render.GlFullscreenPass` — `public static int program(String fragment)`
@@ -2836,7 +2843,7 @@
 - `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void captureHandProjection(float fov)`
 - `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public Vec3d[] mapHand(double seconds, double speed, double radius, long seed)`
 - `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public double handWorldSize(double size)`
-- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade, boolean crossBody)`
+- `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade)`
 - `cn.omix.util.render.orbit.OrbitParticleRenderer` — `public void drawHand(OrbitMotion motion, long now, double life, double size, int color, float fade)`
 - `cn.omix.util.render.rain.RainExposure` — `cn.omix.util.render.rain.RainExposure`
 - `cn.omix.util.render.rain.RainReflectionRenderer` — `cn.omix.util.render.rain.RainReflectionRenderer`

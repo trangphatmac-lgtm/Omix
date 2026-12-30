@@ -21557,6 +21557,61 @@
     "line": 59
   },
   {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "CustomSky",
+    "signature": "cn.omix.util.render.CustomSky",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java"
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "CustomSky",
+    "signature": "public enum CustomSky",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "fogColor",
+    "signature": "public final int fogColor",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 45
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "init",
+    "signature": "public static void init()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 54
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "reload",
+    "signature": "public static void reload(ResourceManager resources)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 56
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "active",
+    "signature": "public static CustomSky active(ClientWorld world)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 69
+  },
+  {
+    "owner": "cn.omix.util.render.CustomSky",
+    "name": "draw",
+    "signature": "public void draw(WorldTweaks module)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/render/CustomSky.java",
+    "line": 84
+  },
+  {
     "owner": "cn.omix.util.render.GlFullscreenPass",
     "name": "GlFullscreenPass",
     "signature": "cn.omix.util.render.GlFullscreenPass",
@@ -22105,7 +22160,7 @@
     "signature": "public static void drawBox(MatrixStack stack, BlockPos pos, int color)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 61
+    "line": 62
   },
   {
     "owner": "cn.omix.util.render.Render3D",
@@ -22113,7 +22168,7 @@
     "signature": "public static void drawBox(Render3DEvent event, Box box, Color color, boolean fill, boolean outline)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 110
+    "line": 111
   },
   {
     "owner": "cn.omix.util.render.Render3D",
@@ -22121,7 +22176,7 @@
     "signature": "public static void drawBox(Render3DEvent event, Box box, Color color, boolean fill, boolean outline, float lineWidth)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 114
+    "line": 115
   },
   {
     "owner": "cn.omix.util.render.Render3D",
@@ -22129,7 +22184,7 @@
     "signature": "public static void drawBox(Render3DEvent event, Box box, Color color, Color outlineColor, boolean fill, boolean outline, float lineWidth)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 118
+    "line": 119
   },
   {
     "owner": "cn.omix.util.render.Render3D",
@@ -22137,7 +22192,7 @@
     "signature": "public static void drawLine(Render3DEvent event, Vec3d start, Vec3d end, Color color)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 134
+    "line": 135
   },
   {
     "owner": "cn.omix.util.render.Render3D",
@@ -22145,7 +22200,7 @@
     "signature": "public static void drawLine(Render3DEvent event, Vec3d start, Vec3d end, Color color, float lineWidth)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/Render3D.java",
-    "line": 138
+    "line": 139
   },
   {
     "owner": "cn.omix.util.render.ShaderPackCompat",
@@ -22270,7 +22325,7 @@
     "signature": "public OrbitParticleRenderer()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 47
+    "line": 46
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22278,7 +22333,7 @@
     "signature": "public void close()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 76
+    "line": 75
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22286,7 +22341,7 @@
     "signature": "public void captureWorld(Render3DEvent event)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 81
+    "line": 80
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22294,7 +22349,7 @@
     "signature": "public void captureBlade(Matrix4f item, ItemRenderState model)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 90
+    "line": 89
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22302,7 +22357,7 @@
     "signature": "public void captureHandProjection(float fov)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 99
+    "line": 98
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22310,7 +22365,7 @@
     "signature": "public Vec3d[] mapHand(double seconds, double speed, double radius, long seed)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 106
+    "line": 105
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22318,15 +22373,15 @@
     "signature": "public double handWorldSize(double size)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 120
+    "line": 119
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
     "name": "drawWorld",
-    "signature": "public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade, boolean crossBody)",
+    "signature": "public void drawWorld(OrbitMotion motion, long now, double life, double size, int color, float fade)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 124
+    "line": 123
   },
   {
     "owner": "cn.omix.util.render.orbit.OrbitParticleRenderer",
@@ -22334,7 +22389,7 @@
     "signature": "public void drawHand(OrbitMotion motion, long now, double life, double size, int color, float fade)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/render/orbit/OrbitParticleRenderer.java",
-    "line": 128
+    "line": 127
   },
   {
     "owner": "cn.omix.util.render.rain.RainExposure",

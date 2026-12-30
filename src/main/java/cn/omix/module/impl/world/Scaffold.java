@@ -68,6 +68,8 @@ public class Scaffold extends Module {
     );
     private final NumberValue maxHorizontalSpeed = new NumberValue("Max horizontal speed", 1.01F, 0, 1.01F, .01F,
             () -> towerMode.is("Vanilla") || towerMode.is("NCP")).withUnlimitedMax();
+    private final BoolValue disableSpeedWhileScaffolding = new BoolValue("Disable Speed While Scaffolding", false);
+    private final BoolValue disableSpeedWhileTowering = new BoolValue("Disable Speed While Towering", false);
     public static BoolValue downwards = new BoolValue("Downwards", false);
     private final BoolValue keepY = new BoolValue("KeepY", false);
     private final BoolValue autoJump = new BoolValue("Auto Jump", false);
@@ -267,8 +269,18 @@ public class Scaffold extends Module {
         }
     }
 
+    public boolean shouldPauseSpeed() {
+        return isNativeBehaviorActive() && (isTowering()
+                ? disableSpeedWhileTowering.getValue()
+                : disableSpeedWhileScaffolding.getValue());
+    }
+
+    private boolean isTowering() {
+        return !towerMode.is("None") && mc.options.jumpKey.isPressed();
+    }
+
     private boolean updateTower() {
-        if (!mc.options.jumpKey.isPressed() || towerMode.is("None")) {
+        if (!isTowering()) {
             resetTowerState();
             return false;
         }
@@ -403,7 +415,9 @@ public class Scaffold extends Module {
         boolean hasSpeed = mc.player.hasStatusEffect(StatusEffects.SPEED);
         boolean hasJumpBoost = mc.player.hasStatusEffect(StatusEffects.JUMP_BOOST);
         Speed speed = getModule(Speed.class);
-        return hasSpeed || !hasJumpBoost && (speed == null || !speed.isEnabled());
+        boolean speedActive = speed != null && speed.isEnabled()
+                && !(speed.isNativeBehaviorActive() && shouldPauseSpeed());
+        return hasSpeed || !hasJumpBoost && !speedActive;
     }
 
     private boolean hasAroundBlock() {

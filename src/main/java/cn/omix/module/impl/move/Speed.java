@@ -150,7 +150,7 @@ public class Speed extends Module {
             cancelRewoundFlagRestart();
         }
         if (activeMode == null) return;
-        if (!shouldPauseForFlight()) stopMode(activeMode);
+        if (!shouldPause()) stopMode(activeMode);
         resetAddedModes();
         if (!"Rewound".equals(activeMode)) resetPredictionTimer();
         activeMode = null;
@@ -468,8 +468,7 @@ public class Speed extends Module {
             var player = mc.player;
             var world = mc.world;
             mc.execute(() -> {
-                if (isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
-                        && mc.player == player && mc.world == world)
+                if (isRewoundActive() && mc.player == player && mc.world == world)
                     rewound.damaged();
             });
         }
@@ -477,7 +476,7 @@ public class Speed extends Module {
             var player = mc.player;
             var world = mc.world;
             mc.execute(() -> {
-                if (isNativeBehaviorActive() && !shouldPauseForFlight() && mode.is("OldNCP") && mc.player == player && mc.world == world)
+                if (isNativeBehaviorActive() && !shouldPause() && mode.is("OldNCP") && mc.player == player && mc.world == world)
                     oldNcp.setback();
             });
             return;
@@ -489,8 +488,7 @@ public class Speed extends Module {
             var player = mc.player;
             var world = mc.world;
             Runnable handleFlag = () -> {
-                if (isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
-                        && mc.player == player && mc.world == world) {
+                if (isRewoundActive() && mc.player == player && mc.world == world) {
                     long disableMs = rewoundDisablerAfterFlag.getValue().longValue();
                     if (rewoundFlagDisable.onFlag(monotonicMillis(), disableMs)) {
                         triggerRewoundFlagDisable();
@@ -560,9 +558,12 @@ public class Speed extends Module {
                 button -> GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), button) == GLFW.GLFW_PRESS);
     }
 
+    private boolean isRewoundActive() {
+        return isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive() && !shouldPauseForScaffold();
+    }
+
     public boolean disableRewoundBobbing() {
-        return isNativeBehaviorActive() && mode.is("Rewound") && !isFlyActive()
-                && rewoundDisableBobbing.getValue() && isRewoundLowHopActive();
+        return isRewoundActive() && rewoundDisableBobbing.getValue() && isRewoundLowHopActive();
     }
 
     private void updateAddedModes() {
@@ -757,18 +758,23 @@ public class Speed extends Module {
                 || (mc.player != null && mc.player.getAbilities().flying);
     }
 
-    private boolean shouldPauseForFlight() {
-        return disableWhileFlying.getValue() && isFlyActive();
+    private boolean shouldPauseForScaffold() {
+        Scaffold scaffold = getModule(Scaffold.class);
+        return scaffold != null && scaffold.shouldPauseSpeed();
+    }
+
+    private boolean shouldPause() {
+        return (disableWhileFlying.getValue() && isFlyActive()) || shouldPauseForScaffold();
     }
 
     private boolean syncMode() {
-        String nextMode = shouldPauseForFlight() ? null : mode.getValue();
+        String nextMode = shouldPause() ? null : mode.getValue();
         if (activeMode == null) {
             activeMode = nextMode;
             return activeMode != null;
         }
         if (activeMode.equals(nextMode)) return true;
-        // Preserve flight velocity when suspending Speed.
+        // Preserve the player's velocity when suspending Speed.
         if (nextMode != null) stopMode(activeMode);
         resetAddedModes();
         if (!"Rewound".equals(activeMode)) resetPredictionTimer();
@@ -779,7 +785,7 @@ public class Speed extends Module {
     }
 
     public boolean isPredictionRotationActive() {
-        return isNativeBehaviorActive() && isPredictionMode() && rotated && !shouldPauseForFlight();
+        return isNativeBehaviorActive() && isPredictionMode() && rotated && !shouldPause();
     }
 
     public float getPredictionRotationYaw() {

@@ -2132,6 +2132,8 @@ Classic 保留二维框、血条、护甲和姓名；Sigma 移植 Jello 的 Shad
 | Rotation Speed | 转向最大角度步幅。 | 数值；默认 180；0–180；步长 5；显示条件：非 Rotation Mode = On tick |
 | Tower Mode | None 不自动搭高；Vanilla、NCP、Hypixel 使用各自搭高运动流程；HypixelNew 参考 Ravenb4 的 testVertTower 脚本，仅按住跳跃键且水平速度 ≤ 0.01 时生效：落地设置垂直速度 0.41999998688697815，空中垂直速度处于 [-0.09, 0] 时改为 -0.38，保留水平速度。 | 模式；默认 None；可选 None / Vanilla / NCP / Hypixel / HypixelNew |
 | Max horizontal speed | 1 | 数值；默认 1.01；0–1.01；步长 .01；显示条件：Tower Mode = Vanilla 或 Tower Mode = NCP |
+| Disable Speed While Scaffolding | 普通搭路时暂停内置 Speed，进入搭高状态后由搭高选项单独控制。 | 布尔；默认 false |
+| Disable Speed While Towering | Tower Mode 非 None 且按住跳跃键时暂停内置 Speed。松开后按普通搭路选项处理。 | 布尔；默认 false |
 | Downwards | 允许向下搭路。 | 布尔；默认 false |
 | KeepY | 强制将放置方块的 Y 坐标锁定在同一高度；按住跳跃或潜行键时临时解除限制，并随新放置方块或新落脚点高度更新基准。关闭模块、切世界或关闭选项后重置。 | 布尔；默认 false |
 | Auto Jump | 自动起跳。 | 布尔；默认 false |
