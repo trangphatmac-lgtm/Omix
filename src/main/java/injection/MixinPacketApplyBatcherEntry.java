@@ -2,6 +2,7 @@ package injection;
 
 import cn.omix.module.impl.move.Fly;
 import cn.omix.module.impl.move.NoSlowDown;
+import cn.omix.module.impl.move.Speed;
 import cn.omix.util.IMinecraft;
 import net.minecraft.network.listener.PacketListener;
 import net.minecraft.network.packet.Packet;
@@ -38,7 +39,12 @@ public abstract class MixinPacketApplyBatcherEntry<T extends PacketListener> imp
                 return;
             }
             Fly flight = instance.getModuleManager().getModule(Fly.class);
-            if (flight != null && flight.receiveFlightPacket(packet)) ci.cancel();
+            if (flight != null && flight.receiveFlightPacket(packet)) {
+                ci.cancel();
+                return;
+            }
+            Speed speed = instance.getModuleManager().getModule(Speed.class);
+            if (speed != null && speed.receiveGrimResyncPacket(packet)) ci.cancel();
         }
     }
 }

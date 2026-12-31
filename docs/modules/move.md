@@ -91,11 +91,13 @@
 
 提供地面加速、连续跳跃、预测与定时器等移动加速实现；模式按源码中的具体移动流程执行。Prediction 旋转以优先级 100 提交并立即应用，使用 Prediction 移动修正。HypixelPrediction 移植 AmunixNext HypixelSpeed：移动时默认需按住跳跃键，自动连续跳跃，并循环使用 1.00、0.85、0.70、0.63、0.55、1.70、1.52、1.50、1.47、1.44 倍时钟，每 tick 前进一步，落地不重启循环。停止移动、松开所需跳跃键或 Velocity 主动减速攻击期间恢复 1x 并重置循环；本项目没有原版 Hypixel.handleVelocity，暂停适配为原生 Velocity.isAttacking()（Reduce / Heypixel Reduce）。旋转按方向键计算 yaw，空中减 45°，保留旋转管理器上一组 pitch，并使用 Silent 移动修正；通常优先级 100，Aura 有目标且在地面时为 450。Scaffold/ScaffoldX 开启时只暂停该旋转，自动跳跃与时钟循环仍按参考实现执行；Velocity 暂停也仅影响时钟。切模式、关闭或切换世界时清理循环、时钟与该模式旋转请求。OldNCP 移植 LiquidBounce 的 Rewound 阶段速度：落地以 0.407 加跳跃效果起跳，碰墙或收到位置修正后恢复基础速度，台阶和连续跳跃调整水平速度。Rewound 移植 openadjust 的离地 tick 速度与实际位移摩擦公式：默认 1.1 倍时钟，受击速度包后的 500 毫秒可在首个空中 tick 加速；可选低跳与前方碰撞/悬空预测。原地跳跃保留原版输入。低跳可关闭视角晃动，前方预测使用四步包围盒检查。开启 Rewound Disabler 后与 Fly 共用三秒窗口，地面和首个空中 tick 可提高最低速度。OldNCP 收到位置修正后进入恢复阶段；Rewound 按 Disabler After Flag 的设置短暂停用后恢复。时钟沿用项目 Timer 接口；两种移植模式使用独立的临时覆盖并在退出时释放。
 
+GrimResync 根据移动方向和地形加速或制动，在已加载的区块内向外搜索最多 48 格。下落时允许滑降，落差较大时仍会尝试短暂悬停。等待位置修正时暂存自身速度包和 Ping，收到确认后按顺序回放。目标位置与预期不符时最多等待 5 tick 恢复，探测步骤结束后等待超过 40 tick 会自动关闭 Speed。暂停、关闭或切换模式时回放当前会话的缓存，重生或更换世界时丢弃旧缓存。
+
 源码：`src/main/java/cn/omix/module/impl/move/Speed.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | 选择 Ground 地面加速、Vanilla 直接速度、Smooth Vanilla 平滑加速、Normal 自定义移动、Prediction/Prediction2 预测流程、HypixelPrediction 固定时钟循环，或各服务器命名的跳跃与加速流程。 | 模式；默认 Ground；可选 Ground / Vulcan / Prediction / Prediction2 / HypixelPrediction / Normal / Vanilla / Smooth Vanilla / Hypixel NCP Hop / Modern MMC / Boost / Flag Boost / NCP / Verus / Miniblox / OldNCP / Rewound |
+| Mode | 选择 Ground 地面加速、Vanilla 直接速度、Smooth Vanilla 平滑加速、Normal 自定义移动、Prediction/Prediction2 预测流程、HypixelPrediction 固定时钟循环、GrimResync 地形加速，或各服务器命名的跳跃与加速流程。 | 模式；默认 Ground；可选 Ground / Vulcan / Prediction / Prediction2 / HypixelPrediction / Normal / Vanilla / Smooth Vanilla / Hypixel NCP Hop / Modern MMC / Boost / Flag Boost / NCP / Verus / Miniblox / OldNCP / Rewound / GrimResync |
 | Damage Boost | Vulcan 模式受击时利用受伤状态加速。 | 布尔；默认 false；显示条件：Mode = Vulcan |
 | Speed | 所选直接速度模式的移动强度；Ground 与 Smooth Vanilla 在实现中使用该值的四分之一。 | 数值；默认 1；0.1–10；步长 0.1；显示条件：Mode = Ground 或 Mode = Vanilla 或 Mode = Smooth Vanilla 或 Mode = Flag Boost |
 | Auto BHop | Vanilla 移动时自动连续起跳。 | 布尔；默认 true；显示条件：Mode = Vanilla |
@@ -108,7 +110,9 @@
 | Multiplier | Normal 模式的起跳水平加速倍率。 | 数值；默认 1.0；0.0–10.0；步长 0.1；显示条件：Mode = Normal |
 | Friction | Normal 模式对移动事件摩擦系数的倍率。 | 数值；默认 1.0；0.0–10.0；步长 0.1；显示条件：Mode = Normal |
 | Strafe | Normal 模式重新对齐侧向移动的比例，单位百分比。 | 数值；默认 0；0–100；步长 1；显示条件：Mode = Normal |
-| LagBack Check | 检测服务器位置回弹后执行对应的减速或重置处理。 | 布尔；默认 true |
+| LagBack Check | 检测服务器位置回弹后执行对应的减速或重置处理。 | 布尔；默认 true；显示条件：非 Mode = GrimResync |
+| GrimResync Speed | GrimResync 的目标水平速度，单位为格每秒。实际速度受地形碰撞和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = GrimResync |
+| Auto Jump | 在地面沿输入方向移动且未装备可用鞘翅时自动起跳。 | 布尔；默认 true；显示条件：Mode = GrimResync |
 | OldNCP Timer | OldNCP 未碰墙时使用 1.2 倍游戏时钟。 | 布尔；默认 true；显示条件：Mode = OldNCP |
 | Rewound Timer | Rewound 移动时的游戏时钟倍率。设为 1.0 时释放本模式的时钟覆盖。 | 数值；默认 1.1；1.0–2.0；步长 0.05；显示条件：Mode = Rewound |
 | Rewound Damage Boost | 收到自身速度包后 500 毫秒内，首个空中 tick 的速度倍率。 | 数值；默认 1.5；1.0–3.0；步长 0.05；显示条件：Mode = Rewound |
@@ -188,7 +192,7 @@ Vanilla 落地时自动起跳并设置 1.0 水平速度，空中按移动输入�
 
 Vanilla、SentinelA、SentinelC 通过各自的速度或运动流程实现飞行。SentinelA 支持配置 Max Fly Time 与 Restart Delay，在持续飞行达到上限后自动关闭并释放 Blink，间隔指定毫秒后再重新开启 Fly 以减轻长时间 Blink 导致的客户端与服务端不同步。Grim 参考 GrimFly，提供 Flat、Free、Always三个子模式，在满足条件时每两个 PRE Motion 发送一次 START_FALL_FLYING。Grim 在客户端线程暂存收到的 CommonPing，收到位置修正时按顺序回放；Free 尚未选定高度时，先按相对位置标志解析修正高度。关闭或切换主模式、Grim 子模式时回放当前会话的 Ping 并重置状态；换世界、更换玩家或连接时丢弃旧缓存。Grim 的移动速度由原版移动及跳跃流程决定。
 
-GrimResync 根据移动方向和周围地形选择悬停、加速或制动，在已加载的区块内向外搜索最多 48 格。等待位置修正时暂存自身速度包和 Ping，收到确认后按顺序回放。目标位置与预期不符时最多等待 5 tick 恢复，探测步骤结束后等待超过 40 tick 会自动关闭 Fly。关闭或切换模式时回放当前会话的缓存，重生或更换世界时丢弃旧缓存。
+Resync 默认在地面直线移动时自动起跳，空中交替悬停和加速。按住潜行、打开界面或在空中装备鞘翅时暂停新的探测。模式在已加载区块内搜索最多 48 格，等待位置修正时暂存自身速度包和 Ping，确认后按接收顺序回放。意外回拉最多等待 5 tick，探测结束后等待确认超过 40 tick 会自动关闭 Fly。关闭或切换模式时回放当前会话的缓存，重生或切换世界时丢弃旧缓存。
 
 NCP 和 NCPSetback 分别参考 LiquidBounce Rewound 与 RewoundSetback：NCP 在地面或空中启动时都会先发送一次自伤包序列，按原版等待 tick、起飞速度、逐 tick 衰减和计时器提升流程运行；收到位置修正后重置速度与提升计数，并取消自身击退包。NCPSetback 自动起跳，在空中计数达到 3 后（第 4 个空中 tick 起）冻结自身位移并阻止移动包，收到位置修正后进入限时自由飞行，到时自动关闭。两种模式关闭时仅清除水平速度，并释放自身计时器覆盖。
 
@@ -198,7 +202,7 @@ Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | Vanilla 直接设置速度；SentinelA、SentinelC 使用各自的飞行数据包或运动流程；Grim 使用 GrimFly 的滑翔请求与高度选择流程；GrimResync 根据位置修正和地形调整飞行速度。NCP、NCPSetback 使用各自的 NoCheatPlus 飞行流程。Rewound 使用 Openadjust 的独立飞行流程。 | 模式；默认 Vanilla；可选 Vanilla / SentinelA / SentinelC / Grim / GrimResync / NCP / NCPSetback / Rewound |
+| Mode | Vanilla 直接设置速度；SentinelA、SentinelC 使用各自的飞行数据包或运动流程；Grim 使用 GrimFly 的滑翔请求与高度选择流程。Resync 根据地形和位置修正确认控制悬停与加速。NCP、NCPSetback 使用各自的 NoCheatPlus 飞行流程。Rewound 使用 Openadjust 的独立飞行流程。 | 模式；默认 Vanilla；可选 Vanilla / SentinelA / SentinelC / Grim / Resync / NCP / NCPSetback / Rewound |
 | Horizontal Speed | 飞行时的水平移动速度。 | 数值；默认 3.5；.1–10；步长 .1；显示条件：Mode = Vanilla 或 Mode = SentinelA 或 Mode = SentinelC |
 | Vertical Speed | 上升或下降时的垂直速度。 | 数值；默认 .7；.1–5；步长 .1；显示条件：Mode = Vanilla 或 Mode = SentinelA 或 Mode = SentinelC |
 | Max Fly Time | SentinelA 连续飞行的最长时间，单位毫秒；达到后自动关闭 Fly 并在间隔后重新开启，设为 0 关闭自动重启。 | 数值；默认 5000；0–20000；步长 100；显示条件：Mode = SentinelA |
@@ -206,9 +210,9 @@ Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的
 | Grim Mode | Flat 在 Y % 1 接近 0.24919（误差小于 0.0001）时启动并保持，按潜行停止；Free 按跳跃启动，松开跳跃或潜行时记录高度，在不高于记录高度时启动，首次位置修正也可提供高度；Always 持续请求滑翔。三个子模式按住潜行时均暂停请求。 | 模式；默认 Flat；可选 Flat / Free / Always；显示条件：Mode = Grim |
 | Velocity HUD | 在屏幕中心下方显示当前 X、Y、Z 速度，各保留三位小数。 | 布尔；默认 true；显示条件：Mode = Grim |
 | Select Max Velocity | Free 按住跳跃时，等待垂直速度绝对值至少达到 0.4 后采集高度；松开跳跃后继续追踪最高点，垂直速度不大于 0 时选定最高高度。松开潜行仍直接记录当前高度并结束最高点等待。 | 布尔；默认 false；显示条件：Mode = Grim 且 Grim Mode = Free |
-| Speed | GrimResync 的目标水平速度，单位为格每秒。实际速度受地形碰撞和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = GrimResync |
-| Hover | 下落时寻找可站立的方块维持高度。关闭后允许滑降，在落差较大时仍会尝试悬停。 | 布尔；默认 false；显示条件：Mode = GrimResync |
-| Auto Jump | 在地面沿输入方向移动且未装备可用鞘翅时自动起跳。 | 布尔；默认 true；显示条件：Mode = GrimResync |
+| Resync Speed | 目标水平速度，单位为格/秒。实际速度受地形和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = Resync |
+| Resync Hover | 空中下落时尝试悬停，移动时交替加速。关闭后允许滑降，落差较大时仍会尝试短暂悬停。 | 布尔；默认 true；显示条件：Mode = Resync |
+| Resync Auto Jump | 未装备鞘翅时，在地面沿移动方向自动起跳。 | 布尔；默认 true；显示条件：Mode = Resync |
 | Wait Until Damage | 开启后，发送自伤包序列后需等待服务器确认自身受伤才会起飞。 | 布尔；默认 false；显示条件：Mode = NCP |
 | NCP Speed | 起飞后的 NCP 基础速度倍率。 | 数值；默认 4.2；3.5–5.5；步长 .1；显示条件：Mode = NCP |
 | NCP Decay | 逐 tick 速度衰减分母。 | 数值；默认 159；159–600；步长 1；显示条件：Mode = NCP |

@@ -9,7 +9,10 @@ import cn.omix.event.impl.LivingUpdateEvent;
 import cn.omix.event.impl.MotionEvent;
 import cn.omix.event.impl.MoveEvent;
 import cn.omix.event.impl.MoveInputEvent;
+import cn.omix.event.impl.MoveMathEvent;
 import cn.omix.event.impl.PacketEvent;
+import cn.omix.event.impl.PlayerPostTickEvent;
+import cn.omix.event.impl.PlayerUpdateEvent;
 import cn.omix.event.impl.StrafeEvent;
 import cn.omix.event.impl.TickEvent;
 import cn.omix.event.impl.WorldEvent;
@@ -37,6 +40,7 @@ import cn.omix.util.player.MovementUtil;
 import cn.omix.util.network.PacketUtil;
 import cn.omix.util.misc.KeyUtil;
 import net.minecraft.entity.MovementType;
+import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
@@ -56,7 +60,7 @@ import net.minecraft.util.math.MathHelper;
 public class Speed extends Module {
     private final ModeValue mode = new ModeValue("Mode", "Ground", "Ground", "Vulcan", "Prediction", "Prediction2", "HypixelPrediction", "Normal",
             "Vanilla", "Smooth Vanilla", "Hypixel NCP Hop", "Modern MMC",
-            "Boost", "Flag Boost", "NCP", "Verus", "Miniblox", "OldNCP", "Rewound");
+            "Boost", "Flag Boost", "NCP", "Verus", "Miniblox", "OldNCP", "Rewound", "GrimResync");
     private final BoolValue damageBoost = new BoolValue("Damage Boost", false,  () -> mode.is("Vulcan"));
     private final NumberValue vanillaSpeed = new NumberValue("Speed", 1, 0.1f, 10, 0.1f,
             () -> mode.is("Ground") || mode.is("Vanilla") || mode.is("Smooth Vanilla") || mode.is("Flag Boost"));
@@ -71,7 +75,9 @@ public class Speed extends Module {
     private final NumberValue friction = new NumberValue("Friction", 1.0F, 0.0F, 10.0F, 0.1F, () -> mode.is("Normal"));
     private final NumberValue strafe = new NumberValue("Strafe", 0, 0, 100, 1, () -> mode.is("Normal"));
     private final BoolValue disableWhileFlying = new BoolValue("Disable while flying", true);
-    private final BoolValue lagBackCheck = new BoolValue("LagBack Check", true);
+    private final BoolValue lagBackCheck = new BoolValue("LagBack Check", true, () -> !mode.is("GrimResync"));
+    final NumberValue resyncSpeed = new NumberValue("GrimResync Speed", 20F, 4F, 80F, 1F, () -> mode.is("GrimResync"));
+    final BoolValue resyncAutoJump = new BoolValue("Auto Jump", true, () -> mode.is("GrimResync"));
     private final BoolValue oldNcpTimer = new BoolValue("OldNCP Timer", true, () -> mode.is("OldNCP"));
     private final NumberValue rewoundTimer = new NumberValue("Rewound Timer", 1.1F, 1.0F, 2.0F, 0.05F,
             () -> mode.is("Rewound"));
@@ -106,6 +112,7 @@ public class Speed extends Module {
     private final HypixelPrediction hypixelPrediction = new HypixelPrediction();
     private RotationRequest hypixelRotationRequest;
     private final OldNcpSpeedMode oldNcp = new OldNcpSpeedMode();
+    private GrimResyncSpeedMode grimResync;
     private final RewoundSpeedMode rewound = new RewoundSpeedMode();
     private final RewoundFlagDisableState rewoundFlagDisable = new RewoundFlagDisableState();
     private final Object rewoundFlagRestartOwner = new Object();
@@ -117,6 +124,7 @@ public class Speed extends Module {
     public Speed() {
         super("Speed", Category.Move);
         mode.onChange((previous, current) -> {
+            if ("GrimResync".equals(previous)) stopGrimResync();
             if (!"Rewound".equals(current)) {
                 cancelRewoundFlagRestart();
             }
@@ -234,6 +242,7 @@ public class Speed extends Module {
     @EventTarget
     public void onWorld(WorldEvent event) {
         cancelRewoundFlagRestart();
+        if (grimResync != null) grimResync.reset();
         oldNcp.reset();
         rewound.reset();
         TimerSpeedUtil.clearTemporaryOverride(this);
@@ -241,6 +250,35 @@ public class Speed extends Module {
             resetHypixelPrediction();
             TimerSpeedUtil.reset();
         }
+    }
+
+    @EventTarget
+    public void onPlayerUpdate(PlayerUpdateEvent event) {
+        if (!mode.is("GrimResync") || !syncMode() || event.isCancelled()) return;
+        if (grimResync == null) grimResync = new GrimResyncSpeedMode(this);
+        grimResync.onPlayerUpdate();
+    }
+
+    @EventTarget
+    public void onMoveMath(MoveMathEvent event) {
+        if (mode.is("GrimResync") && syncMode() && grimResync != null) grimResync.onMoveMath(event);
+    }
+
+    @EventTarget
+    public void onPlayerPostTick(PlayerPostTickEvent event) {
+        if (mode.is("GrimResync") && syncMode() && grimResync != null) grimResync.onPlayerPostTick();
+    }
+
+    public boolean receiveGrimResyncPacket(Packet<?> packet) {
+        return isNativeBehaviorActive() && mode.is("GrimResync") && syncMode()
+                && grimResync != null && grimResync.receive(packet);
+    }
+
+    private void stopGrimResync() {
+        if (grimResync == null) return;
+        GrimResyncSpeedMode previous = grimResync;
+        grimResync = null;
+        previous.stop();
     }
 
     private boolean isHypixelPredictionMoving() {
@@ -351,6 +389,10 @@ public class Speed extends Module {
     @EventTarget
     public void onMoveInput(MoveInputEvent event) {
         if (!syncMode()) return;
+        if (grimResync != null) {
+            grimResync.onMoveInput(event);
+            return;
+        }
         if (mode.is("OldNCP")) {
             if (mc.player != null && (event.getForward() != 0 || event.getStrafe() != 0) && !isSpeedTowering()) {
                 event.setJumping(false);
@@ -446,6 +488,10 @@ public class Speed extends Module {
 
         if (!syncMode()) return;
         setSuffix(mode.getValue());
+        if (grimResync != null) {
+            grimResync.onMotion(e);
+            return;
+        }
         if (e.isPre()) {
             switch (mode.getValue()) {
                 case "Modern MMC" -> {
@@ -476,6 +522,8 @@ public class Speed extends Module {
 
     @EventTarget
     public void onPacket(PacketEvent event) {
+        // GrimResync handles corrections at client-thread packet application.
+        if (mode.is("GrimResync")) return;
         if (!syncMode()) return;
         if (mc.player == null || mc.world == null) return;
         if (event.getType() == PacketEvent.Type.Send) {
@@ -755,6 +803,7 @@ public class Speed extends Module {
     }
 
     private void resetAddedModes() {
+        stopGrimResync();
         resetHypixelPrediction();
         oldNcp.reset();
         rewound.reset();

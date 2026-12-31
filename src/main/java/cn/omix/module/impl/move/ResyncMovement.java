@@ -1,12 +1,11 @@
 package cn.omix.module.impl.move;
 
-import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.MotionEvent;
 import cn.omix.event.impl.MoveInputEvent;
 import cn.omix.event.impl.MoveMathEvent;
-import cn.omix.event.impl.PlayerPostTickEvent;
-import cn.omix.event.impl.PlayerUpdateEvent;
-import cn.omix.event.impl.WorldEvent;
+import cn.omix.module.Module;
+import cn.omix.module.value.impl.BoolValue;
+import cn.omix.module.value.impl.NumberValue;
 import cn.omix.util.IMinecraft;
 import injection.accessor.ClientPlayerEntityAccessor;
 import injection.accessor.LivingEntityAccessor;
@@ -43,14 +42,10 @@ import java.util.ArrayDeque;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** One activation. Movement and packet application both run on the client thread. */
-final class GrimResyncFlightMode implements IMinecraft {
-    private static final double AIR_FRICTION = 0.91;
+/** Each activation owns its probes and inbound queue. Both run on the client thread. */
+abstract class ResyncMovement implements IMinecraft {
+    static final double AIR_FRICTION = 0.91;
     private static final double VERTICAL_DRAG = 0.98F;
-    // Infer the missing glide factors from four moving ticks and three held ticks per cycle.
-    private static final int GLIDE_TICKS = 4;
-    private static final double GLIDE_DECAY = Math.pow(AIR_FRICTION, GLIDE_TICKS);
-    private static final double GLIDE_SUM = (1.0 - GLIDE_DECAY) / (1.0 - AIR_FRICTION);
     private static final double EDGE_REACH = 0.58;
     private static final double OVERHANG = 0.78;
     private static final double SHUFFLE = 0.004;
@@ -58,11 +53,14 @@ final class GrimResyncFlightMode implements IMinecraft {
     private enum Phase { IDLE, INJECTING, COMMITTING, RECOVERING }
     private enum Intent { INIT, BOOST, HOVER, BRAKE }
 
-    private record Step(Vec3d pos, boolean onGround) {}
+    record Step(Vec3d pos, boolean onGround) {}
     private record Probe(Intent intent, ArrayDeque<Step> steps, Vec3d velTarget, Vec3d room,
                          int sx, int sz, double fallAfter) {}
 
-    private final Fly fly;
+    private final Module owner;
+    private final NumberValue speed;
+    private final BoolValue autoJump;
+    private final double glideSum, glideDecay;
     private final ArrayDeque<Packet<? super ClientPlayPacketListener>> heldPackets = new ArrayDeque<>();
     private ClientPlayerEntity pilot;
     private Phase phase = Phase.IDLE;
@@ -75,9 +73,18 @@ final class GrimResyncFlightMode implements IMinecraft {
     private Vec3d lockedVel = Vec3d.ZERO;
     private double tickStartY, fallTrack = EDGE_REACH, dropTrack = 1.9;
 
-    GrimResyncFlightMode(Fly fly) {
-        this.fly = fly;
+    ResyncMovement(Module owner, NumberValue speed, BoolValue autoJump, double glideSum, double glideDecay) {
+        this.owner = owner;
+        this.speed = speed;
+        this.autoJump = autoJump;
+        this.glideSum = glideSum;
+        this.glideDecay = glideDecay;
     }
+
+    abstract boolean hoverEnabled();
+
+    /** Return true to force the normal movement sender to include coordinates. */
+    abstract boolean applyProbeStep(MotionEvent event, ClientPlayerEntity player, Step step, boolean firstTick);
 
     private boolean sameSession() {
         return pilot != null && pilot == mc.player && pilot.getEntityWorld() == mc.world
@@ -96,36 +103,28 @@ final class GrimResyncFlightMode implements IMinecraft {
         }
     }
 
-    @EventTarget
-    private void onWorld(WorldEvent event) {
-        reset();
-    }
-
-    @EventTarget
-    private void onPlayerUpdate(PlayerUpdateEvent event) {
-        if (event.isCancelled() || mc.player == null || mc.world == null) return;
+    void onPlayerUpdate() {
+        if (mc.player == null || mc.world == null) return;
         if (!sameSession()) {
             reset();
             pilot = mc.player;
         }
         tryFlushAck();
-        stepBegin(pilot);
+        // Replaying a correction can itself trigger a mode or world change.
+        if (sameSession()) stepBegin(pilot);
     }
 
-    @EventTarget
-    private void onPlayerPostTick(PlayerPostTickEvent event) {
+    void onPlayerPostTick() {
         if (sameSession()) stepEnd(pilot);
     }
 
-    @EventTarget
-    private void onMoveInput(MoveInputEvent event) {
+    void onMoveInput(MoveInputEvent event) {
         if (!tickActive || !sameSession()) return;
         event.setJumping(sendJump || sendGlide);
         event.setSneaking(sendSneak);
     }
 
-    @EventTarget
-    private void onMoveMath(MoveMathEvent event) {
+    void onMoveMath(MoveMathEvent event) {
         if (event.isCancelled() || !tickActive || !sameSession()) return;
         if (sendGlide) {
             pilot.networkHandler.sendPacket(new ClientCommandC2SPacket(pilot,
@@ -148,39 +147,25 @@ final class GrimResyncFlightMode implements IMinecraft {
         }
     }
 
-    @EventTarget
-    private void onMotion(MotionEvent event) {
+    void onMotion(MotionEvent event) {
         if (!event.isPre() || event.isCancelled() || !sameSession()) return;
-        if (holding()) {
-            if (currentStep == null && !sendGlide) {
-                // Keep the last probe position until the correction is ready to apply.
-                event.setCancelled();
-                return;
-            }
-            if (currentStep != null) {
-                // A step without a target returns to the player's real coordinates.
-                Vec3d pos = currentStep.pos() != null ? currentStep.pos() : pilot.getEntityPos();
-                event.setX(pos.x);
-                event.setY(pos.y);
-                event.setZ(pos.z);
-                event.setOnGround(currentStep.onGround());
-            }
-        } else if (forcePos) {
+        boolean reportStep = holding() && applyProbeStep(event, pilot, currentStep, sendGlide);
+        if (!reportStep) {
+            if (!forcePos || currentStep != null || event.isCancelled()) return;
             forcePos = false;
-        } else {
-            return;
         }
         // Use the normal movement sender so its position and rotation history stay in sync.
         ((ClientPlayerEntityAccessor) pilot).omix$setPositionPacketTicks(20);
     }
 
-    /** Called by Fly at packet application, after receive-event cancellation. */
+    /** Called at packet application, after receive-event cancellation. */
     boolean receive(Packet<?> packet) {
-        if (replaying || !sameSession() || (!tickActive && phase == Phase.IDLE)) return false;
+        if (replaying || !sameSession()) return false;
+        if (!tickActive && phase == Phase.IDLE && !(packet instanceof PlayerRespawnS2CPacket)) return false;
         if (packet instanceof BundleS2CPacket bundle) {
             for (var sub : bundle.getPackets()) {
                 if (sub instanceof PlayerPositionLookS2CPacket || sub instanceof EntityVelocityUpdateS2CPacket
-                        || sub instanceof CommonPingS2CPacket) {
+                        || sub instanceof CommonPingS2CPacket || sub instanceof PlayerRespawnS2CPacket) {
                     var handler = pilot.networkHandler;
                     for (var part : bundle.getPackets()) {
                         if (!sameSession() || !captureInbound(part)) part.apply(handler);
@@ -241,12 +226,12 @@ final class GrimResyncFlightMode implements IMinecraft {
         boolean ready = gotSetback && ackPings >= (gotVelocity ? 1 : 3);
         if (phase == Phase.RECOVERING && (ready || --recoveryTicks <= 0)) {
             recoveryTicks = 0;
-            replayInbound();
             forcePos = true;
             phase = Phase.IDLE;
-        } else if (phase == Phase.INJECTING && probe.steps().isEmpty() && ready) {
             replayInbound();
+        } else if (phase == Phase.INJECTING && probe.steps().isEmpty() && ready) {
             phase = Phase.COMMITTING;
+            replayInbound();
         }
     }
 
@@ -280,7 +265,7 @@ final class GrimResyncFlightMode implements IMinecraft {
         tickActive = forcePos = false;
     }
 
-    private void reset() {
+    void reset() {
         clearPhase();
         pilot = null;
         initialized = boostNext = externalPush = false;
@@ -319,7 +304,7 @@ final class GrimResyncFlightMode implements IMinecraft {
             sendSneak = probe.intent() == Intent.BOOST;
             // A completed probe with enough acknowledgements already moved to COMMITTING.
             if (currentStep == null && ++waitTicks > 40) {
-                fly.setEnabled(false);
+                owner.setEnabled(false);
                 return;
             }
         } else if (phase == Phase.IDLE) {
@@ -389,7 +374,7 @@ final class GrimResyncFlightMode implements IMinecraft {
         if (p.isOnGround()) {
             fallTrack = dropTrack = 0.0;
             boolean straight = hSpeed <= 0.36 || (along > 0.0 && drift <= hSpeed * 0.2);
-            sendJump = keys.jump() || (fly.resyncAutoJump.getValue() && !wearsElytra(p) && moving && straight);
+            sendJump = keys.jump() || (autoJump.getValue() && !wearsElytra(p) && moving && straight);
             if (sendJump || !moving || !straight) return null;
         }
 
@@ -401,7 +386,7 @@ final class GrimResyncFlightMode implements IMinecraft {
 
         if (!initialized) return new Probe(Intent.INIT, new ArrayDeque<>(), Vec3d.ZERO, Vec3d.ZERO, 0, 0, fallTrack);
 
-        if (fly.resyncHover.getValue() && !p.isOnGround()) {
+        if (hoverEnabled() && !p.isOnGround()) {
             if (moving && boostNext) {
                 Probe boost = makeBoost(p, vel, reach, dirX, dirZ, along);
                 if (boost != null) {
@@ -447,9 +432,9 @@ final class GrimResyncFlightMode implements IMinecraft {
 
     private Probe makeBoost(ClientPlayerEntity p, Vec3d vel, Vec3d reach, double dirX, double dirZ, double along) {
         boolean slides = p.isOnGround();
-        double factor = slides || fly.resyncHover.getValue() ? 4.0 : (GLIDE_TICKS + 3.0) / GLIDE_SUM;
-        double target = Math.min(fly.resyncSpeed.getValue() / 20.0 * factor, 8.0);
-        if (along > target * (slides ? AIR_FRICTION : GLIDE_DECAY)) return null;
+        double factor = slides || hoverEnabled() ? 4.0 : 7.0 / glideSum;
+        double target = Math.min(speed.getValue() / 20.0 * factor, 8.0);
+        if (along > target * (slides ? AIR_FRICTION : glideDecay)) return null;
 
         double firstFall = vel.y - 0.021, secondFall = (firstFall - p.getFinalGravity()) * VERTICAL_DRAG;
         double fallen = slides ? 0.0 : fallTrack + Math.max(0.0, -firstFall);
