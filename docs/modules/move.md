@@ -93,18 +93,21 @@
 
 GrimResync 根据移动方向和地形加速或制动，在已加载的区块内向外搜索最多 48 格。下落时允许滑降，落差较大时仍会尝试短暂悬停。等待位置修正时暂存自身速度包和 Ping，收到确认后按顺序回放。目标位置与预期不符时最多等待 5 tick 恢复，探测步骤结束后等待超过 40 tick 会自动关闭 Speed。暂停、关闭或切换模式时回放当前会话的缓存，重生或更换世界时丢弃旧缓存。
 
+SmoothPrediction 在疾跑起跳时启动，根据实际水平位移和预计落地时间调整 Timer，使平地直线跑跳时的 X、Z 分速度接近恒定。起跳和首个空中 tick 允许倍率快速变化，随后平滑调整。每跳独立按 1 / 倍率计算耗时，预留约 3 毫秒应对帧时间误差。落地完成后或中途停止疾跑、碰墙时释放时钟覆盖。可开启 Ground View 隐藏跑跳的上下起伏，客户端物理和发往服务端的跳跃轨迹保持原样。
+
 源码：`src/main/java/cn/omix/module/impl/move/Speed.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Mode | 选择 Ground 地面加速、Vanilla 直接速度、Smooth Vanilla 平滑加速、Normal 自定义移动、Prediction/Prediction2 预测流程、HypixelPrediction 固定时钟循环、GrimResync 地形加速，或各服务器命名的跳跃与加速流程。 | 模式；默认 Ground；可选 Ground / Vulcan / Prediction / Prediction2 / HypixelPrediction / Normal / Vanilla / Smooth Vanilla / Hypixel NCP Hop / Modern MMC / Boost / Flag Boost / NCP / Verus / Miniblox / OldNCP / Rewound / GrimResync |
+| Mode | 选择 Ground 地面加速、Vanilla 直接速度、Smooth Vanilla 平滑加速、Normal 自定义移动、Prediction/Prediction2 预测流程、HypixelPrediction 固定时钟循环、SmoothPrediction 直线跑跳匀速、GrimResync 地形加速，或各服务器命名的跳跃与加速流程。 | 模式；默认 Ground；可选 Ground / Vulcan / Prediction / Prediction2 / HypixelPrediction / SmoothPrediction / Normal / Vanilla / Smooth Vanilla / Hypixel NCP Hop / Modern MMC / Boost / Flag Boost / NCP / Verus / Miniblox / OldNCP / Rewound / GrimResync |
 | Damage Boost | Vulcan 模式受击时利用受伤状态加速。 | 布尔；默认 false；显示条件：Mode = Vulcan |
 | Speed | 所选直接速度模式的移动强度；Ground 与 Smooth Vanilla 在实现中使用该值的四分之一。 | 数值；默认 1；0.1–10；步长 0.1；显示条件：Mode = Ground 或 Mode = Vanilla 或 Mode = Smooth Vanilla 或 Mode = Flag Boost |
 | Auto BHop | Vanilla 移动时自动连续起跳。 | 布尔；默认 true；显示条件：Mode = Vanilla |
 | Timer Boost Multiplier | Prediction 系列减速阶段的游戏时钟倍率。 | 数值；默认 0.75；0.1–1.0；步长 0.05；显示条件：Prediction 或 Prediction2 模式 |
 | Low Timer Ticks | Prediction 系列保持低速时钟的 tick 数。 | 数值；默认 6；1–10；步长 1；显示条件：Prediction 或 Prediction2 模式 |
 | Rotation | Prediction 系列按移动键调整旋转方向。 | 布尔；默认 false；显示条件：Prediction 或 Prediction2 模式 |
-| 45° Degree | HypixelPrediction 按移动方向旋转，空中偏转 −45°，使用 Silent 移动修正。 | 布尔；默认 true；显示条件：Mode = HypixelPrediction |
+| Ground View | 疾跑起跳后让本地相机和第三人称玩家模型贴地显示，关闭这一跳的视角晃动。经过台阶时跟随碰撞面，落到起跳高度以下时恢复正常下落画面。 | 布尔；默认 false；显示条件：Mode = SmoothPrediction |
+| 45° Degree | HypixelPrediction 与 SmoothPrediction 共用。地面对齐移动方向，空中偏转 −45°，通过 Silent 移动修正保持行进方向。搭路时暂停该旋转。 | 布尔；默认 true；显示条件：Mode = HypixelPrediction 或 Mode = SmoothPrediction |
 | Only when space pressed | 仅按住已绑定的跳跃键时启动 HypixelPrediction；关闭后移动即自动跳跃并运行时钟循环。 | 布尔；默认 true；显示条件：Mode = HypixelPrediction |
 | Pause while velocity working | 原生 Velocity 的 Reduce / Heypixel Reduce 主动减速攻击期间恢复 1x 并重置时钟循环；不因仅开启 Velocity 就暂停。 | 布尔；默认 true；显示条件：Mode = HypixelPrediction |
 | Multiplier | Normal 模式的起跳水平加速倍率。 | 数值；默认 1.0；0.0–10.0；步长 0.1；显示条件：Mode = Normal |
@@ -112,7 +115,7 @@ GrimResync 根据移动方向和地形加速或制动，在已加载的区块内
 | Strafe | Normal 模式重新对齐侧向移动的比例，单位百分比。 | 数值；默认 0；0–100；步长 1；显示条件：Mode = Normal |
 | LagBack Check | 检测服务器位置回弹后执行对应的减速或重置处理。 | 布尔；默认 true；显示条件：非 Mode = GrimResync |
 | GrimResync Speed | GrimResync 的目标水平速度，单位为格每秒。实际速度受地形碰撞和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = GrimResync |
-| Auto Jump | 在地面沿输入方向移动且未装备可用鞘翅时自动起跳。 | 布尔；默认 true；显示条件：Mode = GrimResync |
+| Auto Jump | SmoothPrediction 在地面疾跑时自动起跳，搭路时保留手动跳跃。GrimResync 沿输入方向移动且未装备可用鞘翅时自动起跳。两个模式共用此开关。 | 布尔；默认 true；显示条件：Mode = GrimResync 或 Mode = SmoothPrediction |
 | OldNCP Timer | OldNCP 未碰墙时使用 1.2 倍游戏时钟。 | 布尔；默认 true；显示条件：Mode = OldNCP |
 | Rewound Timer | Rewound 移动时的游戏时钟倍率。设为 1.0 时释放本模式的时钟覆盖。 | 数值；默认 1.1；1.0–2.0；步长 0.05；显示条件：Mode = Rewound |
 | Rewound Damage Boost | 收到自身速度包后 500 毫秒内，首个空中 tick 的速度倍率。 | 数值；默认 1.5；1.0–3.0；步长 0.05；显示条件：Mode = Rewound |

@@ -1,6 +1,7 @@
 package injection;
 
 import cn.omix.event.impl.RenderRotationEvent;
+import cn.omix.module.impl.move.ResyncView;
 import cn.omix.module.impl.render.Chams;
 import cn.omix.util.IMinecraft;
 import cn.omix.util.render.LivingEntityRenderStateExtension;
@@ -9,7 +10,9 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,6 +32,25 @@ public abstract class MixinLivingEntityRenderer<T extends LivingEntity, S extend
     private void entity(T livingEntity, S livingEntityRenderState, float f, CallbackInfo ci) {
         RenderRotationEvent.currentEntity = livingEntity;
         ((LivingEntityRenderStateExtension) livingEntityRenderState).omix$setEntity(livingEntity);
+    }
+
+    @Inject(method = "updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
+    private void omix$resyncView(T entity, S state, float tickDelta, CallbackInfo ci) {
+        if (entity != mc.player) return;
+        Vec3d position = ResyncView.position(entity, tickDelta);
+        if (position == null) return;
+        state.x = position.x;
+        state.y = position.y;
+        state.z = position.z;
+    }
+
+    // Cull the third-person model where it is drawn, even when the next step is behind the camera.
+    @Inject(method = "getBoundingBox(Lnet/minecraft/entity/LivingEntity;)Lnet/minecraft/util/math/Box;",
+            at = @At("RETURN"), cancellable = true)
+    private void omix$resyncBounds(T entity, CallbackInfoReturnable<Box> cir) {
+        if (entity != mc.player) return;
+        Vec3d position = ResyncView.position(entity, mc.getRenderTickCounter().getTickProgress(true));
+        if (position != null) cir.setReturnValue(cir.getReturnValue().offset(position.subtract(entity.getEntityPos())));
     }
 
     @Inject(method = "getRenderLayer", at = @At("HEAD"), cancellable = true)

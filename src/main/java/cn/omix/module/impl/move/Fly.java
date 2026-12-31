@@ -529,6 +529,10 @@ public final class Fly extends Module {
         }
     }
 
+    ResyncView resyncView() {
+        return resync == null ? null : resync.view();
+    }
+
     public boolean receiveFlightPacket(Packet<?> packet) {
         if (!isNativeBehaviorActive()) return false;
         if (resync != null) return resync.receive(packet);

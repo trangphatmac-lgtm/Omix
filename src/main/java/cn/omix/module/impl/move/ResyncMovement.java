@@ -61,6 +61,7 @@ abstract class ResyncMovement implements IMinecraft {
     private final NumberValue speed;
     private final BoolValue autoJump;
     private final double glideSum, glideDecay;
+    private final ResyncView view = new ResyncView();
     private final ArrayDeque<Packet<? super ClientPlayPacketListener>> heldPackets = new ArrayDeque<>();
     private ClientPlayerEntity pilot;
     private Phase phase = Phase.IDLE;
@@ -99,6 +100,10 @@ abstract class ResyncMovement implements IMinecraft {
                 && pilot.networkHandler == mc.getNetworkHandler();
     }
 
+    ResyncView view() {
+        return owner.isNativeBehaviorActive() && sameSession() ? view : null;
+    }
+
     void stop() {
         if (!mc.isOnThread()) {
             mc.execute(this::stop);
@@ -123,7 +128,10 @@ abstract class ResyncMovement implements IMinecraft {
     }
 
     void onPlayerPostTick() {
-        if (sameSession()) stepEnd(pilot);
+        if (!sameSession()) return;
+        if (tickActive || holding()) view.tick(pilot.getEntityPos(), pilot.age, holding());
+        else if (!mc.isPaused()) view.reset();
+        stepEnd(pilot);
     }
 
     void onMoveInput(MoveInputEvent event) {
@@ -200,6 +208,7 @@ abstract class ResyncMovement implements IMinecraft {
             if (pos.teleportId() >= 0) {
                 replayInbound();
                 clearPhase();
+                view.reset();
                 return false;
             }
             Vec3d absolute = EntityPosition.apply(EntityPosition.fromEntity(pilot),
@@ -280,6 +289,7 @@ abstract class ResyncMovement implements IMinecraft {
 
     void reset() {
         clearPhase();
+        view.reset();
         pilot = null;
         initialized = boostNext = externalPush = false;
         jumpCooldown = true;

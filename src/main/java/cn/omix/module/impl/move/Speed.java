@@ -5,6 +5,7 @@ import cn.omix.management.rotation.RotationRequest;
 import cn.omix.event.impl.RotationRequestEvent;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.base.annotation.EventPriority;
+import cn.omix.event.impl.JumpEvent;
 import cn.omix.event.impl.LivingUpdateEvent;
 import cn.omix.event.impl.MotionEvent;
 import cn.omix.event.impl.MoveEvent;
@@ -58,8 +59,8 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 
 public class Speed extends Module {
-    private final ModeValue mode = new ModeValue("Mode", "Ground", "Ground", "Vulcan", "Prediction", "Prediction2", "HypixelPrediction", "Normal",
-            "Vanilla", "Smooth Vanilla", "Hypixel NCP Hop", "Modern MMC",
+    private final ModeValue mode = new ModeValue("Mode", "Ground", "Ground", "Vulcan", "Prediction", "Prediction2", "HypixelPrediction",
+            "SmoothPrediction", "Normal", "Vanilla", "Smooth Vanilla", "Hypixel NCP Hop", "Modern MMC",
             "Boost", "Flag Boost", "NCP", "Verus", "Miniblox", "OldNCP", "Rewound", "GrimResync");
     private final BoolValue damageBoost = new BoolValue("Damage Boost", false,  () -> mode.is("Vulcan"));
     private final NumberValue vanillaSpeed = new NumberValue("Speed", 1, 0.1f, 10, 0.1f,
@@ -68,7 +69,9 @@ public class Speed extends Module {
     private final NumberValue timerBoostMultiplier = new NumberValue("Timer Boost Multiplier", 0.75F, 0.1F, 1.0F, 0.05F, this::isPredictionMode);
     private final NumberValue lowTimerTicks = new NumberValue("Low Timer Ticks", 6, 1, 10, 1, this::isPredictionMode);
     private final BoolValue rotation = new BoolValue("Rotation", false, this::isPredictionMode);
-    private final BoolValue hypixelRotate = new BoolValue("45° Degree", true, () -> mode.is("HypixelPrediction"));
+    private final BoolValue groundView = new BoolValue("Ground View", false, () -> mode.is("SmoothPrediction"));
+    private final BoolValue rotate45 = new BoolValue("45° Degree", true,
+            () -> mode.is("HypixelPrediction") || mode.is("SmoothPrediction"));
     private final BoolValue hypixelOnlyWhenSpace = new BoolValue("Only when space pressed", true, () -> mode.is("HypixelPrediction"));
     private final BoolValue hypixelPauseVelocity = new BoolValue("Pause while velocity working", true, () -> mode.is("HypixelPrediction"));
     private final NumberValue multiplier = new NumberValue("Multiplier", 1.0F, 0.0F, 10.0F, 0.1F, () -> mode.is("Normal"));
@@ -77,7 +80,8 @@ public class Speed extends Module {
     private final BoolValue disableWhileFlying = new BoolValue("Disable while flying", true);
     private final BoolValue lagBackCheck = new BoolValue("LagBack Check", true, () -> !mode.is("GrimResync"));
     final NumberValue resyncSpeed = new NumberValue("GrimResync Speed", 20F, 4F, 80F, 1F, () -> mode.is("GrimResync"));
-    final BoolValue resyncAutoJump = new BoolValue("Auto Jump", true, () -> mode.is("GrimResync"));
+    final BoolValue autoJump = new BoolValue("Auto Jump", true,
+            () -> mode.is("GrimResync") || mode.is("SmoothPrediction"));
     private final BoolValue oldNcpTimer = new BoolValue("OldNCP Timer", true, () -> mode.is("OldNCP"));
     private final NumberValue rewoundTimer = new NumberValue("Rewound Timer", 1.1F, 1.0F, 2.0F, 0.05F,
             () -> mode.is("Rewound"));
@@ -110,6 +114,9 @@ public class Speed extends Module {
     private final PredictionTimerBalance prediction2Timer = new PredictionTimerBalance();
     private String lastPredictionMode;
     private final HypixelPrediction hypixelPrediction = new HypixelPrediction();
+    private final SmoothPrediction smoothPrediction = new SmoothPrediction();
+    private final ResyncView smoothView = new ResyncView();
+    private double smoothTakeoffY = Double.NaN;
     private RotationRequest hypixelRotationRequest;
     private final OldNcpSpeedMode oldNcp = new OldNcpSpeedMode();
     private GrimResyncSpeedMode grimResync;
@@ -125,6 +132,10 @@ public class Speed extends Module {
         super("Speed", Category.Move);
         mode.onChange((previous, current) -> {
             if ("GrimResync".equals(previous)) stopGrimResync();
+            if ("SmoothPrediction".equals(previous)) {
+                resetSmoothPrediction();
+                resetHypixelPrediction();
+            }
             if (!"Rewound".equals(current)) {
                 cancelRewoundFlagRestart();
             }
@@ -183,7 +194,7 @@ public class Speed extends Module {
         if (activeMode == null) return;
         if (!shouldPause()) stopMode(activeMode);
         resetAddedModes();
-        if (!"Rewound".equals(activeMode)) resetPredictionTimer();
+        if (usesSharedTimer()) resetPredictionTimer();
         activeMode = null;
         rotated = false;
         lastPredictionMode = null;
@@ -193,7 +204,7 @@ public class Speed extends Module {
     public void onRotationRequest(RotationRequestEvent event) {
         if (!isNativeBehaviorActive() || mc.player == null || mc.world == null) return;
         if (!syncMode()) return;
-        if (mode.is("HypixelPrediction")) {
+        if (mode.is("HypixelPrediction") || mode.is("SmoothPrediction")) {
             submitHypixelPredictionRotation(event);
             return;
         }
@@ -207,6 +218,11 @@ public class Speed extends Module {
     @EventTarget
     public void onTick(TickEvent event) {
         if (!syncMode()) return;
+        if (mode.is("SmoothPrediction")) {
+            // Each completed move owns just one interpolation interval, even if the next tick is cancelled.
+            TimerSpeedUtil.clearTemporaryOverride(this);
+            return;
+        }
         if (mode.is("HypixelPrediction")) {
             boolean moving = isHypixelPredictionMoving();
             Velocity velocity = getModule(Velocity.class);
@@ -245,11 +261,9 @@ public class Speed extends Module {
         if (grimResync != null) grimResync.reset();
         oldNcp.reset();
         rewound.reset();
-        TimerSpeedUtil.clearTemporaryOverride(this);
-        if (mode.is("HypixelPrediction")) {
-            resetHypixelPrediction();
-            TimerSpeedUtil.reset();
-        }
+        resetSmoothPrediction();
+        resetHypixelPrediction();
+        if (mode.is("HypixelPrediction")) TimerSpeedUtil.reset();
     }
 
     @EventTarget
@@ -265,8 +279,80 @@ public class Speed extends Module {
     }
 
     @EventTarget
+    public void onJump(JumpEvent event) {
+        if (!mode.is("SmoothPrediction") || !syncMode() || !canSmoothSprint()) return;
+        if (mc.player.isOnGround() && MovementUtil.isMoving()) {
+            smoothPrediction.start(mc.player.getVelocity().y, mc.player.getFinalGravity());
+            if (groundView.getValue()) smoothTakeoffY = mc.player.getY();
+        }
+    }
+
+    @EventTarget
     public void onPlayerPostTick(PlayerPostTickEvent event) {
+        if (mode.is("SmoothPrediction") && syncMode()) {
+            if (!Double.isNaN(smoothTakeoffY)) updateGroundView();
+            if (smoothPrediction.active()) updateSmoothPrediction();
+        }
         if (mode.is("GrimResync") && syncMode() && grimResync != null) grimResync.onPlayerPostTick();
+    }
+
+    private boolean canTrackSmoothJump() {
+        var player = mc.player;
+        return player != null && mc.world != null && player.isAlive() && !player.hasVehicle() && !player.isGliding()
+                && !player.isTouchingWater() && !player.isInLava() && !player.isClimbing()
+                && !isFlyActive() && !Freecam.isActive() && mc.getCameraEntity() == player;
+    }
+
+    private boolean canSmoothSprint() {
+        return canTrackSmoothJump() && mc.player.isSprinting() && !mc.player.isSneaking() && !mc.player.horizontalCollision;
+    }
+
+    private void updateGroundView() {
+        var player = mc.player;
+        if (!groundView.getValue() || !canTrackSmoothJump()) {
+            smoothTakeoffY = Double.NaN;
+            smoothView.reset();
+            return;
+        }
+
+        // Keep the landing interval flat, even if the sprint key was released in mid-air.
+        double height = player.getY() - smoothTakeoffY;
+        boolean landed = player.isOnGround() || height <= 0;
+        double drop = landed ? 0 : player.calcDistanceFromBottomCollision(height);
+        smoothView.tickGround(player.getLerpedPos(0), player.getEntityPos(), player.age, drop);
+        if (landed) smoothTakeoffY = Double.NaN;
+    }
+
+    private void updateSmoothPrediction() {
+        var player = mc.player;
+        if (!canSmoothSprint() || !MovementUtil.isMoving() || (player.verticalCollision && !player.isOnGround())) {
+            smoothPrediction.reset();
+            return;
+        }
+
+        // The renderer interpolates this move. Velocity already includes drag for the next one.
+        double distance = Math.hypot(player.getX() - player.lastX, player.getZ() - player.lastZ);
+        double input = Math.hypot(player.forwardSpeed, player.sidewaysSpeed);
+        float timer = smoothPrediction.tick(distance, player.getVelocity().horizontalLength(), input,
+                player.isOnGround(), mc.getRenderTickCounter().getTickProgress(true));
+        if (timer != 1.0F) TimerSpeedUtil.setTemporaryOverride(this, timer);
+    }
+
+    private void resetSmoothPrediction() {
+        smoothPrediction.reset();
+        smoothTakeoffY = Double.NaN;
+        smoothView.reset();
+        TimerSpeedUtil.clearTemporaryOverride(this);
+    }
+
+    ResyncView resyncView() {
+        if (isGroundViewActive()) return smoothView;
+        return grimResync == null ? null : grimResync.view();
+    }
+
+    public boolean isGroundViewActive() {
+        return isNativeBehaviorActive() && mode.is("SmoothPrediction") && groundView.getValue()
+                && mc.player != null && smoothView.hasSample(mc.player);
     }
 
     public boolean receiveGrimResyncPacket(Packet<?> packet) {
@@ -288,7 +374,13 @@ public class Speed extends Module {
     }
 
     private void submitHypixelPredictionRotation(RotationRequestEvent event) {
-        if (!hypixelRotate.getValue() || !isHypixelPredictionMoving() || isScaffoldActive()) return;
+        if (!rotate45.getValue() || isScaffoldActive()) return;
+        if (mode.is("SmoothPrediction")) {
+            boolean jumping = mc.player.isOnGround()
+                    ? autoJump.getValue() || mc.options.jumpKey.isPressed()
+                    : smoothPrediction.active();
+            if (!jumping || !canSmoothSprint() || !MovementUtil.movementInput()) return;
+        } else if (!isHypixelPredictionMoving()) return;
         Aura aura = getModule(Aura.class);
         int priority = aura != null && aura.isEnabled() && aura.getTarget() != null
                 && mc.player.isOnGround() ? 450 : 100;
@@ -412,6 +504,14 @@ public class Speed extends Module {
         if (mode.is("HypixelPrediction")) {
             if (mc.player != null && mc.world != null
                     && (mc.options.jumpKey.isPressed() || !hypixelOnlyWhenSpace.getValue())
+                    && (event.getForward() != 0 || event.getStrafe() != 0)) {
+                event.setJumping(true);
+            }
+            return;
+        }
+        if (mode.is("SmoothPrediction")) {
+            if (autoJump.getValue() && canSmoothSprint() && mc.player.isOnGround()
+                    && !event.isSneaking() && !isScaffoldActive()
                     && (event.getForward() != 0 || event.getStrafe() != 0)) {
                 event.setJumping(true);
             }
@@ -807,7 +907,7 @@ public class Speed extends Module {
         resetHypixelPrediction();
         oldNcp.reset();
         rewound.reset();
-        TimerSpeedUtil.clearTemporaryOverride(this);
+        resetSmoothPrediction();
         airTicks = 0;
         flagBoostTicks = 0;
         boostSpeed = 0;
@@ -849,7 +949,7 @@ public class Speed extends Module {
         // Preserve the player's velocity when suspending Speed.
         if (nextMode != null) stopMode(activeMode);
         resetAddedModes();
-        if (!"Rewound".equals(activeMode)) resetPredictionTimer();
+        if (usesSharedTimer()) resetPredictionTimer();
         rotated = false;
         lastPredictionMode = null;
         activeMode = nextMode;
@@ -925,6 +1025,10 @@ public class Speed extends Module {
             }
         }
         return false;
+    }
+
+    private boolean usesSharedTimer() {
+        return !"Rewound".equals(activeMode) && !"SmoothPrediction".equals(activeMode);
     }
 
     private void resetPredictionTimer() {

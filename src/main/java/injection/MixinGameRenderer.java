@@ -128,6 +128,6 @@ public abstract class MixinGameRenderer implements IMinecraft {
         Fly fly = instance.getModuleManager().getModule(Fly.class);
         if (fly != null && fly.useRewoundBobbing()) return 0.1F;
         Speed speed = instance.getModuleManager().getModule(Speed.class);
-        return speed != null && speed.disableRewoundBobbing() ? 0F : movement;
+        return speed != null && (speed.isGroundViewActive() || speed.disableRewoundBobbing()) ? 0F : movement;
     }
 }

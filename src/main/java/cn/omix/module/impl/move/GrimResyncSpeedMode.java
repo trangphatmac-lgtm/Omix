@@ -9,7 +9,7 @@ final class GrimResyncSpeedMode extends ResyncMovement {
     private static final double GLIDE_SUM = (1.0 - GLIDE_DECAY) / (1.0 - AIR_FRICTION);
 
     GrimResyncSpeedMode(Speed speed) {
-        super(speed, speed.resyncSpeed, speed.resyncAutoJump, GLIDE_SUM, GLIDE_DECAY);
+        super(speed, speed.resyncSpeed, speed.autoJump, GLIDE_SUM, GLIDE_DECAY);
     }
 
     @Override

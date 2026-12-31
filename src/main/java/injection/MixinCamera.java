@@ -1,6 +1,7 @@
 package injection;
 
 import cn.omix.Client;
+import cn.omix.module.impl.move.ResyncView;
 import cn.omix.module.impl.player.Freecam;
 import cn.omix.module.impl.render.ViewClip;
 import net.minecraft.client.render.Camera;
@@ -26,6 +27,9 @@ public abstract class MixinCamera {
     private boolean thirdPerson;
 
     @Shadow
+    private Vec3d pos;
+
+    @Shadow
     protected abstract void setPos(Vec3d pos);
 
     @Shadow
@@ -45,6 +49,15 @@ public abstract class MixinCamera {
         if ((viewClip != null && viewClip.isNativeBehaviorActive()) || Freecam.isActive()) {
             cir.setReturnValue(desiredCameraDistance);
         }
+    }
+
+    // Keep vanilla eye height and let third-person clipping use the smoothed origin.
+    @Inject(method = "update", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V", shift = At.Shift.AFTER))
+    private void omix$resyncView(World world, Entity entity, boolean thirdPersonView, boolean inverseView,
+                                 float tickDelta, CallbackInfo ci) {
+        Vec3d position = ResyncView.position(entity, tickDelta);
+        if (position != null) setPos(pos.add(position.subtract(entity.getLerpedPos(tickDelta))));
     }
 
     @Inject(method = "update", at = @At("TAIL"))
