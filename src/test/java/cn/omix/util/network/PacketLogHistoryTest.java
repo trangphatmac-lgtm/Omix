@@ -37,15 +37,16 @@ class PacketLogHistoryTest {
     }
 
     @Test
-    void overrunReportsMissingSequenceRangeAndKeepsNewestBoundedHistory() {
+    void keepsFullHistoryAndOldCursorsBeyond512Entries() {
         history.append(entry("minecraft:ping", false, "first"));
         String cursor = read(null, 1).nextCursor();
-        for (int i = 0; i < PacketLogHistory.CAPACITY + 3; i++) history.append(entry("minecraft:ping", false, "next"));
+        for (int i = 0; i < 1024; i++) history.append(entry("minecraft:ping", false, "next"));
         var page = read(cursor, 50);
-        assertEquals(PacketLogHistory.CAPACITY, page.stats().retained());
-        assertEquals(4, page.stats().overwritten());
-        assertEquals(3, page.missed());
-        assertEquals(5, page.entries().getFirst().sequence());
+        assertEquals(1025, page.stats().retained());
+        assertEquals("first", read(null, 1).entries().getFirst().entry().details());
+        assertEquals(0, page.stats().overwritten());
+        assertEquals(0, page.missed());
+        assertEquals(2, page.entries().getFirst().sequence());
     }
 
     @Test
@@ -95,10 +96,10 @@ class PacketLogHistoryTest {
             buffer.offer(new CommonPingS2CPacket(i), false, false, false, false, i, options);
         assertEquals(5, buffer.totalChatDropped());
         assertEquals(PacketLogBuffer.CAPACITY + 5, buffer.historyStats().captured());
-        assertEquals(PacketLogHistory.CAPACITY, buffer.historyStats().retained());
+        assertEquals(PacketLogBuffer.CAPACITY + 5, buffer.historyStats().retained());
         buffer.drain(100);
         buffer.clearPending(); // same operation as stopping the module
-        assertEquals(PacketLogHistory.CAPACITY, buffer.historyStats().retained());
+        assertEquals(PacketLogBuffer.CAPACITY + 5, buffer.historyStats().retained());
         assertTrue(buffer.drain(1).isEmpty());
         buffer.clear();
         assertEquals(0, buffer.historyStats().retained());

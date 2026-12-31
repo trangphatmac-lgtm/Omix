@@ -279,7 +279,8 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
                 ++this.ticksSinceLastPositionPacketSent;
 
-                boolean isPosChanged = MathHelper.squaredMagnitude(d, e, f) > MathHelper.square(2.0E-4) || this.ticksSinceLastPositionPacketSent >= 20;
+                boolean isPosChanged = !event.isPositionOmitted()
+                        && (MathHelper.squaredMagnitude(d, e, f) > MathHelper.square(2.0E-4) || this.ticksSinceLastPositionPacketSent >= 20);
                 boolean isLookChanged = g != 0.0 || h != 0.0;
 
                 if (isPosChanged && isLookChanged) {

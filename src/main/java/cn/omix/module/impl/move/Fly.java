@@ -58,6 +58,8 @@ public final class Fly extends Module {
             () -> mode.is("Grim") && grimMode.is("Free"));
     final NumberValue resyncSpeed = new NumberValue("Resync Speed", 20F, 4F, 80F, 1F, () -> mode.is("Resync"));
     final BoolValue resyncHover = new BoolValue("Resync Hover", true, () -> mode.is("Resync"));
+    final BoolValue resyncHoverBoost = new BoolValue("Resync Hover Boost", true,
+            () -> mode.is("Resync") && resyncHover.getValue());
     final BoolValue resyncAutoJump = new BoolValue("Resync Auto Jump", true, () -> mode.is("Resync"));
     private final BoolValue ncpWaitUntilDamage = new BoolValue("Wait Until Damage", false, () -> mode.is("NCP"));
     private final NumberValue ncpSpeed = new NumberValue("NCP Speed", 4.2F, 3.5F, 5.5F, .1F, () -> mode.is("NCP"));

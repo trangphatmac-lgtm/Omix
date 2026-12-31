@@ -2300,7 +2300,15 @@
     "signature": "public class MotionEvent extends Event.StateEvent",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/event/impl/MotionEvent.java",
-    "line": 11
+    "line": 9
+  },
+  {
+    "owner": "cn.omix.event.impl.MotionEvent",
+    "name": "MotionEvent",
+    "signature": "public MotionEvent(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/event/impl/MotionEvent.java",
+    "line": 20
   },
   {
     "owner": "cn.omix.event.impl.MotionEvent",
@@ -2397,6 +2405,20 @@
     "owner": "cn.omix.event.impl.MotionEvent",
     "name": "setHorizontalCollision",
     "signature": "public void setHorizontalCollision(boolean horizontalCollision)",
+    "kind": "generated-accessor",
+    "source": "src/main/java/cn/omix/event/impl/MotionEvent.java"
+  },
+  {
+    "owner": "cn.omix.event.impl.MotionEvent",
+    "name": "isPositionOmitted",
+    "signature": "public boolean isPositionOmitted()",
+    "kind": "generated-accessor",
+    "source": "src/main/java/cn/omix/event/impl/MotionEvent.java"
+  },
+  {
+    "owner": "cn.omix.event.impl.MotionEvent",
+    "name": "setPositionOmitted",
+    "signature": "public void setPositionOmitted(boolean positionOmitted)",
     "kind": "generated-accessor",
     "source": "src/main/java/cn/omix/event/impl/MotionEvent.java"
   },
@@ -12078,7 +12100,7 @@
     "signature": "public final class PacketLogHistory",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 9
+    "line": 8
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12102,7 +12124,7 @@
     "signature": "public enum Direction",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 16
+    "line": 15
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12110,7 +12132,7 @@
     "signature": "public record Logged(long sequence, long timestampMillis, PacketLogBuffer.Entry entry)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 17
+    "line": 16
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12118,7 +12140,7 @@
     "signature": "public record Stats(String sessionId, int retained, long captured, long overwritten, String latestCursor)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 18
+    "line": 17
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12126,7 +12148,7 @@
     "signature": "public record Page(Stats stats, List<Logged> entries, String nextCursor, boolean hasMore, long missed)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 19
+    "line": 18
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12134,7 +12156,7 @@
     "signature": "public synchronized void append(PacketLogBuffer.Entry entry)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 21
+    "line": 20
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12142,7 +12164,7 @@
     "signature": "public synchronized Stats stats()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 26
+    "line": 24
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12150,7 +12172,7 @@
     "signature": "public synchronized Page read(String cursor, int limit, Direction direction, PacketLogRules rules, boolean details)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 30
+    "line": 29
   },
   {
     "owner": "cn.omix.util.network.PacketLogHistory",
@@ -12158,7 +12180,7 @@
     "signature": "public synchronized void clear()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/network/PacketLogHistory.java",
-    "line": 63
+    "line": 60
   },
   {
     "owner": "cn.omix.util.network.PacketLogHooks",

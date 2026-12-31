@@ -140,7 +140,7 @@
 
 返回上述配置工具的状态信息，以及 `logs`、`nextCursor`、`hasMore`、`missed`。每条记录包含 `sequence`、捕获时的 `timestampMillis`、`tick`、`packet` 协议 ID、`direction`、`cancelled`、`bypassedEvents`、`bundled`、`detailCaptured`，以及按需返回的 `details` 文本。details 中的大字段、集合与嵌套有截断限制；detailCaptured=false 表示仅保存了常用包摘要，后来开启 Detail 不能补全旧记录。
 
-历史最多保留最新 512 条，读取不删除记录，也不消费聊天队列。`captured` 是本会话通过模块过滤与移动包精简后的总记录数，`overwritten` 是被历史容量淘汰的数量；`missed` 是从请求游标到当前最早保留记录之间已丢失的序号数，未按读取过滤分组。`chatDropped` 仅表示聊天队列溢出数，不代表对应记录未进入历史。被 Ignore、名单或 Compact Movement 排除的包从未采集，不包括在这些计数内，因此不能据此宣称完整抓包。
+历史保留本会话的全部记录，`capacity` 为 -1 表示不限条数。读取不会删除记录，也不会消费聊天队列。`retained` 和 `captured` 均为通过模块过滤与移动包精简后的总记录数，`overwritten` 和 `missed` 均为 0。`chatDropped` 仅表示聊天队列溢出数，不代表对应记录未进入历史。被 Ignore、名单或 Compact Movement 排除的包从未采集，不包括在这些计数内，因此不能据此宣称完整抓包。
 
 记录按序号从旧到新返回；继续读取使用 nextCursor 并保持相同 direction/packets。游标会越过不符合读取条件的记录；改变查询范围时应省略游标重新读取。hasMore 只描述本次快照，false 后仍可在稍后用同一游标读取新增记录；也可使用状态中的 latestCursor 从当前末尾开始观察。没有记录或没有新记录不是工具错误，不会等待未来的数据包。
 

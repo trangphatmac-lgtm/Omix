@@ -90,9 +90,9 @@ Trigger 判断、AI 请求生命周期及回复发送集中在 `AutoL.java` 中�
 
 `AiPacketTools` 将 `configurepacketslogger`、`getpacketlogs`、`clearpacketlogs` 注册到现有 Java schema；Harness 插件通过 snapshot 自动发现，并沿用 POST /v2/calls 的鉴权、worldEpoch、调用去重、Agent 独占与主线程执行，不新增网络端口或工具传输协议。系统上下文提供工具使用说明，包正文仅在显式读取工具结果中返回，不自动注入每一步上下文。
 
-捕获仍通过 PacketsLogger 的收发观察、方向过滤、名单和移动包精简；`PacketLogBuffer` 同时写入聊天队列与 `PacketLogHistory` 的 512 条环形历史。Chat Output 可关闭，聊天排队/消费不影响 AI 历史。每条只保留有界文本快照，不把 Packet、世界或 ByteBuf 对象留在历史中；日志模块的会话身份使用弱引用，停止采集不会强持有旧世界。
+捕获仍通过 PacketsLogger 的收发观察、方向过滤、名单和移动包精简；`PacketLogBuffer` 将所有采集记录写入 `PacketLogHistory`，会话历史不限条数，内存占用随记录数增长。Chat Output 可关闭，聊天排队/消费不影响 AI 历史。每条只保留有界文本快照，不把 Packet、世界或 ByteBuf 对象留在历史中；日志模块的会话身份使用弱引用，停止采集不会强持有旧世界。
 
-历史读取是非消费式分页，游标包含独立会话标识与序号，返回溢出及缺失计数；关闭模块保留历史，重启捕获、显式清空或世界/玩家/连接变化使历史和游标失效。模块关闭期间的会话变化在工具读取前复核。配置操作只应用通过完整校验的部分更新，立即发布过滤快照；工具回合结束保持用户模块设置，Agent 临时诊断需自行恢复本次更改。返回的包内容始终作为不可信游戏数据处理，不保证服务器已接受发送。
+历史读取是非消费式分页，游标包含独立会话标识与序号，可直接定位下一条记录。关闭模块保留历史，重启捕获、显式清空或世界/玩家/连接变化使历史和游标失效。模块关闭期间的会话变化在工具读取前复核。配置操作只应用通过完整校验的部分更新，立即发布过滤快照；工具回合结束保持用户模块设置，Agent 临时诊断需自行恢复本次更改。返回的包内容始终作为不可信游戏数据处理，不保证服务器已接受发送。
 
 同一 Java schema、参数校验与后台编译服务同时提供给 Harness、Script Studio 和独立 stdio MCP。Node MCP 使用官方 SDK，离线文档可用，并自动发现已连接客户端的游戏工具；配置与 Agent 技能包见 [MCP 开发指南](script/mcp.md)。插件返回 canonical JSON value 或截图附件，供 Harness 工具卡片显示。安装其他插件应保持与锁定的 Harness 版本兼容。
 

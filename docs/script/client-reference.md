@@ -708,7 +708,7 @@ Full movement disabler 参考用户提供的 Raven bS disabler.java 及 [Raven b
 
 ## PacketsLogger
 
-在本地聊天中记录 Minecraft 1.21.11 游戏连接的 C2S/S2C 数据包，悬停协议标识查看字段和客户端 tick；Detail 开启后聊天正文直接显示字段与内容快照，默认记录发送方向。基于 Raven-bS ViewPackets 的功能重新适配现代协议，使用稳定的 minecraft:* 协议标识而非旧版 Cxx/Sxx 编号或运行时混淆类名。发送记录取 PacketEvent 处理后的最终取消状态与替换包；绕过事件发送也可记录，替换重发不重复记录。接收观察点覆盖不切主线程的 KeepAlive，Bundle 展开为标有 [bundle] 的成员（取消状态继承整个 Bundle）；不记录集成服务器端的镜像流量。记录表示客户端观察或发送尝试，不保证已写入网络或已被服务端接受；不包括登录前数据包、手动 receivePacket 回放，以及接收后主线程模块的后续暂存决策。只读观察，不修改、取消或重发包。Detail 关闭时保留现代字段摘要；开启时额外只读采集数据包及负载对象的实例字段，包含聊天文本、字段值和嵌套内容；未专门适配的包也会显示字段快照。快照限制为 2048 字符、4 层嵌套、每对象 16 字段、每集合 8 项、每字符串 256 字符、ByteBuf 前 32 字节；省略标记为 …，不可访问字段标记 unavailable，空包显示 {}。ByteBuf 仅按索引读取，不移动读写位置。成品 JAR 的原始字段名可能为 intermediary 名称，已适配的摘要仍保留可读标签；只能展示解码后仍保留的内容，不重建原始网络字节。发送和接收的过滤独立；原有无方向前缀的 Include/Ignore 项现在只控制 Sent，Received 使用新增独立选项。内置过滤先执行，然后白名单限制范围，黑名单优先排除；白名单不会重新包含已 Ignore 或未 Include 的记录。文本名单可在 ClickGUI/WebUI 中编辑并随配置保存，下一客户端 tick 生效，已入队记录保留捕获时的格式和设置。聊天队列与 AI 历史分别最多保留 512 条文本快照；历史独立于聊天输出，队列满时仍记录到历史，历史满时淘汰最旧项。Chat Output 关闭后继续记录历史但不向聊天输出。关闭模块只停止采集并清空待显示聊天，保留本次历史供 AI 分析；重新开启、清空日志、切世界/玩家或换连接会清空历史和 tick，并使旧会话游标失效。AI 可通过 configurepacketslogger 配置、getpacketlogs 分页读取、clearpacketlogs 清空日志；读取不会消费历史，详情取自捕获时的 Detail 设置。过滤或精简掉的包不进入历史，不能恢复。
+在本地聊天中记录 Minecraft 1.21.11 游戏连接的 C2S/S2C 数据包，悬停协议标识查看字段和客户端 tick；Detail 开启后聊天正文直接显示字段与内容快照，默认记录发送方向。基于 Raven-bS ViewPackets 的功能重新适配现代协议，使用稳定的 minecraft:* 协议标识而非旧版 Cxx/Sxx 编号或运行时混淆类名。发送记录取 PacketEvent 处理后的最终取消状态与替换包；绕过事件发送也可记录，替换重发不重复记录。接收观察点覆盖不切主线程的 KeepAlive，Bundle 展开为标有 [bundle] 的成员（取消状态继承整个 Bundle）；不记录集成服务器端的镜像流量。记录表示客户端观察或发送尝试，不保证已写入网络或已被服务端接受；不包括登录前数据包、手动 receivePacket 回放，以及接收后主线程模块的后续暂存决策。只读观察，不修改、取消或重发包。Detail 关闭时保留现代字段摘要；开启时额外只读采集数据包及负载对象的实例字段，包含聊天文本、字段值和嵌套内容；未专门适配的包也会显示字段快照。快照限制为 2048 字符、4 层嵌套、每对象 16 字段、每集合 8 项、每字符串 256 字符、ByteBuf 前 32 字节；省略标记为 …，不可访问字段标记 unavailable，空包显示 {}。ByteBuf 仅按索引读取，不移动读写位置。成品 JAR 的原始字段名可能为 intermediary 名称，已适配的摘要仍保留可读标签；只能展示解码后仍保留的内容，不重建原始网络字节。发送和接收的过滤独立；原有无方向前缀的 Include/Ignore 项现在只控制 Sent，Received 使用新增独立选项。内置过滤先执行，然后白名单限制范围，黑名单优先排除；白名单不会重新包含已 Ignore 或未 Include 的记录。文本名单可在 ClickGUI/WebUI 中编辑并随配置保存，下一客户端 tick 生效，已入队记录保留捕获时的格式和设置。当前会话的历史记录不限条数，内存占用随记录数增长。聊天队列最多暂存 512 条，队列满时仍会保存历史。Chat Output 关闭后继续记录历史但不向聊天输出。关闭模块只停止采集并清空待显示聊天，保留本次历史供 AI 分析；重新开启、清空日志、切世界/玩家或换连接会清空历史和 tick，并使旧会话游标失效。AI 可通过 configurepacketslogger 配置、getpacketlogs 分页读取、clearpacketlogs 清空日志；读取不会消费历史，详情取自捕获时的 Detail 设置。过滤或精简掉的包不进入历史，不能恢复。
 
 源码：`src/main/java/cn/omix/module/impl/exploits/PacketsLogger.java`。
 
@@ -717,7 +717,7 @@ Full movement disabler 参考用户提供的 Raven bS disabler.java 及 [Raven b
 | Sent | 记录客户端到服务器的发送尝试，默认开启。 | 布尔；默认 true |
 | Received | 记录服务器到客户端的接收包，默认关闭。 | 布尔；默认 false |
 | Detail | 在聊天正文直接显示现代协议字段，并附加实例字段内容快照；关闭时正文只有包名、tick 和状态，摘要仍可悬停查看。默认关闭；超大、过深内容明确截断。 | 布尔；默认 false |
-| Chat Output | 将记录输出到本地聊天，默认开启；关闭后仍采集到有界历史供 AI 读取，已排队聊天会在下一 tick 丢弃。 | 布尔；默认 true |
+| Chat Output | 将记录输出到本地聊天，默认开启；关闭后仍保留会话历史供 AI 读取，已排队聊天会在下一 tick 丢弃。 | 布尔；默认 true |
 | Include Cancelled | 仅发送方向：包含 PacketEvent 事件链最终已取消的包，并标记 [cancelled]。接收使用 Received Include Cancelled。 | 布尔；默认 true；显示条件：Sent 开启 |
 | Include No Event | 包含 PacketUtil 的 NoEvent/runWithoutEvents 发送，并标记 [no event]。 | 布尔；默认 true；显示条件：Sent 开启 |
 | Singleplayer | 允许记录单人游戏的客户端连接；默认关闭。始终排除集成服务器的镜像流量。 | 布尔；默认 false |
@@ -986,7 +986,8 @@ Rewound 单独移植 Openadjust 的飞行模式。开启后优先使用已有的
 | Velocity HUD | 在屏幕中心下方显示当前 X、Y、Z 速度，各保留三位小数。 | 布尔；默认 true；显示条件：Mode = Grim |
 | Select Max Velocity | Free 按住跳跃时，等待垂直速度绝对值至少达到 0.4 后采集高度；松开跳跃后继续追踪最高点，垂直速度不大于 0 时选定最高高度。松开潜行仍直接记录当前高度并结束最高点等待。 | 布尔；默认 false；显示条件：Mode = Grim 且 Grim Mode = Free |
 | Resync Speed | 目标水平速度，单位为格/秒。实际速度受地形和等待确认的时间影响。 | 数值；默认 20；4–80；步长 1；显示条件：Mode = Resync |
-| Resync Hover | 空中下落时尝试悬停，移动时交替加速。关闭后允许滑降，落差较大时仍会尝试短暂悬停。 | 布尔；默认 true；显示条件：Mode = Resync |
+| Resync Hover | 空中下落时尝试悬停。关闭后允许滑降，落差较大时仍会尝试短暂悬停。 | 布尔；默认 true；显示条件：Mode = Resync |
+| Resync Hover Boost | 开启时，移动中交替悬停和加速。加速时角色会潜行并逐渐降低高度。关闭后保留悬停和正常移动，停用额外加速与自动潜行。 | 布尔；默认 true；显示条件：Mode = Resync 且 Resync Hover 开启 |
 | Resync Auto Jump | 未装备鞘翅时，在地面沿移动方向自动起跳。 | 布尔；默认 true；显示条件：Mode = Resync |
 | Wait Until Damage | 开启后，发送自伤包序列后需等待服务器确认自身受伤才会起飞。 | 布尔；默认 false；显示条件：Mode = NCP |
 | NCP Speed | 起飞后的 NCP 基础速度倍率。 | 数值；默认 4.2；3.5–5.5；步长 .1；显示条件：Mode = NCP |
@@ -2459,7 +2460,7 @@ Reply Mode 默认 Text，使用当前文案回复。选择 AI 后使用原生 Ja
 
 返回上述配置工具的状态信息，以及 `logs`、`nextCursor`、`hasMore`、`missed`。每条记录包含 `sequence`、捕获时的 `timestampMillis`、`tick`、`packet` 协议 ID、`direction`、`cancelled`、`bypassedEvents`、`bundled`、`detailCaptured`，以及按需返回的 `details` 文本。details 中的大字段、集合与嵌套有截断限制；detailCaptured=false 表示仅保存了常用包摘要，后来开启 Detail 不能补全旧记录。
 
-历史最多保留最新 512 条，读取不删除记录，也不消费聊天队列。`captured` 是本会话通过模块过滤与移动包精简后的总记录数，`overwritten` 是被历史容量淘汰的数量；`missed` 是从请求游标到当前最早保留记录之间已丢失的序号数，未按读取过滤分组。`chatDropped` 仅表示聊天队列溢出数，不代表对应记录未进入历史。被 Ignore、名单或 Compact Movement 排除的包从未采集，不包括在这些计数内，因此不能据此宣称完整抓包。
+历史保留本会话的全部记录，`capacity` 为 -1 表示不限条数。读取不会删除记录，也不会消费聊天队列。`retained` 和 `captured` 均为通过模块过滤与移动包精简后的总记录数，`overwritten` 和 `missed` 均为 0。`chatDropped` 仅表示聊天队列溢出数，不代表对应记录未进入历史。被 Ignore、名单或 Compact Movement 排除的包从未采集，不包括在这些计数内，因此不能据此宣称完整抓包。
 
 记录按序号从旧到新返回；继续读取使用 nextCursor 并保持相同 direction/packets。游标会越过不符合读取条件的记录；改变查询范围时应省略游标重新读取。hasMore 只描述本次快照，false 后仍可在稍后用同一游标读取新增记录；也可使用状态中的 latestCursor 从当前末尾开始观察。没有记录或没有新记录不是工具错误，不会等待未来的数据包。
 

@@ -295,6 +295,7 @@
 - `cn.omix.event.impl.LookEvent` — `public void setLastRotation(float[] lastRotation)`
 - `cn.omix.event.impl.MotionEvent` — `cn.omix.event.impl.MotionEvent`
 - `cn.omix.event.impl.MotionEvent` — `public class MotionEvent extends Event.StateEvent`
+- `cn.omix.event.impl.MotionEvent` — `public MotionEvent(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision)`
 - `cn.omix.event.impl.MotionEvent` — `public double getX()`
 - `cn.omix.event.impl.MotionEvent` — `public void setX(double x)`
 - `cn.omix.event.impl.MotionEvent` — `public double getY()`
@@ -309,6 +310,8 @@
 - `cn.omix.event.impl.MotionEvent` — `public void setOnGround(boolean onGround)`
 - `cn.omix.event.impl.MotionEvent` — `public boolean isHorizontalCollision()`
 - `cn.omix.event.impl.MotionEvent` — `public void setHorizontalCollision(boolean horizontalCollision)`
+- `cn.omix.event.impl.MotionEvent` — `public boolean isPositionOmitted()`
+- `cn.omix.event.impl.MotionEvent` — `public void setPositionOmitted(boolean positionOmitted)`
 - `cn.omix.event.impl.MouseScrollEvent` — `cn.omix.event.impl.MouseScrollEvent`
 - `cn.omix.event.impl.MouseScrollEvent` — `public class MouseScrollEvent extends Event`
 - `cn.omix.event.impl.MouseScrollEvent` — `public double getHorizontal()`

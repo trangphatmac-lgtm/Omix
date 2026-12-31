@@ -83,6 +83,14 @@ abstract class ResyncMovement implements IMinecraft {
 
     abstract boolean hoverEnabled();
 
+    boolean boostEnabled() {
+        return true;
+    }
+
+    final boolean isHoverProbe() {
+        return probe != null && probe.intent() == Intent.HOVER;
+    }
+
     /** Return true to force the normal movement sender to include coordinates. */
     abstract boolean applyProbeStep(MotionEvent event, ClientPlayerEntity player, Step step, boolean firstTick);
 
@@ -121,7 +129,7 @@ abstract class ResyncMovement implements IMinecraft {
     void onMoveInput(MoveInputEvent event) {
         if (!tickActive || !sameSession()) return;
         event.setJumping(sendJump || sendGlide);
-        event.setSneaking(sendSneak);
+        if (boostEnabled()) event.setSneaking(sendSneak);
     }
 
     void onMoveMath(MoveMathEvent event) {
@@ -139,8 +147,13 @@ abstract class ResyncMovement implements IMinecraft {
         switch (probe.intent()) {
             case HOVER -> pilot.setVelocity(cur.x, cur.horizontalLength() > 0.001 ? 0.000009 : 0.0006, cur.z);
             case BOOST -> {
-                pilot.setVelocity(solveBoost(pilot, cur, probe));
-                pilot.setOnGround(false);
+                if (boostEnabled()) {
+                    pilot.setVelocity(solveBoost(pilot, cur, probe));
+                    pilot.setOnGround(false);
+                } else if (!pilot.isOnGround() && cur.y < 0.0) {
+                    // Finish a pending probe as a hover if Boost was switched off mid-flight.
+                    pilot.setVelocity(cur.x, 0.0, cur.z);
+                }
             }
             case BRAKE -> pilot.setOnGround(true);
             case INIT -> { }
@@ -431,6 +444,7 @@ abstract class ResyncMovement implements IMinecraft {
     }
 
     private Probe makeBoost(ClientPlayerEntity p, Vec3d vel, Vec3d reach, double dirX, double dirZ, double along) {
+        if (!boostEnabled()) return null;
         boolean slides = p.isOnGround();
         double factor = slides || hoverEnabled() ? 4.0 : 7.0 / glideSum;
         double target = Math.min(speed.getValue() / 20.0 * factor, 8.0);
