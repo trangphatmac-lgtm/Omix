@@ -434,6 +434,10 @@
 - `cn.omix.module.value.impl.ModeValue` — `public void replaceModes(Collection<String> choices)`
 - `cn.omix.module.value.impl.ModeValue` — `public String getValue()`
 - `cn.omix.module.value.impl.ModeValue` — `public boolean is(String mode)`
+- `cn.omix.module.value.impl.ModeValue` — `public ModeValue withEditor(String mode, Runnable action)`
+- `cn.omix.module.value.impl.ModeValue` — `public boolean hasEditor()`
+- `cn.omix.module.value.impl.ModeValue` — `public void openEditor()`
+- `cn.omix.module.value.impl.ModeValue` — `public void selectFromGui(String mode)`
 - `cn.omix.module.value.impl.ModeValue` — `public void setValue(String mode)`
 - `cn.omix.module.value.impl.ModeValue` — `public Registration onChange(BiConsumer<String, String> listener)`
 - `cn.omix.module.value.impl.ModeValue` — `public Registration addMode(String mode)`
@@ -1262,6 +1266,22 @@
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onEnable()`
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onDisable()`
 - `cn.omix.util.exploits.disabler.HypixelDisabler` — `public void onWorld(WorldEvent event)`
+- `cn.omix.util.imgui.ImGuiInput` — `cn.omix.util.imgui.ImGuiInput`
+- `cn.omix.util.imgui.ImGuiInput` — `public final class ImGuiInput`
+- `cn.omix.util.imgui.ImGuiInput` — `public String get()`
+- `cn.omix.util.imgui.ImGuiInput` — `public void accept(String text)`
+- `cn.omix.util.imgui.ImGuiInput` — `public boolean key(int key, int action)`
+- `cn.omix.util.imgui.ImGuiInput` — `public boolean character(int codepoint)`
+- `cn.omix.util.imgui.ImGuiInput` — `public boolean button(int button, int action)`
+- `cn.omix.util.imgui.ImGuiInput` — `public boolean scroll(double horizontal, double vertical)`
+- `cn.omix.util.imgui.ImGuiLayer` — `cn.omix.util.imgui.ImGuiLayer`
+- `cn.omix.util.imgui.ImGuiLayer` — `public interface ImGuiLayer`
+- `cn.omix.util.imgui.ImGuiRuntime` — `cn.omix.util.imgui.ImGuiRuntime`
+- `cn.omix.util.imgui.ImGuiRuntime` — `public final class ImGuiRuntime`
+- `cn.omix.util.imgui.ImGuiRuntime` — `public static boolean isUnavailable()`
+- `cn.omix.util.imgui.ImGuiRuntime` — `public static ImGuiInput input(long window)`
+- `cn.omix.util.imgui.ImGuiRuntime` — `public static void renderScreen()`
+- `cn.omix.util.imgui.ImGuiRuntime` — `public static void close()`
 - `cn.omix.util.llm.GameLlmService` — `cn.omix.util.llm.GameLlmService`
 - `cn.omix.util.llm.GameLlmService` — `public final class GameLlmService`
 - `cn.omix.util.llm.GameLlmService` — `public static final Set<String> LANGUAGES`

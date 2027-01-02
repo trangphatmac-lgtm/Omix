@@ -5,6 +5,7 @@
 - [命令及每个选项](commands.md)
 - [账号管理与 Cookie 登录](account-manager.md)
 - [Combat 战斗模块](modules/combat.md)
+- [Aura 旋转蓝图、评分表达式与节点说明](aura-blueprint.md)
 - [Exploits 协议与路径模块](modules/exploits.md)
 - [Move 移动模块](modules/move.md)
 - [Player 玩家与背包模块](modules/player.md)

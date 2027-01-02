@@ -891,7 +891,16 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
         float copyMaxW = trigX - (x + 14f) - 12f;
         PanelNvg.text(PanelNvg.medium(), PanelNvg.ellipsize(PanelNvg.medium(), mode.getName(), 12.5f, copyMaxW),
                 x + 14f, y + 22f, 12.5f, t.text);
-        PanelNvg.text(PanelNvg.regular(), "Select behavior", x + 14f, y + 39f, 9.5f, t.muted);
+        if (mode.hasEditor()) {
+            boolean editHover = hover(x + 11f, y + 29f, 94f, 26f);
+            int color = PanelNvg.mix(PanelTheme.ACCENT, t.text, editHover ? 0.8f : 0.45f);
+            PanelNvg.roundedRect(x + 12f, y + 31f, 89f, 21f, 6f, PanelTheme.accentAlpha(editHover ? 0.24f : 0.13f));
+            PanelNvg.text(PanelNvg.bold(), "Open editor", x + 20f, y + 41.5f, 11f, color);
+            PanelNvg.drawIcon(Icon.CHEVRON_DOWN, x + 89f, y + 41.5f, 12f, color, 1.8f, (float) -Math.PI / 2);
+            hit(x + 11f, y + 29f, 94f, 26f, mode::openEditor, null);
+        } else {
+            PanelNvg.text(PanelNvg.regular(), "Select behavior", x + 14f, y + 39f, 9.5f, t.muted);
+        }
 
         // Focus ring when open
         if (open) {
@@ -1526,8 +1535,8 @@ public final class PanelClickGuiScreen extends Screen implements NanoGui {
                 PanelNvg.drawIcon(Icon.CHECK, menuX + menuW - pad - 14f, curY + itemH * 0.5f, 13f, PanelTheme.ACCENT, 2.0f, 0f);
             }
             hit(menuX + pad, curY, menuW - pad * 2f, itemH, () -> {
-                mode.setValue(opt);
                 openModeValue = null;
+                mode.selectFromGui(opt);
             }, null);
             curY += itemH;
         }

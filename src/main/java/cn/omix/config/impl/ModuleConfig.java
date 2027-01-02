@@ -6,6 +6,9 @@ import cn.omix.config.ConfigStorageMode;
 import cn.omix.config.RangeConfig;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
+import cn.omix.module.impl.combat.Aura;
+import cn.omix.module.impl.combat.aura.BlueprintPreset;
+import cn.omix.module.impl.combat.aura.RotationGraph;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.move.Fly;
 import cn.omix.module.impl.move.Speed;
@@ -95,18 +98,20 @@ public final class ModuleConfig extends Config {
             JsonElement parsed = JsonParser.parseString(nextMode.decode(storedValue));
             if (!parsed.isJsonObject()) throw new IllegalArgumentException("Expected a configuration object");
             JsonObject jsonObject = parsed.getAsJsonObject();
-            // Geometry is validated before any live state is changed.
+            // Validate geometry and compile the rotation graph before changing live state.
             if (jsonObject.has("_opaiHud")) new cn.omix.util.opai.layout.HudLayouts().load(jsonObject.getAsJsonObject("_opaiHud"));
             if (jsonObject.has("_opaiClickGui")) cn.omix.util.opai.layout.ClickGuiLayouts.validate(jsonObject.getAsJsonObject("_opaiClickGui"));
+            RotationGraph blueprint = null;
             for (Module module : instance.getModuleManager().getModuleMap().values()) {
                 var state = jsonObject.get(configKey(module));
                 if (state != null && !state.isJsonObject()) throw new IllegalArgumentException("Invalid module: " + module.getName());
+                if (module instanceof Aura && state != null) blueprint = readBlueprint(state.getAsJsonObject());
             }
             storageMode = nextMode; storageModeKnown = true; retained = jsonObject.deepCopy();
             if (jsonObject.has("_opaiHud")) cn.omix.util.opai.layout.HudLayouts.INSTANCE.load(jsonObject.getAsJsonObject("_opaiHud"));
             if (jsonObject.has("_opaiClickGui")) cn.omix.util.opai.layout.ClickGuiLayouts.load(jsonObject.getAsJsonObject("_opaiClickGui"));
             for (Module module : instance.getModuleManager().getModuleMap().values())
-                applyRetained(module);
+                applyRetained(module, blueprint);
         } catch (RuntimeException error) { throw new java.io.IOException("Invalid configuration: " + error.getMessage(), error); }
     }
 
@@ -163,6 +168,7 @@ public final class ModuleConfig extends Config {
             moduleObject.addProperty("enabled", !module.isHoldToUse() && configuredEnabled(module));
             moduleObject.addProperty("key", module.getKey());
             moduleObject.addProperty("hidden", module.isHidden());
+            if (module instanceof Aura aura) moduleObject.add("rotationBlueprint", aura.getBlueprint().snapshot());
 
             if (module instanceof Drag drag) {
                 moduleObject.addProperty("percentX", drag.percentX);
@@ -333,9 +339,26 @@ public final class ModuleConfig extends Config {
     private static String configKey(Module module) { return module.getId().startsWith("script:") ? module.getId() : module.getName(); }
 
     public void applyRetained(Module module) {
+        applyRetained(module, null);
+    }
+
+    private static RotationGraph readBlueprint(JsonObject state) {
+        return state.has("rotationBlueprint") ? RotationGraph.fromJson(state.getAsJsonObject("rotationBlueprint"))
+                : BlueprintPreset.STARTER.create();
+    }
+
+    private void applyRetained(Module module, RotationGraph blueprint) {
         if (module instanceof RainReflections rain) rain.resetProfileSettings();
         JsonElement state = retained.get(configKey(module));
-        if (state != null && state.isJsonObject()) deserializeModule(module, state.getAsJsonObject());
+        if (state == null || !state.isJsonObject()) return;
+        JsonObject config = state.getAsJsonObject();
+        if (module instanceof Aura aura) {
+            aura.getBlueprint().apply(blueprint != null ? blueprint : readBlueprint(config));
+            if (!config.has("values") || !config.getAsJsonObject("values").has(aura.getRotationMode().getName())) {
+                aura.getRotationMode().setValue("Simple");
+            }
+        }
+        deserializeModule(module, config);
     }
 
     private void deserializeValue(Value value, JsonElement element) {

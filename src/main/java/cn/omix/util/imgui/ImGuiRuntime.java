@@ -21,6 +21,8 @@ public final class ImGuiRuntime {
 
     private ImGuiRuntime() {}
 
+    public static boolean isUnavailable() { return failed; }
+
     public static ImGuiInput input(long window) {
         if (owner == null) return null;
         var mc = MinecraftClient.getInstance();
@@ -54,6 +56,7 @@ public final class ImGuiRuntime {
                     context = ImGui.createContext();
                     ImGui.setCurrentContext(context);
                     ImGui.getIO().setIniFilename(null);
+                    layer.initImGui();
                     renderer = new ImGuiImplGl3();
                     renderer.init("#version 150");
                     input = new ImGuiInput(mc);

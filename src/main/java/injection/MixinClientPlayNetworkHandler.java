@@ -2,6 +2,7 @@ package injection;
 
 import cn.omix.util.ai.AiContainerTools;
 import cn.omix.event.impl.PlayerPositionLookEvent;
+import cn.omix.module.impl.combat.aura.AuraRotation;
 import cn.omix.module.impl.exploits.Disabler;
 import cn.omix.module.impl.player.ChestAura2;
 import cn.omix.module.impl.player.ChestStealer;
@@ -37,16 +38,19 @@ public abstract class MixinClientPlayNetworkHandler implements IMinecraft {
     @Inject(method = "onEntity", at = @At("TAIL"))
     private void omix$adjustMove(net.minecraft.network.packet.s2c.play.EntityS2CPacket packet, CallbackInfo ci) {
         cn.omix.util.world.adjustdetect.AdjustDetectorSignals.applied(packet);
+        AuraRotation.recordServerUpdate(packet);
     }
 
     @Inject(method = "onEntityPosition", at = @At("TAIL"))
     private void omix$adjustPosition(net.minecraft.network.packet.s2c.play.EntityPositionS2CPacket packet, CallbackInfo ci) {
         cn.omix.util.world.adjustdetect.AdjustDetectorSignals.applied(packet);
+        AuraRotation.recordServerUpdate(packet);
     }
 
     @Inject(method = "onEntityPositionSync", at = @At("TAIL"))
     private void omix$adjustPositionSync(net.minecraft.network.packet.s2c.play.EntityPositionSyncS2CPacket packet, CallbackInfo ci) {
         cn.omix.util.world.adjustdetect.AdjustDetectorSignals.applied(packet);
+        AuraRotation.recordServerUpdate(packet);
     }
 
     @Inject(method = "onEntityAnimation", at = @At("TAIL"))
@@ -72,6 +76,7 @@ public abstract class MixinClientPlayNetworkHandler implements IMinecraft {
     @Inject(method = "onEntitySpawn", at = @At("TAIL"))
     private void omix$adjustSpawn(net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket packet, CallbackInfo ci) {
         cn.omix.util.world.adjustdetect.AdjustDetectorSignals.applied(packet);
+        AuraRotation.recordServerUpdate(packet);
     }
 
     @Inject(method = "onPlayerPositionLook", at = @At(value = "INVOKE",

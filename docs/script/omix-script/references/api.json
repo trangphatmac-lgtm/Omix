@@ -3275,7 +3275,7 @@
     "signature": "public ModeValue(String name, String defaultValue, Supplier<Boolean> visible, String... modes)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 14
+    "line": 16
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3283,7 +3283,7 @@
     "signature": "public ModeValue(String name, String defaultValue, String... modes)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 17
+    "line": 19
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3291,7 +3291,7 @@
     "signature": "public String[] getModes()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 18
+    "line": 20
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3299,7 +3299,7 @@
     "signature": "public ModeValue dynamic()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 24
+    "line": 26
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3307,7 +3307,7 @@
     "signature": "public boolean isDynamic()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 25
+    "line": 27
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3315,7 +3315,7 @@
     "signature": "public void replaceModes(Collection<String> choices)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 26
+    "line": 28
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3323,7 +3323,7 @@
     "signature": "public String getValue()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 32
+    "line": 34
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3331,7 +3331,39 @@
     "signature": "public boolean is(String mode)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 33
+    "line": 35
+  },
+  {
+    "owner": "cn.omix.module.value.impl.ModeValue",
+    "name": "withEditor",
+    "signature": "public ModeValue withEditor(String mode, Runnable action)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
+    "line": 36
+  },
+  {
+    "owner": "cn.omix.module.value.impl.ModeValue",
+    "name": "hasEditor",
+    "signature": "public boolean hasEditor()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
+    "line": 42
+  },
+  {
+    "owner": "cn.omix.module.value.impl.ModeValue",
+    "name": "openEditor",
+    "signature": "public void openEditor()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
+    "line": 43
+  },
+  {
+    "owner": "cn.omix.module.value.impl.ModeValue",
+    "name": "selectFromGui",
+    "signature": "public void selectFromGui(String mode)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
+    "line": 45
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3339,7 +3371,7 @@
     "signature": "public void setValue(String mode)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 34
+    "line": 49
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3347,7 +3379,7 @@
     "signature": "public Registration onChange(BiConsumer<String, String> listener)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 42
+    "line": 57
   },
   {
     "owner": "cn.omix.module.value.impl.ModeValue",
@@ -3355,7 +3387,7 @@
     "signature": "public Registration addMode(String mode)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/module/value/impl/ModeValue.java",
-    "line": 45
+    "line": 60
   },
   {
     "owner": "cn.omix.module.value.impl.MultiBoolValue",
@@ -9863,6 +9895,131 @@
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/exploits/disabler/HypixelDisabler.java",
     "line": 143
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "ImGuiInput",
+    "signature": "cn.omix.util.imgui.ImGuiInput",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java"
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "ImGuiInput",
+    "signature": "public final class ImGuiInput",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 17
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "get",
+    "signature": "public String get()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 25
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "accept",
+    "signature": "public void accept(String text)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 28
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "key",
+    "signature": "public boolean key(int key, int action)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 32
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "character",
+    "signature": "public boolean character(int codepoint)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 42
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "button",
+    "signature": "public boolean button(int button, int action)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 47
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiInput",
+    "name": "scroll",
+    "signature": "public boolean scroll(double horizontal, double vertical)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiInput.java",
+    "line": 58
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiLayer",
+    "name": "ImGuiLayer",
+    "signature": "cn.omix.util.imgui.ImGuiLayer",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiLayer.java"
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiLayer",
+    "name": "ImGuiLayer",
+    "signature": "public interface ImGuiLayer",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiLayer.java",
+    "line": 5
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "ImGuiRuntime",
+    "signature": "cn.omix.util.imgui.ImGuiRuntime",
+    "kind": "type",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java"
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "ImGuiRuntime",
+    "signature": "public final class ImGuiRuntime",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java",
+    "line": 14
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "isUnavailable",
+    "signature": "public static boolean isUnavailable()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java",
+    "line": 24
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "input",
+    "signature": "public static ImGuiInput input(long window)",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java",
+    "line": 26
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "renderScreen",
+    "signature": "public static void renderScreen()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java",
+    "line": 33
+  },
+  {
+    "owner": "cn.omix.util.imgui.ImGuiRuntime",
+    "name": "close",
+    "signature": "public static void close()",
+    "kind": "declaration",
+    "source": "src/main/java/cn/omix/util/imgui/ImGuiRuntime.java",
+    "line": 99
   },
   {
     "owner": "cn.omix.util.llm.GameLlmService",
@@ -23051,7 +23208,7 @@
     "signature": "public boolean captureMouse(int button)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 188
+    "line": 189
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23059,7 +23216,7 @@
     "signature": "public boolean drag(float mx)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 198
+    "line": 199
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23067,7 +23224,7 @@
     "signature": "public void release()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 212
+    "line": 213
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23075,7 +23232,7 @@
     "signature": "public void reset()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 213
+    "line": 214
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23083,7 +23240,7 @@
     "signature": "public void blur()",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 214
+    "line": 215
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23091,7 +23248,7 @@
     "signature": "public boolean key(KeyInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 215
+    "line": 216
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaSettings",
@@ -23099,7 +23256,7 @@
     "signature": "public boolean type(CharInput input)",
     "kind": "declaration",
     "source": "src/main/java/cn/omix/util/setsuna/SetsunaSettings.java",
-    "line": 230
+    "line": 231
   },
   {
     "owner": "cn.omix.util.setsuna.SetsunaTextField",

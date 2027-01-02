@@ -189,7 +189,7 @@ public final class SkeetSettings {
             List<String> options = options();
             if (index >= 0 && index < options.size()) {
                 if (popup instanceof ModeValue mode) {
-                    try { mode.setValue(options.get(index)); message = ""; }
+                    try { mode.selectFromGui(options.get(index)); message = ""; }
                     catch (RuntimeException error) {
                         message = "Could not select mode; see client log";
                         Client.logger.warn("Skeet mode selection failed", error);

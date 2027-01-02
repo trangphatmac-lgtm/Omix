@@ -8,5 +8,5 @@ public final class ModeSetting extends Setting implements ChoiceSetting {
  public boolean m228(String s){return ((ModeValue)value).is(s);}
  public void m226(String s){((ModeValue)value).setValue(s);}
  public String[] options(){return m227();} public String selectionLabel(){return m224();}
- public boolean selected(int index){return m228(options()[index]);} public void select(int index){m226(options()[index]);}
+ public boolean selected(int index){return m228(options()[index]);} public void select(int index){((ModeValue)value).selectFromGui(options()[index]);}
 }

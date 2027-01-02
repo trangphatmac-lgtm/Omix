@@ -124,6 +124,8 @@ def literal(value):
 
 def predicate(value, fields):
     value = compact(value).removeprefix("() -> ")
+    if fields.get("rotationMode") == "Rotation Mode":
+        value = value.replace("this::simple", "Rotation Mode = Simple").replace("simple()", "Rotation Mode = Simple")
     if fields.get("technique") == "Technique":
         for method, condition in {
             "normal": "Technique = Normal",

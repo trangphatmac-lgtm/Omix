@@ -50,6 +50,7 @@ public final class ModeComponent extends Component {
         for (int i = 0; i < modes.length; i++) {
             if (modes[i].equals(mv.getValue())) { index = i; break; }
         }
-        mv.setValue(modes[(index + (button == 0 ? 1 : -1) + modes.length) % modes.length]);
+        if (button == 1 && mv.hasEditor()) mv.openEditor();
+        else mv.selectFromGui(modes[(index + (button == 0 ? 1 : -1) + modes.length) % modes.length]);
     }
 }

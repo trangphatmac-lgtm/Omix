@@ -201,7 +201,7 @@ public final class SigmaSettingsPanel {
         if (dropdown != null) {
             ModeValue mode = (ModeValue) dropdown.value; float dy = dropdownY(mode);
             int index = (int) ((my - dy + dropdownScroll) / 27);
-            if (inside(mx, my, x + width - 153, dy, 123, Math.min(mode.getModes().length * 27, SigmaDraw.height() - 20)) && index >= 0 && index < mode.getModes().length) mode.setValue(mode.getModes()[index]);
+            if (inside(mx, my, x + width - 153, dy, 123, Math.min(mode.getModes().length * 27, SigmaDraw.height() - 20)) && index >= 0 && index < mode.getModes().length) mode.selectFromGui(mode.getModes()[index]);
             dropdown = null; return true;
         }
         unfocus(); binding = null; moduleBinding = false;

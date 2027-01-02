@@ -17,15 +17,16 @@
 
 ## Aura
 
-自动筛选附近目标、转向并进行近战攻击，支持旧版 CPS 与新版攻击冷却；目标过滤同时受 Targets、Teams 和 AntiBot 等模块影响。旋转通过每 tick 请求参与统一仲裁，默认优先级 400；Rotation Speed 为 0 时仍使用原有随机微量速度和平滑处理。 BedBreaker 的 Priority 设为 BedBreaker 且找到床时，清理目标及格挡，暂停攻击与旋转；设为 KillAura 时由 BedBreaker 为 Aura 让行。
+自动筛选附近目标、转向并进行近战攻击，支持旧版 CPS 与新版攻击冷却。目标过滤同时受 Targets、Teams 和 AntiBot 等模块影响。旋转每 tick 以优先级 400 参与统一仲裁。Simple 沿用原有平滑处理，Rotation Speed 为 0 时仍有微量随机速度。Advance 使用[旋转蓝图](../aura-blueprint.md)计算最终角度。BedBreaker 的 Priority 设为 BedBreaker 且找到床时，Aura 会清理目标及格挡，暂停攻击与旋转。设为 KillAura 时由 BedBreaker 为 Aura 让行。
 
 源码：`src/main/java/cn/omix/module/impl/combat/Aura.java`。
 
 | 配置项 | 简介 | 类型、默认值与限制 |
 | --- | --- | --- |
-| Target Mode | Single 持续攻击单个目标；Switch 按间隔轮换目标。 | 模式；默认 Single；可选 Single / Switch |
-| Switch Delay | 轮换目标的间隔，单位毫秒。 | 数值；默认 200；0–1000；步长 50；显示条件：Target Mode = Switch |
-| Priority | 目标排序依据：距离、生命值、视角偏差、存活时间、护甲，或 Smart 分数。Smart 优先选择 AntiCheat 已达到检测阈值的玩家，同组内按目标生命值与吸收值 + 100 − 当前主手预计伤害 + 距离平方 / 1000 升序排序；预计伤害采用客户端近战预测，考虑攻击冷却、护甲、抗性和附魔。需开启 AntiCheat；关闭或没有已判定玩家时沿用原评分。Smart 与 Switch 同时使用时，轮换仅从已判定的候选玩家中选取；没有已判定玩家则从全部候选目标中选取。此优先级不依赖 Name Marker 显示选项。 | 模式；默认 Distance；可选 Distance / Health / Fov / LivingTime / Armor / Smart |
+| Rotation Mode | Simple 使用下方的目标与旋转设置。通过 ClickGUI 选择 Advance 打开独立的 ImGui 蓝图编辑器。 | 模式；默认 Simple；可选 Simple / Advance |
+| Target Mode | Single 持续攻击单个目标；Switch 按间隔轮换目标。 | 模式；默认 Single；可选 Single / Switch；显示条件：Rotation Mode = Simple |
+| Switch Delay | 轮换目标的间隔，单位毫秒。 | 数值；默认 200；0–1000；步长 50；显示条件：Rotation Mode = Simple 且 Target Mode = Switch |
+| Priority | 目标排序依据：距离、生命值、视角偏差、存活时间、护甲，或 Smart 分数。Smart 优先选择 AntiCheat 已达到检测阈值的玩家，同组内按目标生命值与吸收值 + 100 − 当前主手预计伤害 + 距离平方 / 1000 升序排序；预计伤害采用客户端近战预测，考虑攻击冷却、护甲、抗性和附魔。需开启 AntiCheat；关闭或没有已判定玩家时沿用原评分。Smart 与 Switch 同时使用时，轮换仅从已判定的候选玩家中选取；没有已判定玩家则从全部候选目标中选取。此优先级不依赖 Name Marker 显示选项。 | 模式；默认 Distance；可选 Distance / Health / Fov / LivingTime / Armor / Smart；显示条件：Rotation Mode = Simple |
 | Combat Mode | 1.8 按 CPS 发起攻击；1.9+ 按武器攻击冷却判断时机。 | 模式；默认 1.8；可选 1.8 / 1.9+ |
 | CPS | 旧版攻击频率的随机区间，单位为每秒次数。 | 区间；默认 7 至 10；1 至 20；步长 1；显示条件：Combat Mode = 1.8 |
 | No swing | 仅隐藏 Aura 的本地挥手动画，攻击后仍发送主手挥手包，保持 1.21.11 的攻击→挥手包顺序，避免因缺失挥手包触发 PacketOrderB；其他玩家仍可能看到挥手。适用于两种 Combat Mode，开启时优先于 Keep Swing；Combat Mode 的 1.8 仅表示 CPS 攻击模式，不改变协议包顺序。 | 布尔；默认 false |
@@ -40,8 +41,8 @@
 | Wall Range | 无法直接看见目标时允许攻击的距离，0 表示不隔墙攻击。 | 数值；默认 0；0–8；步长 .1 |
 | Rotation Range | 寻找和转向目标的距离，单位方块。 | 数值；默认 4；3–8；步长 .1 |
 | AutoBlock Mode | None 关闭格挡，Fake 仅表现格挡，Use Item 按住使用键，Vanilla 发送主手使用包。独立模块 AutoBlock 开启时优先接管格挡，关闭后此设置恢复生效。 | 模式；默认 None；可选 None / Fake / Use Item / Vanilla |
-| Rotation Speed | 瞄准转向的最大角度步幅，越大转向越快。 | 数值；默认 180；0–180；步长 5 |
-| MovementFix Mode | None 不修正移动；Silent 和 Strict 在旋转改变时修正移动方向。 | 模式；默认 None；可选 None / Silent / Strict |
+| Rotation Speed | 瞄准转向的最大角度步幅，越大转向越快。 | 数值；默认 180；0–180；步长 5；显示条件：Rotation Mode = Simple |
+| MovementFix Mode | None 不修正移动；Silent 和 Strict 在旋转改变时修正移动方向。 | 模式；默认 None；可选 None / Silent / Strict；显示条件：Rotation Mode = Simple |
 | Ray Cast | 攻击前要求射线检测实际命中目标。 | 布尔；默认 false |
 
 ## AutoBlock

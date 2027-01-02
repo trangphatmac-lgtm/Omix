@@ -169,7 +169,8 @@ public final class SetsunaSettings {
                 if (!expanded.remove(multi)) expanded.add(multi);
             } else if (value instanceof ModeValue mode && (button == 0 || button == 1)) {
                 List<String> modes = List.of(mode.getModes());
-                if (!modes.isEmpty()) mode.setValue(modes.get(Math.floorMod(modes.indexOf(mode.getValue()) + (button == 0 ? 1 : -1), modes.size())));
+                if (button == 1 && mode.hasEditor()) mode.openEditor();
+                else if (!modes.isEmpty()) mode.selectFromGui(modes.get(Math.floorMod(modes.indexOf(mode.getValue()) + (button == 0 ? 1 : -1), modes.size())));
             } else if (value instanceof KeyValue key) {
                 if (button == 0) binding = key;
                 else if (button == 1) key.setValue(0);

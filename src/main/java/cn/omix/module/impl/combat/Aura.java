@@ -2,14 +2,17 @@ package cn.omix.module.impl.combat;
 
 import cn.omix.management.movement.MovementCorrection;
 import cn.omix.management.rotation.RotationRequest;
+import cn.omix.event.impl.Render3DEvent;
 import cn.omix.event.impl.RotationRequestEvent;
 import cn.omix.event.base.annotation.EventTarget;
 import cn.omix.event.impl.LivingUpdateEvent;
 import cn.omix.event.impl.MotionEvent;
 import cn.omix.event.impl.UpdateEvent;
+import cn.omix.event.impl.WorldEvent;
 import cn.omix.management.RotationManager;
 import cn.omix.module.Category;
 import cn.omix.module.Module;
+import cn.omix.module.impl.combat.aura.AuraRotation;
 import cn.omix.module.impl.move.KeepSprint;
 import cn.omix.module.impl.world.ScaffoldX;
 import cn.omix.module.impl.world.Scaffold;
@@ -19,6 +22,7 @@ import cn.omix.module.value.impl.BoolValue;
 import cn.omix.module.value.impl.ModeValue;
 import cn.omix.module.value.impl.NumberValue;
 import cn.omix.module.value.impl.RangeValue;
+import cn.omix.ui.aura.AuraBlueprintScreen;
 import cn.omix.util.combat.MeleeDamagePredictor;
 import cn.omix.util.combat.MaceSmashTiming;
 import cn.omix.util.misc.MathUtil;
@@ -48,9 +52,12 @@ import java.util.List;
 
 @Getter
 public class Aura extends Module {
-    private final ModeValue targetMode = new ModeValue("Target Mode", "Single", "Single", "Switch");
-    private final NumberValue switchDelay = new NumberValue("Switch Delay", 200, 0, 1000, 50, () -> targetMode.is("Switch"));
-    private final ModeValue priority = new ModeValue("Priority", "Distance", "Distance", "Health", "Fov", "LivingTime", "Armor", "Smart");
+    private final AuraRotation blueprint = new AuraRotation();
+    private final ModeValue rotationMode = new ModeValue("Rotation Mode", "Simple", "Simple", "Advance")
+            .withEditor("Advance", this::openBlueprint);
+    private final ModeValue targetMode = new ModeValue("Target Mode", "Single", this::simple, "Single", "Switch");
+    private final NumberValue switchDelay = new NumberValue("Switch Delay", 200, 0, 1000, 50, () -> simple() && targetMode.is("Switch"));
+    private final ModeValue priority = new ModeValue("Priority", "Distance", this::simple, "Distance", "Health", "Fov", "LivingTime", "Armor", "Smart");
     private final ModeValue attackMode = new ModeValue("Combat Mode", "1.8", "1.8", "1.9+");
     private final RangeValue cps = new RangeValue("CPS", 7, 10, 1, 20, 1, () -> attackMode.is("1.8")).migrateFrom("CPS");
     private final BoolValue noSwing = new BoolValue("No swing", false);
@@ -67,8 +74,8 @@ public class Aura extends Module {
     private final NumberValue wallRange = new NumberValue("Wall Range", 0, 0, 8, .1);
     private final NumberValue rotationRange = new NumberValue("Rotation Range", 4, 3, 8, .1);
     private final ModeValue autoBlockMode = new ModeValue("AutoBlock Mode", "None", "None", "Fake", "Use Item", "Vanilla");
-    private final NumberValue rotationSpeed = new NumberValue("Rotation Speed", 180, 0, 180, 5);
-    private final ModeValue movementFixMode = new ModeValue("MovementFix Mode", "None", "None", "Silent", "Strict");
+    private final NumberValue rotationSpeed = new NumberValue("Rotation Speed", 180, 0, 180, 5, this::simple);
+    private final ModeValue movementFixMode = new ModeValue("MovementFix Mode", "None", this::simple, "None", "Silent", "Strict");
     private final BoolValue rayCast = new BoolValue("Ray Cast", false);
     private final List<LivingEntity> targets = new ArrayList<>();
     private final TimerUtil switchTimer = new TimerUtil();
@@ -82,7 +89,30 @@ public class Aura extends Module {
 
     public Aura() {
         super("Aura", Category.Combat);
+        rotationMode.onChange((previous, next) -> reset());
         autoBlockMode.onChange((previous, next) -> unBlock(previous));
+    }
+
+    private boolean simple() {
+        return !rotationMode.is("Advance");
+    }
+
+    private void openBlueprint() {
+        // Let the originating ClickGUI finish its selection before removed() clears its popup.
+        var parent = mc.currentScreen;
+        mc.send(() -> {
+            if (!simple() && mc.currentScreen == parent) mc.setScreen(new AuraBlueprintScreen(parent, blueprint));
+        });
+    }
+
+    @EventTarget
+    public void onRender3D(Render3DEvent event) {
+        if (!simple()) blueprint.renderPredictions(event);
+    }
+
+    @EventTarget
+    public void onWorld(WorldEvent event) {
+        if (!simple()) reset();
     }
 
     @Override
@@ -96,6 +126,11 @@ public class Aura extends Module {
     }
 
     public void reset() {
+        blueprint.reset();
+        clearCombat();
+    }
+
+    private void clearCombat() {
         switchTimer.reset();
         attackTimer.reset();
         rotations = null;
@@ -111,6 +146,10 @@ public class Aura extends Module {
         if (!isNativeBehaviorActive() || mc.player == null || mc.world == null) return;
         if (BedBreaker.pausesAura()) return;
         if (target == null || rotations == null) return;
+        if (!simple()) {
+            blueprint.submit(event, getName(), target);
+            return;
+        }
         event.submit(RotationRequest.builder(getName(), rotations, 400)
                 .speed(rotationSpeed.getValue())
                 .instant(false) // A configured zero still uses the original speed + random smoothing.
@@ -125,15 +164,33 @@ public class Aura extends Module {
             reset();
             return;
         }
-        if (mc.player == null || check()) return;
-
-        updateTargets();
-        if (targets.isEmpty()) {
-            reset();
+        if (mc.player == null || check()) {
+            if (!simple()) reset();
             return;
         }
 
-        selectTarget();
+        updateTargets();
+        if (targets.isEmpty()) {
+            if (simple()) reset();
+            else {
+                blueprint.observe();
+                clearCombat();
+            }
+            return;
+        }
+
+        if (simple()) {
+            selectTarget();
+        } else {
+            target = blueprint.select(targets, target, attackRange.getValue());
+            if (target == null) {
+                // A filter or an If input may reject every candidate. Yield to BedBreaker too.
+                targets.clear();
+                rotations = null;
+                unBlock();
+                return;
+            }
+        }
 
         AutoWeapon autoWeapon = getModule(AutoWeapon.class);
         if (autoWeapon != null) autoWeapon.onTarget(target);
@@ -187,7 +244,7 @@ public class Aura extends Module {
         if (target != null
                 && RotationUtil.getDistanceToEntity(target) <= rotationRange.getValue()
                 && shouldRotate()) {
-            rotations = RotationUtil.nearestRotation(target.getBoundingBox());
+            rotations = simple() ? RotationUtil.nearestRotation(target.getBoundingBox()) : blueprint.rotations(target);
         } else {
             rotations = null;
         }
@@ -353,11 +410,11 @@ public class Aura extends Module {
             }
         }
 
-        if (!targets.isEmpty()) {
+        if (simple() && !targets.isEmpty()) {
             targets.sort(sortTargets(priority.getValue()));
         }
 
-        setSuffix(targetMode.getValue());
+        setSuffix(simple() ? targetMode.getValue() : "Advance");
     }
 
     public Comparator<LivingEntity> sortTargets(final String priority) {
@@ -397,6 +454,7 @@ public class Aura extends Module {
 
     private boolean check() {
         if (mc.player == null || mc.world == null) return true;
+        if (mc.currentScreen instanceof AuraBlueprintScreen) return true;
         if (BedBreaker.pausesAura()) return true;
 
         if ((getModule(ScaffoldX.class).isEnabled() && getModule(ScaffoldX.class).isCanRotation())

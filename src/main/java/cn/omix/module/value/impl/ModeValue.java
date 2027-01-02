@@ -11,6 +11,8 @@ public final class ModeValue extends Value {
     private final List<BiConsumer<String, String>> listeners = new CopyOnWriteArrayList<>();
     private volatile String value;
     private boolean dynamic;
+    private String editorMode;
+    private Runnable editor;
     public ModeValue(String name, String defaultValue, Supplier<Boolean> visible, String... modes) {
         super(name, visible); this.modes.addAll(Arrays.asList(modes)); this.value = defaultValue;
     }
@@ -31,6 +33,19 @@ public final class ModeValue extends Value {
     }
     public String getValue() { return value; }
     public boolean is(String mode) { return dynamic ? value.equals(mode) : value.equalsIgnoreCase(mode); }
+    public ModeValue withEditor(String mode, Runnable action) {
+        if (!modes.contains(mode)) throw new IllegalArgumentException("Unknown editor mode " + mode);
+        editorMode = mode;
+        editor = Objects.requireNonNull(action);
+        return this;
+    }
+    public boolean hasEditor() { return editor != null && is(editorMode); }
+    public void openEditor() { if (hasEditor()) editor.run(); }
+    /** An explicit GUI selection may reopen the editor. Loading a value never changes screens. */
+    public void selectFromGui(String mode) {
+        setValue(mode);
+        if (is(mode)) openEditor();
+    }
     public void setValue(String mode) {
         if (mode == null || dynamic && (mode.isBlank() || mode.length() > 256)) return;
         String next = dynamic ? mode : modes.stream().filter(item -> item.equalsIgnoreCase(mode)).findFirst().orElse(null);
