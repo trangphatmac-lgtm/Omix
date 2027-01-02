@@ -121,6 +121,8 @@ final class BlueprintDocument {
         RotationGraph draft = preset.create();
         draft.inline(graph.inline());
         load(draft);
+        // Place the large example for the current view, inside the preset's single undo step.
+        if (preset == BlueprintPreset.NOISE3_ADVANCED) layout().apply();
         showMessage(preset.label + " preset loaded. Undo to restore your graph.");
     }
 

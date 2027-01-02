@@ -7,12 +7,14 @@ import static cn.omix.module.impl.combat.aura.Pin.*;
 
 public enum BlueprintPreset {
     STARTER("Starter"), MIX("Mixture"), PREDICTION("Prediction / Noise3"),
-    BEZIER_AIM("Bezier / Noise2"), CUSTOM("Scoring"), CONDITIONAL("Branch"), LAYERS_DEMO("Noise3 / Layers");
+    BEZIER_AIM("Bezier / Noise2"), CUSTOM("Scoring"), CONDITIONAL("Branch"), LAYERS_DEMO("Noise3 / Layers"),
+    NOISE3_ADVANCED("Noise3 / Advanced");
 
     public final String label;
     BlueprintPreset(String label) { this.label = label; }
 
     public RotationGraph create() {
+        if (this == NOISE3_ADVANCED) return new Noise3Preset().create();
         RotationGraph graph = new RotationGraph();
         boolean split = this == MIX || this == CONDITIONAL;
         Node tick = graph.add(TICK, 0, this == CONDITIONAL ? 165 : 0);
@@ -84,7 +86,7 @@ public enum BlueprintPreset {
         return graph;
     }
 
-    private static Node after(RotationGraph graph, Node from, Pin out, NodeKind kind, Pin in, float x, float y) {
+    static Node after(RotationGraph graph, Node from, Pin out, NodeKind kind, Pin in, float x, float y) {
         Node node = graph.add(kind, x, y);
         graph.connect(from, out, node, in);
         return node;
