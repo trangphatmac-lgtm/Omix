@@ -3,6 +3,7 @@ package injection;
 import cn.omix.event.impl.KeyInputEvent;
 import cn.omix.music.TritiumMusicScreen;
 import cn.omix.util.IMinecraft;
+import cn.omix.util.imgui.ImGuiRuntime;
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
@@ -27,6 +28,11 @@ public class MixinKeyboard implements IMinecraft {
         if (window != mc.getWindow().getHandle()) return;
 
         omix$ignoreShortcutChar = false;
+        var imgui = ImGuiRuntime.input(window);
+        if (imgui != null && imgui.key(input.key(), action)) {
+            ci.cancel();
+            return;
+        }
         if (omix$musicShortcutKey != GLFW_KEY_UNKNOWN && input.key() == omix$musicShortcutKey) {
             if (action == GLFW_REPEAT) {
                 omix$ignoreShortcutChar = true;
@@ -80,6 +86,9 @@ public class MixinKeyboard implements IMinecraft {
     private void onChar(long window, CharInput input, CallbackInfo ci) {
         if (omix$ignoreShortcutChar && window == mc.getWindow().getHandle()) {
             ci.cancel();
+            return;
         }
+        var imgui = ImGuiRuntime.input(window);
+        if (imgui != null && imgui.character(input.codepoint())) ci.cancel();
     }
 }

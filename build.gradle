@@ -90,6 +90,19 @@ dependencies {
 }
 
 dependencies {
+    // Reuse Minecraft's LWJGL. Loom's include does not pull in the JNI libraries.
+    def imguiVersion = '1.89.0'
+    ['binding', 'lwjgl3'].each { part ->
+        def lib = "io.github.spair:imgui-java-${part}:${imguiVersion}"
+        implementation(lib) { transitive = false }
+        include(lib) { transitive = false }
+    }
+    ['windows', 'linux', 'macos'].each { platform ->
+        def lib = "io.github.spair:imgui-java-natives-${platform}:${imguiVersion}"
+        runtimeOnly(lib) { transitive = false }
+        include(lib) { transitive = false }
+    }
+
     implementation 'org.lwjgl:lwjgl-nanovg:3.3.3'
     include 'org.lwjgl:lwjgl-nanovg:3.3.3'
     ['linux', 'linux-arm64', 'windows', 'windows-arm64', 'macos', 'macos-arm64'].each { platform ->

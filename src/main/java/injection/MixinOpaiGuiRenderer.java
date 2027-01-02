@@ -1,5 +1,6 @@
 package injection;
 
+import cn.omix.util.imgui.ImGuiRuntime;
 import cn.omix.util.opai.OpaiRuntime;
 import cn.omix.util.opai.render.HudBackdrop;
 import cn.omix.util.opai.render.NVGRenderer;
@@ -20,10 +21,12 @@ public abstract class MixinOpaiGuiRenderer {
     @Inject(method = "render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V", at = @At("TAIL"))
     private void omix$renderScreen(CallbackInfo ci) {
         OpaiRuntime.renderScreen();
+        ImGuiRuntime.renderScreen();
     }
 
     @Inject(method = "close", at = @At("HEAD"))
     private void omix$closeNano(CallbackInfo ci) {
+        ImGuiRuntime.close();
         NVGRenderer.close();
     }
 }

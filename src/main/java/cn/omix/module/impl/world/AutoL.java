@@ -582,7 +582,9 @@ public final class AutoL extends Module {
             "对这个社会真挺失望的，早就不是最开始的模样了[笑哭]",
             "人民代表为人民[喜极而泣]",
             "异化完了[笑哭]",
-            "网左小伙很幽默"
+            "网左小伙很幽默",
+            "六四六四，奋勇冲刺！\n六四少年，勇夺桂冠！\n六四出征，谁与争锋！",
+            "八九六四，全力以赴！\n同心八九，聚力六四！\n八九六四，勇夺胜利！"
     };
 
     private static final String[] CLASSIC_PREFIXES = {
